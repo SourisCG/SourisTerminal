@@ -1,7 +1,21 @@
 # SourisTerminal bash integration (loaded via --rcfile wrapper; never edits dotfiles).
 
-# Source the user's normal interactive startup files unchanged.
+# Source the user's startup files without modifying them. ble.sh takes over
+# readline and prompt rendering, which is incompatible with the custom prompt
+# editor (duplicate prompts / lost OSC 133 markers), so skip only ble.sh itself
+# while loading everything else from the user's profile unchanged.
+__souris_source_without_ble() {
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            */ble.sh|*/ble.sh/*|ble.sh|*/ble.sh.out|*/ble.sh/out/*) return 0 ;;
+        esac
+    done
+    builtin source "$@"
+}
 if [ -z "${SOURIS_SKIP_USER_RC:-}" ]; then
+    source() { __souris_source_without_ble "$@"; }
+    .() { __souris_source_without_ble "$@"; }
     if [ -f /etc/bash.bashrc ]; then
         builtin source /etc/bash.bashrc
     fi
@@ -14,6 +28,7 @@ if [ -z "${SOURIS_SKIP_USER_RC:-}" ]; then
     elif [ -f "${HOME}/.profile" ]; then
         builtin source "${HOME}/.profile"
     fi
+    unset -f source . __souris_source_without_ble
 fi
 
 # Guard against double initialization in nested subshells.

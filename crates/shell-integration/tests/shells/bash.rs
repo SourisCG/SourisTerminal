@@ -209,3 +209,66 @@ PROMPT_COMMAND=(__custom_prompt)
 
     let _ = session.write_bytes(b"exit 0\r");
 }
+
+#[test]
+fn bash_integration_skips_ble_sh_while_preserving_dynamic_user_prompt() {
+    if !Path::new("/bin/bash").exists() {
+        return;
+    }
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(home.path().join(".local/share/ble.sh/out")).unwrap();
+    std::fs::write(
+        home.path().join(".local/share/ble.sh/out/ble.sh"),
+        "BLE_VERSION=0.4.0\nble-attach() { PS1='[ble: incompatible] '; }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        home.path().join(".bashrc"),
+        r#"if [[ $- == *i* && -f "$HOME/.local/share/ble.sh/out/ble.sh" ]]; then
+    source -- "$HOME/.local/share/ble.sh/out/ble.sh" --attach=none
+fi
+_omp_like_hook() { PS1='dynamic-user> '; }
+PROMPT_COMMAND=(_omp_like_hook)
+[[ ${BLE_VERSION-} ]] && ble-attach
+"#,
+    )
+    .unwrap();
+
+    let tmp = tempfile::tempdir().unwrap();
+    let opts = LaunchOptions {
+        base_dir: Some(tmp.path().to_path_buf()),
+        cwd: Some(tmp.path().to_path_buf()),
+        skip_user_rc: false,
+        cols: 100,
+        rows: 30,
+        ..LaunchOptions::default()
+    };
+    let (mut spec, _guard) = IntegrationInstall::prepare_command("/bin/bash", &opts).unwrap();
+    spec.env.insert(
+        "HOME".to_owned(),
+        home.path().to_string_lossy().into_owned(),
+    );
+    let session = PtySession::spawn(spec, PtySessionConfig::default(), None).unwrap();
+
+    assert!(
+        wait_until(Duration::from_secs(5), || {
+            session.editor_active() && session.prompt_state() == PromptState::PromptReady
+        }),
+        "dynamic prompt + skipped ble.sh must still reach PromptReady; state={:?}",
+        session.prompt_state()
+    );
+    session.begin_editor_submit("echo OK".to_owned());
+    session.write_bytes(b"echo OK\r").unwrap();
+    assert!(
+        wait_until(Duration::from_secs(5), || {
+            session.editor_active()
+                && session
+                    .blocks()
+                    .iter()
+                    .any(|b| b.status == BlockStatus::Succeeded)
+        }),
+        "block should complete after PS1 was rewritten by user hook; blocks={:?}",
+        session.blocks()
+    );
+    let _ = session.write_bytes(b"exit 0\r");
+}

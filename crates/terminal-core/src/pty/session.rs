@@ -553,13 +553,14 @@ fn spawn_reader_thread(
 
 fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> Vec<Vec<u8>> {
     let mut st = shared.lock().expect("pty shared state lock poisoned");
-    let markers = st.osc_tap.feed(chunk);
+    let tap_out = st.osc_tap.feed_stream(chunk);
 
     let mut prev = 0;
-    for (end_offset, marker) in markers {
-        if end_offset > prev {
-            st.engine.advance(&chunk[prev..end_offset]);
-            prev = end_offset;
+    for (clean_offset, marker) in tap_out.markers {
+        let offset = clean_offset.min(tap_out.clean.len());
+        if offset > prev {
+            st.engine.advance(&tap_out.clean[prev..offset]);
+            prev = offset;
         }
         let alt = st.engine.is_alt_screen();
         st.prompt_sm.set_alt_screen(alt);
@@ -627,8 +628,8 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
         }
     }
 
-    if prev < chunk.len() {
-        st.engine.advance(&chunk[prev..]);
+    if prev < tap_out.clean.len() {
+        st.engine.advance(&tap_out.clean[prev..]);
     }
 
     let alt = st.engine.is_alt_screen();

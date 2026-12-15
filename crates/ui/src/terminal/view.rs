@@ -31,7 +31,6 @@ use souris_terminal_core::input::mouse::{
 use souris_terminal_core::input::paste::{
     ShellPasteStrategy, encode_command_submission, encode_paste,
 };
-use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
@@ -259,10 +258,7 @@ impl TerminalView {
 
     /// Returns `true` when the prompt composer/block surface owns keyboard and mouse input.
     pub fn is_prompt_surface_active(&self) -> bool {
-        !self.snapshot.modes.alt_screen
-            && self.session.as_ref().is_some_and(|session| {
-                session.editor_active() || session.prompt_state() == PromptState::Submitting
-            })
+        self.is_editor_active()
     }
 
     /// Returns current PTY lifecycle state.

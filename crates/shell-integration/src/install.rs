@@ -133,7 +133,9 @@ impl IntegrationInstall {
                 spec = spec.with_env("PROMPT", prompt);
             }
             ShellKind::Wsl => {
-                // Materialize WSL installer script and pass bash/zsh wrapper flags safely.
+                // Materialize WSL installer script locally for diagnostics and build a
+                // self-contained bootstrap command that writes integration scripts inside
+                // the distro with restrictive permissions, then execs the user's shell.
                 let wsl_installer = root.join("install.sh");
                 write_private_file(&wsl_installer, scripts::WSL_INSTALL_SCRIPT)?;
                 if let Some(distro) = &options.wsl_distro
@@ -142,6 +144,11 @@ impl IntegrationInstall {
                     spec.args.push("-d".to_owned());
                     spec.args.push(distro.clone());
                 }
+                let bootstrap = build_wsl_bootstrap();
+                spec.args.push("--".to_owned());
+                spec.args.push("sh".to_owned());
+                spec.args.push("-c".to_owned());
+                spec.args.push(bootstrap);
             }
             ShellKind::Unknown => {
                 // Fallback to 100% raw native shell without modifying arguments.
@@ -171,6 +178,42 @@ impl Drop for IntegrationInstall {
             let _ = fs::remove_dir_all(&self.root);
         }
     }
+}
+
+/// Builds a POSIX sh one-liner that writes the integration scripts inside the
+/// WSL distro and launches bash/zsh with the appropriate non-invasive wrapper.
+fn build_wsl_bootstrap() -> String {
+    let bash_b64 = base64_encode(scripts::BASH_INTEGRATION.as_bytes());
+    let zsh_int_b64 = base64_encode(scripts::ZSH_INTEGRATION.as_bytes());
+    let zsh_rc_b64 = base64_encode(scripts::ZSH_WRAPPER_ZSHRC.as_bytes());
+    let zsh_env_b64 = base64_encode(scripts::ZSH_WRAPPER_ZSHENV.as_bytes());
+    format!(
+        "set -eu; umask 077;          d=\"${{XDG_DATA_HOME:-$HOME/.local/share}}/souris-terminal/shell-integration\";          mkdir -p \"$d/bash\" \"$d/zsh\"; chmod 700 \"$d\" \"$d/bash\" \"$d/zsh\";          printf '%s' '{bash_b64}' | base64 -d > \"$d/bash/integration.sh\";          printf '%s' '{zsh_int_b64}' | base64 -d > \"$d/zsh/integration.zsh\";          printf '%s' '{zsh_rc_b64}' | base64 -d > \"$d/zsh/.zshrc\";          printf '%s' '{zsh_env_b64}' | base64 -d > \"$d/zsh/.zshenv\";          chmod 600 \"$d/bash/integration.sh\" \"$d/zsh/integration.zsh\" \"$d/zsh/.zshrc\" \"$d/zsh/.zshenv\";          case \"${{SHELL##*/}}\" in            zsh) export ZDOTDIR=\"$d/zsh\"; exec zsh -i ;;            *) exec bash --rcfile \"$d/bash/integration.sh\" -i ;;          esac"
+    )
+}
+
+fn base64_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = chunk.get(1).copied().map(u32::from).unwrap_or(0);
+        let b2 = chunk.get(2).copied().map(u32::from).unwrap_or(0);
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        if chunk.len() > 1 {
+            out.push(TABLE[((n >> 6) & 63) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(TABLE[(n & 63) as usize] as char);
+        } else {
+            out.push('=');
+        }
+    }
+    out
 }
 
 /// Returns the platform-appropriate private directory for shell integration wrappers.

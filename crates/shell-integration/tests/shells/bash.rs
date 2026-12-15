@@ -151,3 +151,61 @@ fn bash_integration_preserves_osc_133_when_prompt_command_overwrites_ps1() {
         )
     });
 }
+
+#[test]
+fn bash_integration_respects_modified_profiles_with_custom_prompt_commands() {
+    if !Path::new("/bin/bash").exists() {
+        return;
+    }
+
+    let home = tempfile::tempdir().unwrap();
+    std::fs::write(
+        home.path().join(".bashrc"),
+        r#"# user customizations
+alias souris_alias='echo ALIAS_OK'
+__custom_prompt() { PS1='custom-user> '; }
+PROMPT_COMMAND=(__custom_prompt)
+"#,
+    )
+    .unwrap();
+
+    let tmp = tempfile::tempdir().unwrap();
+    let opts = LaunchOptions {
+        base_dir: Some(tmp.path().to_path_buf()),
+        cwd: Some(tmp.path().to_path_buf()),
+        skip_user_rc: false,
+        cols: 100,
+        rows: 30,
+        ..LaunchOptions::default()
+    };
+    let (mut spec, _guard) = IntegrationInstall::prepare_command("/bin/bash", &opts).unwrap();
+    spec.env.insert(
+        "HOME".to_owned(),
+        home.path().to_string_lossy().into_owned(),
+    );
+    let session = PtySession::spawn(spec, PtySessionConfig::default(), None).unwrap();
+
+    assert!(
+        wait_until(Duration::from_secs(5), || {
+            session.editor_active() && session.prompt_state() == PromptState::PromptReady
+        }),
+        "customized .bashrc must still reach PromptReady; state={:?}",
+        session.prompt_state()
+    );
+
+    session.begin_editor_submit("souris_alias".to_owned());
+    session.write_bytes(b"souris_alias\r").unwrap();
+    assert!(
+        wait_until(Duration::from_secs(5), || {
+            session.editor_active()
+                && session
+                    .blocks()
+                    .iter()
+                    .any(|b| b.status == BlockStatus::Succeeded)
+        }),
+        "alias from user profile must execute under integrated prompt; blocks={:?}",
+        session.blocks()
+    );
+
+    let _ = session.write_bytes(b"exit 0\r");
+}

@@ -49,3 +49,33 @@ fn parses_osc_7_and_private_osc_7337_across_split_chunks() {
         ]
     );
 }
+
+#[test]
+fn feed_stream_strips_markers_split_across_chunks_and_preserves_other_osc() {
+    use souris_terminal_core::protocol::TapOutput;
+
+    let mut tap = OscTap::new();
+    let mut all_clean = Vec::new();
+    let mut all_markers = Vec::new();
+    // Marker split mid-payload, plus a title OSC that must pass through untouched.
+    for chunk in [
+        b"hello \x1b]13".as_slice(),
+        b"3;A\x07world \x1b]0;my title\x07",
+        b" \x1b]133;B\x1b\\ done",
+    ] {
+        let TapOutput { clean, markers } = tap.feed_stream(chunk);
+        let base = all_clean.len();
+        all_clean.extend_from_slice(&clean);
+        all_markers.extend(markers.into_iter().map(|(off, m)| (base + off, m)));
+    }
+
+    let clean_text = String::from_utf8(all_clean).unwrap();
+    assert!(!clean_text.contains("133;A"));
+    assert!(!clean_text.contains("133;B"));
+    assert!(clean_text.contains("hello world "));
+    assert!(clean_text.contains("\x1b]0;my title\x07"));
+    assert!(clean_text.ends_with(" done"));
+
+    let markers: Vec<OscMarker> = all_markers.into_iter().map(|(_, m)| m).collect();
+    assert_eq!(markers, vec![OscMarker::PromptStart, OscMarker::PromptEnd]);
+}

@@ -4,4 +4,4 @@ pub mod markers;
 pub mod osc_tap;
 
 pub use markers::{OscMarker, PrivateOscEvent};
-pub use osc_tap::OscTap;
+pub use osc_tap::{OscTap, TapOutput};

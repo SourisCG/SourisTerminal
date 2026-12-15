@@ -27,3 +27,11 @@ SourisTerminal se integra con shells interactivos **sin modificar ningún dotfil
 | **cmd.exe (best-effort)** | Variable `PROMPT` de sesión configurada con `$E]133;A$E\$P$G$E]133;B$E\` | `CmdFallback` (unión con ` & `) | Sin hook nativo pre-exec ni exit code fiable sin herramientas externas opcionales como Clink. |
 
 *`fish` queda fuera de v1 y funciona en modo terminal raw 100% nativo.*
+
+
+## Perfiles modificados y fallbacks
+
+- Los dotfiles del usuario se cargan sin cambios; SourisTerminal nunca sombrea builtins como `source`/`.`.
+- Los frameworks de prompt personalizados, cambios dinámicos de `PS1`/`PROMPT`, `PROMPT_COMMAND` como array o string, alias y sobrescrituras de `ZDOTDIR` en `.zshenv` están cubiertos por tests de integración.
+- Si faltan marcas o una shell no ofrece hooks fiables de pre-ejecución, el panel permanece automáticamente en modo PTY raw al 100 % para que la escritura y las TUI nunca se bloqueen.
+- Las sesiones WSL instalan los scripts dentro de la distro con permisos `0700`/`0600` y lanzan bash o zsh con el wrapper adecuado; `cmd.exe` sigue documentado como best-effort.

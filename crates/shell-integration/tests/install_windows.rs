@@ -31,6 +31,9 @@ fn prepares_powershell_cmd_and_wsl_launch_specs() {
 
     let (wsl_spec, wsl_install) = IntegrationInstall::prepare_command("wsl.exe", &opts).unwrap();
     assert_eq!(wsl_install.shell(), ShellKind::Wsl);
-    assert_eq!(wsl_spec.args, vec!["-d", "Ubuntu"]);
+    assert!(wsl_spec.args.contains(&"-d".to_owned()));
+    assert!(wsl_spec.args.contains(&"Ubuntu".to_owned()));
+    assert!(wsl_spec.args.contains(&"sh".to_owned()));
+    assert!(wsl_spec.args.contains(&"-c".to_owned()));
     assert!(wsl_install.root().join("install.sh").is_file());
 }

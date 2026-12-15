@@ -13,10 +13,11 @@ use souris_command_history::HistoryStore;
 use crate::candidate::CompletionCandidate;
 use crate::context::CompletionContext;
 use crate::ranking::combine_and_rank;
+use crate::shell::ShellContext;
 use crate::sources::executables::ExecutableIndex;
 use crate::sources::history::query_history;
 use crate::sources::paths::PathCompleter;
-use crate::sources::specs::query_specs;
+use crate::sources::specs::query_specs_for;
 use crate::spec::loader::SpecLoadError;
 use crate::spec::registry::SpecRegistry;
 
@@ -33,6 +34,7 @@ pub struct CompletionRequest {
     pub cursor_byte: usize,
     pub cwd: PathBuf,
     pub limit: usize,
+    pub shell: ShellContext,
 }
 
 /// Completed suggestion batch tagged with its request generation.
@@ -127,10 +129,21 @@ impl CompletionEngine {
         cursor_byte: usize,
         limit: usize,
     ) -> CompletionResponse {
+        self.query_in_memory_for(line, cursor_byte, limit, ShellContext::any())
+    }
+
+    /// Shell-aware synchronous in-memory query (history + applicable specs only).
+    pub fn query_in_memory_for(
+        &self,
+        line: &str,
+        cursor_byte: usize,
+        limit: usize,
+        shell: ShellContext,
+    ) -> CompletionResponse {
         let generation = self.latest_generation.load(Ordering::Acquire);
         let ctx = CompletionContext::parse(line, cursor_byte);
         let hist = query_history(&self.history, &ctx, limit);
-        let (specs, _) = query_specs(&self.registry, &ctx);
+        let (specs, _) = query_specs_for(&self.registry, &ctx, shell);
         let candidates = combine_and_rank(&ctx, hist, specs, Vec::new(), Vec::new(), limit);
         let ghost_suffix = candidates
             .first()
@@ -164,6 +177,18 @@ impl CompletionEngine {
         cwd: PathBuf,
         limit: usize,
     ) -> (u64, Receiver<CompletionResponse>) {
+        self.query_async_for(line, cursor_byte, cwd, limit, ShellContext::any())
+    }
+
+    /// Shell-aware cancellable background query.
+    pub fn query_async_for(
+        &self,
+        line: String,
+        cursor_byte: usize,
+        cwd: PathBuf,
+        limit: usize,
+        shell: ShellContext,
+    ) -> (u64, Receiver<CompletionResponse>) {
         let generation = self.next_generation();
         let (reply_tx, reply_rx) = flume::bounded(1);
         if let Some(tx) = &self.worker_tx {
@@ -174,6 +199,7 @@ impl CompletionEngine {
                     cursor_byte,
                     cwd,
                     limit: limit.max(1),
+                    shell,
                 },
                 reply: reply_tx,
             });
@@ -254,7 +280,7 @@ fn evaluate_full(
 ) -> CompletionResponse {
     let ctx = CompletionContext::parse(&req.line, req.cursor_byte);
     let hist_items = query_history(history, &ctx, req.limit);
-    let (spec_items, hint) = query_specs(registry, &ctx);
+    let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
 
     let wants_paths = hint.files
         || ctx.current_word.contains('/')

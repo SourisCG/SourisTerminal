@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "command": "ruff",
+  "description": "Fast Python linter and code formatter",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show ruff version and exit" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Decrease verbosity" },
+    { "names": ["--fix"], "arg": "none", "description": "Apply fixes to resolve lint violations" },
+    { "names": ["--unsafe-fixes"], "arg": "none", "description": "Enable unsafe fixes" },
+    { "names": ["--show-fixes"], "arg": "none", "description": "Show what fixes were applied" },
+    { "names": ["--watch"], "arg": "none", "description": "Run in watch mode" },
+    { "names": ["--no-cache"], "arg": "none", "description": "Disable the ruff cache" },
+    { "names": ["--cache-dir"], "arg": "directory", "description": "Store cache data in the given directory" },
+    { "names": ["--isolated"], "arg": "none", "description": "Ignore all configuration files" },
+    { "names": ["--config"], "arg": "file", "description": "Use the given configuration file or setting" },
+    { "names": ["--select"], "arg": "string", "description": "Select rules by code or prefix" },
+    { "names": ["--ignore"], "arg": "string", "description": "Ignore rules by code or prefix" },
+    { "names": ["--extend-select"], "arg": "string", "description": "Extend selected rules" },
+    { "names": ["--extend-ignore"], "arg": "string", "description": "Extend ignored rules" },
+    { "names": ["--preview"], "arg": "none", "description": "Enable preview rules" },
+    { "names": ["--output-format"], "arg": "choice", "description": "Set output format", "choices": [
+      { "value": "full", "description": "Full diagnostic output" },
+      { "value": "concise", "description": "Concise diagnostic output" },
+      { "value": "grouped", "description": "Grouped diagnostic output" },
+      { "value": "json", "description": "JSON output" },
+      { "value": "junit", "description": "JUnit XML output" },
+      { "value": "github", "description": "GitHub annotation output" },
+      { "value": "gitlab", "description": "GitLab code quality output" },
+      { "value": "azure", "description": "Azure Pipelines output" },
+      { "value": "pylint", "description": "Pylint-compatible output" },
+      { "value": "sarif", "description": "SARIF output" }
+    ] },
+    { "names": ["--statistics"], "arg": "none", "description": "Show counts for each violation code" }
+  ],
+  "subcommands": {
+    "check": {
+      "description": "Lint Python files",
+      "flags": [
+        { "names": ["--fix"], "arg": "none", "description": "Apply fixes to resolve lint violations" },
+        { "names": ["--fix-only"], "arg": "none", "description": "Apply fixes without reporting remaining violations" },
+        { "names": ["--unsafe-fixes"], "arg": "none", "description": "Enable unsafe fixes" },
+        { "names": ["--show-fixes"], "arg": "none", "description": "Show what fixes were applied" },
+        { "names": ["--diff"], "arg": "none", "description": "Show a diff of changes instead of writing files" },
+        { "names": ["--watch"], "arg": "none", "description": "Run in watch mode" },
+        { "names": ["--select"], "arg": "string", "description": "Select rules by code or prefix" },
+        { "names": ["--ignore"], "arg": "string", "description": "Ignore rules by code or prefix" },
+        { "names": ["--extend-select"], "arg": "string", "description": "Extend selected rules" },
+        { "names": ["--extend-ignore"], "arg": "string", "description": "Extend ignored rules" },
+        { "names": ["--per-file-ignores"], "arg": "string", "description": "Set per-file ignored rules" },
+        { "names": ["--output-format"], "arg": "choice", "description": "Set output format", "choices": [
+          { "value": "full", "description": "Full diagnostic output" },
+          { "value": "concise", "description": "Concise diagnostic output" },
+          { "value": "grouped", "description": "Grouped diagnostic output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "junit", "description": "JUnit XML output" },
+          { "value": "github", "description": "GitHub annotation output" },
+          { "value": "gitlab", "description": "GitLab code quality output" },
+          { "value": "azure", "description": "Azure Pipelines output" },
+          { "value": "pylint", "description": "Pylint-compatible output" },
+          { "value": "sarif", "description": "SARIF output" }
+        ] },
+        { "names": ["--output-file"], "arg": "file", "description": "Write diagnostics to the given file" },
+        { "names": ["--statistics"], "arg": "none", "description": "Show counts for each violation code" },
+        { "names": ["--preview"], "arg": "none", "description": "Enable preview rules" },
+        { "names": ["--target-version"], "arg": "choice", "description": "Minimum Python version to target", "choices": [
+          { "value": "py37", "description": "Python 3.7" },
+          { "value": "py38", "description": "Python 3.8" },
+          { "value": "py39", "description": "Python 3.9" },
+          { "value": "py310", "description": "Python 3.10" },
+          { "value": "py311", "description": "Python 3.11" },
+          { "value": "py312", "description": "Python 3.12" },
+          { "value": "py313", "description": "Python 3.13" }
+        ] },
+        { "names": ["--line-length"], "arg": "string", "description": "Set the line length" },
+        { "names": ["--config"], "arg": "file", "description": "Use the given configuration file" },
+        { "names": ["--isolated"], "arg": "none", "description": "Ignore all configuration files" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Disable the ruff cache" },
+        { "names": ["--cache-dir"], "arg": "directory", "description": "Store cache data in the given directory" }
+      ],
+      "args": [{ "type": "file", "description": "Files or directories to lint" }]
+    },
+    "format": {
+      "description": "Format Python files",
+      "flags": [
+        { "names": ["--check"], "arg": "none", "description": "Check formatting without writing files" },
+        { "names": ["--diff"], "arg": "none", "description": "Show a diff of formatting changes" },
+        { "names": ["--line-length"], "arg": "string", "description": "Set the line length" },
+        { "names": ["--target-version"], "arg": "choice", "description": "Minimum Python version to target", "choices": [
+          { "value": "py37", "description": "Python 3.7" },
+          { "value": "py38", "description": "Python 3.8" },
+          { "value": "py39", "description": "Python 3.9" },
+          { "value": "py310", "description": "Python 3.10" },
+          { "value": "py311", "description": "Python 3.11" },
+          { "value": "py312", "description": "Python 3.12" },
+          { "value": "py313", "description": "Python 3.13" }
+        ] },
+        { "names": ["--config"], "arg": "file", "description": "Use the given configuration file" },
+        { "names": ["--isolated"], "arg": "none", "description": "Ignore all configuration files" },
+        { "names": ["--preview"], "arg": "none", "description": "Enable preview formatting" },
+        { "names": ["--range"], "arg": "string", "description": "Format a specific line range" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Disable the ruff cache" }
+      ],
+      "args": [{ "type": "file", "description": "Files or directories to format" }]
+    },
+    "rule": {
+      "description": "Explain a lint rule",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "Explain all rules" },
+        { "names": ["--select"], "arg": "string", "description": "Select rules to explain" },
+        { "names": ["--ignore"], "arg": "string", "description": "Ignore rules by code or prefix" },
+        { "names": ["--output-format"], "arg": "choice", "description": "Set output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Rule code or name" }]
+    },
+    "config": {
+      "description": "Inspect ruff configuration",
+      "flags": [
+        { "names": ["--show-settings"], "arg": "none", "description": "Show resolved settings" },
+        { "names": ["--show-files"], "arg": "none", "description": "Show files that would be analyzed" }
+      ],
+      "args": [{ "type": "string", "description": "Configuration key" }]
+    },
+    "clean": {
+      "description": "Clear the ruff cache"
+    },
+    "server": {
+      "description": "Run the ruff language server",
+      "flags": [
+        { "names": ["--preview"], "arg": "none", "description": "Enable preview features" },
+        { "names": ["--config"], "arg": "file", "description": "Use the given configuration file" }
+      ]
+    },
+    "linter": {
+      "description": "List or inspect available linters",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "List all linters" },
+        { "names": ["--select"], "arg": "string", "description": "Select linters" },
+        { "names": ["--ignore"], "arg": "string", "description": "Ignore linters" },
+        { "names": ["--output-format"], "arg": "choice", "description": "Set output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Linter name" }]
+    },
+    "analyze": {
+      "description": "Analyze Python dependencies across the project",
+      "flags": [
+        { "names": ["--preview"], "arg": "none", "description": "Enable preview features" },
+        { "names": ["--config"], "arg": "file", "description": "Use the given configuration file" },
+        { "names": ["--isolated"], "arg": "none", "description": "Ignore all configuration files" }
+      ],
+      "args": [{ "type": "directory", "description": "Directory to analyze" }]
+    },
+    "version": {
+      "description": "Show ruff version information",
+      "flags": [
+        { "names": ["--output-format"], "arg": "choice", "description": "Set output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" }
+        ] }
+      ]
+    }
+  }
+}

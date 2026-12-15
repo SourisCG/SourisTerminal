@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "command": "ipconfig",
+  "description": "Display and manage Windows IP configuration",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/all"], "arg": "none", "description": "Display full configuration information"},
+    {"names": ["/allcompartments"], "arg": "none", "description": "Display information for all compartments"},
+    {"names": ["/release"], "arg": "string", "description": "Release IPv4 address for adapter"},
+    {"names": ["/renew"], "arg": "string", "description": "Renew IPv4 address for adapter"},
+    {"names": ["/flushdns"], "arg": "none", "description": "Purge DNS resolver cache"},
+    {"names": ["/registerdns"], "arg": "none", "description": "Refresh DHCP leases and re-register DNS names"},
+    {"names": ["/displaydns"], "arg": "none", "description": "Display DNS resolver cache contents"},
+    {"names": ["/showclassid"], "arg": "string", "description": "Display DHCP class ID for adapter"},
+    {"names": ["/setclassid"], "arg": "string", "description": "Set DHCP class ID for adapter"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Adapter name or pattern"}
+  ]
+}

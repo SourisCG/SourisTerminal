@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "command": "sc",
+  "description": "Manage Windows services and their configuration",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "query": {
+      "description": "Query service status and configuration",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "queryex": {
+      "description": "Query extended service status including PID",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "start": {
+      "description": "Start a service",
+      "args": [{"type": "string", "description": "Service name or arguments"}]
+    },
+    "stop": {
+      "description": "Stop a service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "pause": {
+      "description": "Pause a service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "continue": {
+      "description": "Resume a paused service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "delete": {
+      "description": "Delete a service from the registry",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "create": {
+      "description": "Create a new service",
+      "args": [
+        {"type": "string", "description": "Service name"},
+        {"type": "string", "description": "Service options such as binPath, start, and DisplayName"}
+      ]
+    },
+    "config": {
+      "description": "Change service configuration",
+      "args": [
+        {"type": "string", "description": "Service name"},
+        {"type": "string", "description": "Configuration options such as start, binPath, or DisplayName"}
+      ]
+    },
+    "description": {
+      "description": "Get or set service description",
+      "args": [
+        {"type": "string", "description": "Service name"},
+        {"type": "string", "description": "Description text"}
+      ]
+    },
+    "failure": {
+      "description": "Change service failure actions",
+      "args": [
+        {"type": "string", "description": "Service name"},
+        {"type": "string", "description": "Failure action options"}
+      ]
+    },
+    "failureflag": {
+      "description": "Change service failure actions flag",
+      "args": [
+        {"type": "string", "description": "Service name"},
+        {"type": "choice", "description": "Failure flag value", "choices": [
+          {"value": "0", "description": "Disable failure actions flag"},
+          {"value": "1", "description": "Enable failure actions flag"}
+        ]}
+      ]
+    },
+    "qc": {
+      "description": "Query service configuration",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "qdescription": {
+      "description": "Query service description",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "qfailure": {
+      "description": "Query service failure actions",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "qfailureflag": {
+      "description": "Query service failure actions flag",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "getdisplayname": {
+      "description": "Get display name of a service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "getkeyname": {
+      "description": "Get registry key name of a service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "interrogate": {
+      "description": "Send interrogate request to service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "sdshow": {
+      "description": "Display service security descriptor",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "sdset": {
+      "description": "Set service security descriptor",
+      "args": [
+        {"type": "string", "description": "Service name"},
+        {"type": "string", "description": "Security descriptor in SDDL format"}
+      ]
+    },
+    "showsid": {
+      "description": "Show service SID",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "sidtype": {
+      "description": "Query or set service SID type",
+      "args": [{"type": "string", "description": "Service name and SID type"}]
+    },
+    "qsidtype": {
+      "description": "Query service SID type",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "privs": {
+      "description": "Display required privileges for service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "enumdepend": {
+      "description": "List services that depend on service",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "lock": {
+      "description": "Lock service database",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "unlock": {
+      "description": "Unlock service database",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "oldsdshow": {
+      "description": "Display service security descriptor in old format",
+      "args": [{"type": "string", "description": "Service name"}]
+    }
+  }
+}

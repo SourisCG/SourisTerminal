@@ -2,80 +2,2675 @@
   "version": 1,
   "command": "git",
   "description": "Distributed version control system",
+  "kind": "command",
   "flags": [
-    { "names": ["-C"], "arg": "directory", "description": "Run as if git was started in the given path" },
-    { "names": ["--version", "-v"], "arg": "none", "description": "Print the git suite version" },
-    { "names": ["--no-pager"], "arg": "none", "description": "Do not pipe git output into a pager" }
+    {"names": ["-C"], "arg": "directory", "description": "Run as if git was started in the given path"},
+    {"names": ["-c"], "arg": "string", "description": "Pass a configuration parameter to the command"},
+    {"names": ["--exec-path"], "arg": "string", "description": "Path to wherever core Git programs are installed"},
+    {"names": ["--git-dir"], "arg": "directory", "description": "Set the path to the repository"},
+    {"names": ["--work-tree"], "arg": "directory", "description": "Set the path to the working tree"},
+    {"names": ["--namespace"], "arg": "string", "description": "Set the Git namespace"},
+    {"names": ["--super-prefix"], "arg": "directory", "description": "Prepend a path prefix for recursive invocations"},
+    {"names": ["--config-env"], "arg": "string", "description": "Set a configuration variable from an environment variable"},
+    {"names": ["--attr-source"], "arg": "string", "description": "Read gitattributes from the given tree-ish"},
+    {"names": ["-p", "--paginate"], "arg": "none", "description": "Pipe output into a pager"},
+    {"names": ["-P", "--no-pager"], "arg": "none", "description": "Do not pipe git output into a pager"},
+    {"names": ["--no-replace-objects"], "arg": "none", "description": "Do not use replacement refs to replace Git objects"},
+    {"names": ["--bare"], "arg": "none", "description": "Treat the repository as a bare repository"},
+    {"names": ["--no-lazy-fetch"], "arg": "none", "description": "Disable lazy fetching of missing objects"},
+    {"names": ["--literal-pathspecs"], "arg": "none", "description": "Treat pathspecs literally"},
+    {"names": ["--glob-pathspecs"], "arg": "none", "description": "Treat pathspecs as glob patterns"},
+    {"names": ["--noglob-pathspecs"], "arg": "none", "description": "Do not treat pathspecs as glob patterns"},
+    {"names": ["--icase-pathspecs"], "arg": "none", "description": "Use case-insensitive pathspec matching"},
+    {"names": ["--no-optional-locks"], "arg": "none", "description": "Do not take optional locks on the index"},
+    {"names": ["--color"], "arg": "choice", "description": "Enable colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use color only when writing to a terminal"}]},
+    {"names": ["--no-color"], "arg": "none", "description": "Disable colored output"},
+    {"names": ["--list-cmds"], "arg": "string", "description": "List commands by group, command, or alias"},
+    {"names": ["-v", "--version"], "arg": "none", "description": "Print the git suite version"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--html-path"], "arg": "none", "description": "Print the path to Git HTML documentation"},
+    {"names": ["--man-path"], "arg": "none", "description": "Print the manpath for Git documentation"},
+    {"names": ["--info-path"], "arg": "none", "description": "Print the path to Git info files"}
   ],
   "subcommands": {
-    "status": {
-      "description": "Show the working tree status",
+    "init": {
+      "description": "Create an empty Git repository or reinitialize an existing one",
       "flags": [
-        { "names": ["-s", "--short"], "arg": "none", "description": "Give output in short format" },
-        { "names": ["-b", "--branch"], "arg": "none", "description": "Show branch and tracking info" }
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress all output"},
+        {"names": ["--bare"], "arg": "none", "description": "Create a bare repository"},
+        {"names": ["--template"], "arg": "directory", "description": "Specify the directory from which templates are used"},
+        {"names": ["--separate-git-dir"], "arg": "directory", "description": "Create the repository in a separate directory"},
+        {"names": ["--object-format"], "arg": "choice", "description": "Specify the object hash algorithm", "choices": [{"value": "sha1", "description": "Use SHA-1 object hashing"}, {"value": "sha256", "description": "Use SHA-256 object hashing"}]},
+        {"names": ["--ref-format"], "arg": "choice", "description": "Specify the reference storage format", "choices": [{"value": "files", "description": "Store refs as files under .git/refs"}, {"value": "reftable", "description": "Store refs in a reftable database"}]},
+        {"names": ["-b", "--initial-branch"], "arg": "string", "description": "Use the given name for the initial branch"},
+        {"names": ["--shared"], "arg": "choice", "description": "Specify permissions to share between repositories", "choices": [{"value": "false", "description": "Do not share permissions"}, {"value": "true", "description": "Share permissions with the same group"}, {"value": "group", "description": "Share with the repository group"}, {"value": "all", "description": "Make the repository world-readable"}, {"value": "umask", "description": "Use the current umask"}]}
+      ],
+      "args": [
+        {"type": "directory", "description": "Directory in which to create the repository"}
       ]
     },
-    "commit": {
-      "description": "Record changes to the repository",
+    "clone": {
+      "description": "Clone a repository into a new directory",
       "flags": [
-        { "names": ["-m", "--message"], "arg": "string", "description": "Use the given message as commit message" },
-        { "names": ["--amend"], "arg": "none", "description": "Amend the tip of the current branch" },
-        { "names": ["-a", "--all"], "arg": "none", "description": "Automatically stage modified and deleted files" },
-        { "names": ["--no-verify"], "arg": "none", "description": "Bypass pre-commit and commit-msg hooks" }
+        {"names": ["-l", "--local"], "arg": "none", "description": "Clone from a local repository by hardlinking objects"},
+        {"names": ["--no-hardlinks"], "arg": "none", "description": "Always copy objects instead of hardlinking"},
+        {"names": ["-s", "--shared"], "arg": "none", "description": "Set up alternate object store for a shared clone"},
+        {"names": ["--reference"], "arg": "directory", "description": "Reference an existing local repository"},
+        {"names": ["--reference-if-able"], "arg": "directory", "description": "Reference an existing local repository if available"},
+        {"names": ["--dissociate"], "arg": "none", "description": "Borrow objects only during clone then disassociate"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Operate quietly"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress status during clone"},
+        {"names": ["-n", "--no-checkout"], "arg": "none", "description": "Do not create a checkout after cloning"},
+        {"names": ["--bare"], "arg": "none", "description": "Make a bare Git repository"},
+        {"names": ["--mirror"], "arg": "none", "description": "Set up a mirror of the source repository"},
+        {"names": ["-o", "--origin"], "arg": "string", "description": "Use the given name for the remote"},
+        {"names": ["-b", "--branch"], "arg": "string", "description": "Point HEAD to the given branch"},
+        {"names": ["--revision"], "arg": "string", "description": "Clone a specific revision"},
+        {"names": ["-u", "--upload-pack"], "arg": "string", "description": "Path to git-upload-pack on the remote"},
+        {"names": ["--template"], "arg": "directory", "description": "Specify the template directory"},
+        {"names": ["--depth"], "arg": "string", "description": "Create a shallow clone with the given depth"},
+        {"names": ["--shallow-since"], "arg": "string", "description": "Create a shallow clone since the given time"},
+        {"names": ["--shallow-exclude"], "arg": "string", "description": "Exclude commits reachable from the given ref"},
+        {"names": ["--single-branch"], "arg": "none", "description": "Clone only the history leading to one branch"},
+        {"names": ["--no-single-branch"], "arg": "none", "description": "Clone all branches"},
+        {"names": ["--filter"], "arg": "string", "description": "Create a partial clone with the given filter"},
+        {"names": ["--also-filter-submodules"], "arg": "none", "description": "Apply partial clone filter to submodules"},
+        {"names": ["--recurse-submodules"], "arg": "string", "description": "Initialize submodules after cloning"},
+        {"names": ["--shallow-submodules"], "arg": "none", "description": "Clone submodules with depth one"},
+        {"names": ["--remote-submodules"], "arg": "none", "description": "Clone submodules using their remote tracking branch"},
+        {"names": ["--separate-git-dir"], "arg": "directory", "description": "Put the git directory in a separate location"},
+        {"names": ["--ref-format"], "arg": "choice", "description": "Specify the reference storage format", "choices": [{"value": "files", "description": "Store refs as files"}, {"value": "reftable", "description": "Store refs in a reftable database"}]},
+        {"names": ["-c", "--config"], "arg": "string", "description": "Set a configuration variable in the new repository"},
+        {"names": ["-j", "--jobs"], "arg": "string", "description": "Number of submodules fetched in parallel"},
+        {"names": ["--sparse"], "arg": "none", "description": "Initialize the sparse-checkout file"},
+        {"names": ["--no-sparse"], "arg": "none", "description": "Disable sparse checkout"},
+        {"names": ["--reject-shallow"], "arg": "none", "description": "Fail if the source repository is shallow"}
       ],
-      "args": [{ "type": "file" }]
-    },
-    "checkout": {
-      "description": "Switch branches or restore working tree files",
-      "flags": [
-        { "names": ["-b"], "arg": "string", "description": "Create and switch to a new branch" },
-        { "names": ["-f", "--force"], "arg": "none", "description": "Proceed even if index or working tree differs" }
-      ],
-      "args": [{ "type": "file" }]
-    },
-    "switch": {
-      "description": "Switch branches",
-      "flags": [
-        { "names": ["-c", "--create"], "arg": "string", "description": "Create a new branch and switch to it" },
-        { "names": ["-d", "--detach"], "arg": "none", "description": "Switch to a commit in detached HEAD state" }
-      ]
-    },
-    "diff": {
-      "description": "Show changes between commits, commit and working tree, etc.",
-      "flags": [
-        { "names": ["--staged", "--cached"], "arg": "none", "description": "View changes staged for the next commit" },
-        { "names": ["--stat"], "arg": "none", "description": "Generate a diffstat" }
-      ],
-      "args": [{ "type": "file" }]
-    },
-    "log": {
-      "description": "Show commit logs",
-      "flags": [
-        { "names": ["--oneline"], "arg": "none", "description": "Condense each commit to a single line" },
-        { "names": ["--graph"], "arg": "none", "description": "Draw a text-based graphical commit history" },
-        { "names": ["-n", "--max-count"], "arg": "string", "description": "Limit the number of commits to output" }
+      "args": [
+        {"type": "string", "description": "Repository to clone"},
+        {"type": "directory", "description": "Directory to clone into"}
       ]
     },
     "add": {
       "description": "Add file contents to the index",
       "flags": [
-        { "names": ["-A", "--all"], "arg": "none", "description": "Stage all changes across the working tree" },
-        { "names": ["-p", "--patch"], "arg": "none", "description": "Interactively choose hunks to stage" }
+        {"names": ["-n", "--dry-run"], "arg": "none", "description": "Do not actually add the files"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Allow adding otherwise ignored files"},
+        {"names": ["--sparse"], "arg": "none", "description": "Allow updating entries outside the sparse-checkout cone"},
+        {"names": ["-A", "--all"], "arg": "none", "description": "Stage all changes across the working tree"},
+        {"names": ["-u", "--update"], "arg": "none", "description": "Stage changes to tracked files only"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Interactively choose hunks to stage"},
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Add contents interactively"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Open the diff in an editor before staging"},
+        {"names": ["-N", "--intent-to-add"], "arg": "none", "description": "Record only the fact that a path will be added"},
+        {"names": ["--refresh"], "arg": "none", "description": "Do not add files but refresh stat information"},
+        {"names": ["--ignore-errors"], "arg": "none", "description": "Continue adding files after errors"},
+        {"names": ["--ignore-missing"], "arg": "none", "description": "Ignore missing files during dry-run"},
+        {"names": ["--renormalize"], "arg": "none", "description": "Renormalize line endings for added files"},
+        {"names": ["--chmod"], "arg": "choice", "description": "Override the executable bit of added files", "choices": [{"value": "+x", "description": "Make files executable"}, {"value": "-x", "description": "Make files non-executable"}]},
+        {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+        {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"}
       ],
-      "args": [{ "type": "file" }]
+      "args": [
+        {"type": "file", "description": "Files to add"}
+      ]
     },
-    "push": {
-      "description": "Update remote refs along with associated objects",
+    "status": {
+      "description": "Show the working tree status",
       "flags": [
-        { "names": ["-u", "--set-upstream"], "arg": "none", "description": "Add upstream tracking reference" },
-        { "names": ["--force-with-lease"], "arg": "none", "description": "Force push only if remote ref matches expectation" }
+        {"names": ["-s", "--short"], "arg": "none", "description": "Give output in short format"},
+        {"names": ["-b", "--branch"], "arg": "none", "description": "Show branch and tracking info"},
+        {"names": ["--no-branch"], "arg": "none", "description": "Do not show branch and tracking info"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose status"},
+        {"names": ["-u", "--untracked-files"], "arg": "choice", "description": "Show untracked files", "choices": [{"value": "no", "description": "Do not show untracked files"}, {"value": "normal", "description": "Show untracked files and directories"}, {"value": "all", "description": "Show individual files in untracked directories"}]},
+        {"names": ["--ignored"], "arg": "choice", "description": "Show ignored files", "choices": [{"value": "traditional", "description": "Show ignored files matching an ignored directory"}, {"value": "no", "description": "Do not show ignored files"}, {"value": "matching", "description": "Show ignored files matching patterns"}]},
+        {"names": ["--ignore-submodules"], "arg": "choice", "description": "Ignore changes to submodules", "choices": [{"value": "none", "description": "Do not ignore submodule changes"}, {"value": "untracked", "description": "Ignore untracked submodule content"}, {"value": "dirty", "description": "Ignore dirty submodule worktrees"}, {"value": "all", "description": "Ignore all submodule changes"}]},
+        {"names": ["--porcelain"], "arg": "choice", "description": "Use machine-readable porcelain output", "choices": [{"value": "v1", "description": "Use porcelain format version 1"}, {"value": "v2", "description": "Use porcelain format version 2"}]},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["--column"], "arg": "choice", "description": "Show status in columns", "choices": [{"value": "always", "description": "Always show columns"}, {"value": "never", "description": "Never show columns"}, {"value": "auto", "description": "Show when appropriate"}]},
+        {"names": ["--long"], "arg": "none", "description": "Give output in long format"},
+        {"names": ["--show-stash"], "arg": "none", "description": "Show the number of stash entries"},
+        {"names": ["--ahead-behind"], "arg": "none", "description": "Display ahead/behind counts"},
+        {"names": ["--no-ahead-behind"], "arg": "none", "description": "Do not display ahead/behind counts"},
+        {"names": ["--renames"], "arg": "none", "description": "Detect renames"},
+        {"names": ["--no-renames"], "arg": "none", "description": "Do not detect renames"},
+        {"names": ["--find-renames"], "arg": "string", "description": "Set the rename detection threshold"}
+      ]
+    },
+    "commit": {
+      "description": "Record changes to the repository",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Automatically stage modified and deleted files"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Interactively choose hunks to commit"},
+        {"names": ["-m", "--message"], "arg": "string", "description": "Use the given message as commit message"},
+        {"names": ["-F", "--file"], "arg": "file", "description": "Read commit message from a file"},
+        {"names": ["-C", "--reuse-message"], "arg": "string", "description": "Reuse an existing commit message"},
+        {"names": ["-c", "--reedit-message"], "arg": "string", "description": "Reuse and edit an existing commit message"},
+        {"names": ["-t", "--template"], "arg": "file", "description": "Use the given file as commit message template"},
+        {"names": ["--author"], "arg": "string", "description": "Override the commit author"},
+        {"names": ["--date"], "arg": "string", "description": "Override the author date"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Open the commit message in an editor"},
+        {"names": ["--no-edit"], "arg": "none", "description": "Do not open the commit message in an editor"},
+        {"names": ["--amend"], "arg": "none", "description": "Amend the tip of the current branch"},
+        {"names": ["--no-post-rewrite"], "arg": "none", "description": "Bypass the post-rewrite hook"},
+        {"names": ["-i", "--include"], "arg": "none", "description": "Commit contents of paths already staged"},
+        {"names": ["-o", "--only"], "arg": "none", "description": "Commit only the specified paths"},
+        {"names": ["--branch"], "arg": "none", "description": "Show branch information in the commit message template"},
+        {"names": ["--allow-empty"], "arg": "none", "description": "Allow recording an empty commit"},
+        {"names": ["--allow-empty-message"], "arg": "none", "description": "Allow recording a commit with an empty message"},
+        {"names": ["-n", "--no-verify"], "arg": "none", "description": "Bypass pre-commit and commit-msg hooks"},
+        {"names": ["--verify"], "arg": "none", "description": "Run pre-commit and commit-msg hooks"},
+        {"names": ["-s", "--signoff"], "arg": "none", "description": "Add a Signed-off-by trailer"},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign the commit with an optional key id"},
+        {"names": ["--no-gpg-sign"], "arg": "none", "description": "Do not GPG-sign the commit"},
+        {"names": ["--fixup"], "arg": "string", "description": "Create a fixup commit for the given commit"},
+        {"names": ["--squash"], "arg": "string", "description": "Create a squash commit for the given commit"},
+        {"names": ["--reset-author"], "arg": "none", "description": "Declare the commit author to be the committer"},
+        {"names": ["--short"], "arg": "none", "description": "Give a short status output"},
+        {"names": ["--trailer"], "arg": "string", "description": "Add a trailer token to the commit message"},
+        {"names": ["--cleanup"], "arg": "choice", "description": "Set the commit message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use the default cleanup mode"}]},
+        {"names": ["--status"], "arg": "none", "description": "Include git status in the commit message template"},
+        {"names": ["--no-status"], "arg": "none", "description": "Do not include git status in the template"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress summary output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show diff in the commit message editor"},
+        {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+        {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to commit"}
+      ]
+    },
+    "branch": {
+      "description": "List, create, or delete branches",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "List both remote-tracking and local branches"},
+        {"names": ["-r", "--remotes"], "arg": "none", "description": "List or delete remote-tracking branches"},
+        {"names": ["-d", "--delete"], "arg": "none", "description": "Delete fully merged branch"},
+        {"names": ["-D"], "arg": "none", "description": "Delete branch even if not fully merged"},
+        {"names": ["-m", "--move"], "arg": "none", "description": "Move or rename a branch"},
+        {"names": ["-M"], "arg": "none", "description": "Force move or rename a branch"},
+        {"names": ["-c", "--copy"], "arg": "none", "description": "Copy a branch"},
+        {"names": ["-C"], "arg": "none", "description": "Force copy a branch"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List branches"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force creation or update"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show more information"},
+        {"names": ["-vv"], "arg": "none", "description": "Show upstream and tracking information"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--show-current"], "arg": "none", "description": "Show the name of the current branch"},
+        {"names": ["--merged"], "arg": "string", "description": "List branches merged into the given commit"},
+        {"names": ["--no-merged"], "arg": "string", "description": "List branches not merged into the given commit"},
+        {"names": ["--contains"], "arg": "string", "description": "List branches containing the given commit"},
+        {"names": ["--no-contains"], "arg": "string", "description": "List branches not containing the given commit"},
+        {"names": ["--points-at"], "arg": "string", "description": "List branches pointing at the given object"},
+        {"names": ["--sort"], "arg": "string", "description": "Sort branches by the given key"},
+        {"names": ["--format"], "arg": "string", "description": "Specify the output format"},
+        {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+        {"names": ["--column"], "arg": "choice", "description": "Show branches in columns", "choices": [{"value": "always", "description": "Always show columns"}, {"value": "never", "description": "Never show columns"}, {"value": "auto", "description": "Show when appropriate"}]},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set the abbreviation length"},
+        {"names": ["--track"], "arg": "none", "description": "Set up upstream tracking configuration"},
+        {"names": ["--no-track"], "arg": "none", "description": "Do not set up upstream tracking"},
+        {"names": ["-u", "--set-upstream-to"], "arg": "string", "description": "Set upstream tracing to the given branch"},
+        {"names": ["--unset-upstream"], "arg": "none", "description": "Remove upstream tracking information"},
+        {"names": ["--edit-description"], "arg": "none", "description": "Edit the branch description"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Recurse into submodules"},
+        {"names": ["--ignore-case"], "arg": "none", "description": "Ignore case when sorting and filtering"},
+        {"names": ["--omit-empty"], "arg": "none", "description": "Omit empty columns"},
+        {"names": ["--create-reflog"], "arg": "none", "description": "Create a reflog for the new branch"}
+      ],
+      "args": [
+        {"type": "string", "description": "Branch name or commit"}
+      ]
+    },
+    "checkout": {
+      "description": "Switch branches or restore working tree files",
+      "flags": [
+        {"names": ["-b"], "arg": "string", "description": "Create and switch to a new branch"},
+        {"names": ["-B"], "arg": "string", "description": "Create or reset and switch to a branch"},
+        {"names": ["--orphan"], "arg": "string", "description": "Create a new orphan branch"},
+        {"names": ["--detach"], "arg": "none", "description": "Detach HEAD at a commit"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Proceed even if index or working tree differs"},
+        {"names": ["--ours"], "arg": "none", "description": "Check out our version for unmerged paths"},
+        {"names": ["--theirs"], "arg": "none", "description": "Check out their version for unmerged paths"},
+        {"names": ["-t", "--track"], "arg": "none", "description": "Set up tracking for the new branch"},
+        {"names": ["--no-track"], "arg": "none", "description": "Do not set up tracking"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress progress messages"},
+        {"names": ["-m", "--merge"], "arg": "none", "description": "Perform a three-way merge"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Interactively select hunks when switching"},
+        {"names": ["--conflict"], "arg": "choice", "description": "Specify the merge conflict style", "choices": [{"value": "merge", "description": "Merge conflict markers"}, {"value": "diff3", "description": "Diff3 style conflict markers"}, {"value": "zdiff3", "description": "Zdiff3 style conflict markers"}]},
+        {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+        {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Recurse into submodules"},
+        {"names": ["--overlay"], "arg": "none", "description": "Use overlay mode"},
+        {"names": ["--no-overlay"], "arg": "none", "description": "Use no-overlay mode"},
+        {"names": ["--ignore-skip-worktree-bits"], "arg": "none", "description": "Ignore sparse-checkout skip-worktree bits"},
+        {"names": ["--guess"], "arg": "none", "description": "Use heuristic to guess remote branches"},
+        {"names": ["--no-guess"], "arg": "none", "description": "Do not guess remote branches"}
+      ],
+      "args": [
+        {"type": "file", "description": "Branch or paths to check out"}
+      ]
+    },
+    "switch": {
+      "description": "Switch branches",
+      "flags": [
+        {"names": ["-c", "--create"], "arg": "string", "description": "Create a new branch and switch to it"},
+        {"names": ["-C", "--force-create"], "arg": "string", "description": "Create or reset and switch to a branch"},
+        {"names": ["-d", "--detach"], "arg": "none", "description": "Switch to a commit in detached HEAD state"},
+        {"names": ["--guess"], "arg": "none", "description": "Use heuristic to guess remote branches"},
+        {"names": ["--no-guess"], "arg": "none", "description": "Do not guess remote branches"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Proceed even if index or working tree differs"},
+        {"names": ["-m", "--merge"], "arg": "none", "description": "Perform a three-way merge"},
+        {"names": ["--conflict"], "arg": "choice", "description": "Specify the merge conflict style", "choices": [{"value": "merge", "description": "Merge conflict markers"}, {"value": "diff3", "description": "Diff3 style conflict markers"}, {"value": "zdiff3", "description": "Zdiff3 style conflict markers"}]},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress progress messages"},
+        {"names": ["-t", "--track"], "arg": "none", "description": "Set up tracking for the new branch"},
+        {"names": ["--no-track"], "arg": "none", "description": "Do not set up tracking"},
+        {"names": ["--orphan"], "arg": "string", "description": "Create a new orphan branch and switch to it"},
+        {"names": ["--ignore-other-worktrees"], "arg": "none", "description": "Allow switching a branch checked out elsewhere"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Recurse into submodules"},
+        {"names": ["--discard-changes"], "arg": "none", "description": "Discard local changes when switching"}
+      ],
+      "args": [
+        {"type": "string", "description": "Branch to switch to"}
+      ]
+    },
+    "restore": {
+      "description": "Restore working tree files",
+      "flags": [
+        {"names": ["-s", "--source"], "arg": "string", "description": "Restore from the given tree-ish source"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Interactively select hunks to restore"},
+        {"names": ["-W", "--worktree"], "arg": "none", "description": "Restore working tree files"},
+        {"names": ["-S", "--staged"], "arg": "none", "description": "Restore the index"},
+        {"names": ["--ours"], "arg": "none", "description": "Restore our version for unmerged paths"},
+        {"names": ["--theirs"], "arg": "none", "description": "Restore their version for unmerged paths"},
+        {"names": ["-m", "--merge"], "arg": "none", "description": "Perform a three-way merge"},
+        {"names": ["--conflict"], "arg": "choice", "description": "Specify the merge conflict style", "choices": [{"value": "merge", "description": "Merge conflict markers"}, {"value": "diff3", "description": "Diff3 style conflict markers"}, {"value": "zdiff3", "description": "Zdiff3 style conflict markers"}]},
+        {"names": ["--ignore-unmerged"], "arg": "none", "description": "Ignore unmerged entries"},
+        {"names": ["--ignore-skip-worktree-bits"], "arg": "none", "description": "Ignore sparse-checkout skip-worktree bits"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Recurse into submodules"},
+        {"names": ["--overlay"], "arg": "none", "description": "Use overlay mode"},
+        {"names": ["--no-overlay"], "arg": "none", "description": "Use no-overlay mode"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress progress messages"},
+        {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+        {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress during restore"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to restore"}
+      ]
+    },
+    "reset": {
+      "description": "Reset current HEAD to the specified state",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--soft"], "arg": "none", "description": "Reset only the branch pointer"},
+        {"names": ["--mixed"], "arg": "none", "description": "Reset the branch pointer and index"},
+        {"names": ["--hard"], "arg": "none", "description": "Reset branch pointer, index, and working tree"},
+        {"names": ["--merge"], "arg": "none", "description": "Reset index and update files different between HEAD and target"},
+        {"names": ["--keep"], "arg": "none", "description": "Reset index and update files different between target and working tree"},
+        {"names": ["--mode"], "arg": "choice", "description": "Select the reset mode", "choices": [{"value": "soft", "description": "Reset only the branch pointer"}, {"value": "mixed", "description": "Reset branch and index"}, {"value": "hard", "description": "Reset branch, index, and working tree"}, {"value": "merge", "description": "Reset like merge"}, {"value": "keep", "description": "Reset while preserving local changes"}]},
+        {"names": ["-N", "--intent-to-add"], "arg": "none", "description": "Add intent-to-add entries to the index"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Interactively select hunks to reset"},
+        {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+        {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Recurse into submodules"},
+        {"names": ["--refresh"], "arg": "none", "description": "Refresh the index"},
+        {"names": ["--no-refresh"], "arg": "none", "description": "Do not refresh the index"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commit or branch to reset to"},
+        {"type": "file", "description": "Paths to reset"}
+      ]
+    },
+    "revert": {
+      "description": "Revert some existing commits",
+      "flags": [
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Edit the commit message before reverting"},
+        {"names": ["--no-edit"], "arg": "none", "description": "Do not edit the commit message"},
+        {"names": ["-n", "--no-commit"], "arg": "none", "description": "Apply changes to working tree without committing"},
+        {"names": ["-s", "--signoff"], "arg": "none", "description": "Add a Signed-off-by trailer"},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign the revert commit"},
+        {"names": ["--no-gpg-sign"], "arg": "none", "description": "Do not GPG-sign the revert commit"},
+        {"names": ["-m", "--mainline"], "arg": "string", "description": "Select the parent number for a merge commit"},
+        {"names": ["--rerere-autoupdate"], "arg": "none", "description": "Update index with reused conflict resolutions"},
+        {"names": ["--no-rerere-autoupdate"], "arg": "none", "description": "Do not update index with rerere resolutions"},
+        {"names": ["--strategy"], "arg": "string", "description": "Use the given merge strategy"},
+        {"names": ["--strategy-option"], "arg": "string", "description": "Pass an option to the merge strategy"},
+        {"names": ["--cleanup"], "arg": "choice", "description": "Set commit message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use default cleanup mode"}]},
+        {"names": ["--continue"], "arg": "none", "description": "Continue the revert operation"},
+        {"names": ["--skip"], "arg": "none", "description": "Skip the current commit"},
+        {"names": ["--abort"], "arg": "none", "description": "Abort the revert operation"},
+        {"names": ["--quit"], "arg": "none", "description": "Quit the revert operation"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits to revert"}
+      ]
+    },
+    "rebase": {
+      "description": "Reapply commits on top of another base tip",
+      "flags": [
+        {"names": ["--onto"], "arg": "string", "description": "Rebase onto the given branch or commit"},
+        {"names": ["--keep-base"], "arg": "none", "description": "Keep the original base of the branch"},
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Rebase interactively"},
+        {"names": ["--rerere-autoupdate"], "arg": "none", "description": "Update index with rerere resolutions"},
+        {"names": ["--autosquash"], "arg": "none", "description": "Automatically squash fixup commits"},
+        {"names": ["--no-autosquash"], "arg": "none", "description": "Do not automatically squash fixup commits"},
+        {"names": ["-m", "--merge"], "arg": "none", "description": "Use merging strategies for rebase"},
+        {"names": ["-s", "--strategy"], "arg": "string", "description": "Use the given merge strategy"},
+        {"names": ["-X", "--strategy-option"], "arg": "string", "description": "Pass an option to the merge strategy"},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign commits"},
+        {"names": ["--empty"], "arg": "choice", "description": "How to handle commits that become empty", "choices": [{"value": "drop", "description": "Drop commits that become empty"}, {"value": "keep", "description": "Keep commits that become empty"}, {"value": "stop", "description": "Stop at commits that become empty"}]},
+        {"names": ["--keep-empty"], "arg": "none", "description": "Keep commits that become empty"},
+        {"names": ["--no-keep-empty"], "arg": "none", "description": "Drop commits that become empty"},
+        {"names": ["--reapply-cherry-picks"], "arg": "none", "description": "Reapply upstream cherry-picks"},
+        {"names": ["--root"], "arg": "none", "description": "Rebase all commits reachable from HEAD"},
+        {"names": ["--autostash"], "arg": "none", "description": "Create a temporary stash before rebasing"},
+        {"names": ["--no-autostash"], "arg": "none", "description": "Do not create a temporary stash"},
+        {"names": ["-x", "--exec"], "arg": "string", "description": "Execute a shell command after each commit"},
+        {"names": ["--continue"], "arg": "none", "description": "Continue the rebase operation"},
+        {"names": ["--skip"], "arg": "none", "description": "Skip the current patch"},
+        {"names": ["--abort"], "arg": "none", "description": "Abort the rebase operation"},
+        {"names": ["--quit"], "arg": "none", "description": "Quit the rebase operation"},
+        {"names": ["--edit-todo"], "arg": "none", "description": "Edit the rebase todo list"},
+        {"names": ["--show-current-patch"], "arg": "none", "description": "Show the current patch"},
+        {"names": ["--apply"], "arg": "none", "description": "Use applying backend for rebase"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"}
+      ],
+      "args": [
+        {"type": "string", "description": "Upstream branch or commit"}
+      ]
+    },
+    "merge": {
+      "description": "Join two or more development histories together",
+      "flags": [
+        {"names": ["--commit"], "arg": "none", "description": "Perform the merge and commit the result"},
+        {"names": ["--no-commit"], "arg": "none", "description": "Perform the merge but do not commit"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Edit the merge commit message"},
+        {"names": ["--cleanup"], "arg": "choice", "description": "Set commit message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use default cleanup mode"}]},
+        {"names": ["--ff"], "arg": "none", "description": "Fast-forward when possible"},
+        {"names": ["--no-ff"], "arg": "none", "description": "Create a merge commit even when fast-forward is possible"},
+        {"names": ["--ff-only"], "arg": "none", "description": "Refuse to merge unless fast-forward is possible"},
+        {"names": ["--squash"], "arg": "none", "description": "Produce working tree and index state as if merged"},
+        {"names": ["-s", "--strategy"], "arg": "string", "description": "Use the given merge strategy"},
+        {"names": ["-X", "--strategy-option"], "arg": "string", "description": "Pass an option to the merge strategy"},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign the merge commit"},
+        {"names": ["--no-gpg-sign"], "arg": "none", "description": "Do not GPG-sign the merge commit"},
+        {"names": ["--log"], "arg": "string", "description": "Populate the commit message with shortlog entries"},
+        {"names": ["--no-log"], "arg": "none", "description": "Do not populate the commit message with shortlog entries"},
+        {"names": ["--signoff"], "arg": "none", "description": "Add a Signed-off-by trailer"},
+        {"names": ["--no-signoff"], "arg": "none", "description": "Do not add a Signed-off-by trailer"},
+        {"names": ["--stat"], "arg": "none", "description": "Show a diffstat at the end of the merge"},
+        {"names": ["-n", "--no-stat"], "arg": "none", "description": "Do not show a diffstat at the end"},
+        {"names": ["--summary"], "arg": "none", "description": "Show a summary of the merge"},
+        {"names": ["--no-summary"], "arg": "none", "description": "Do not show a summary of the merge"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Operate quietly"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+        {"names": ["--no-progress"], "arg": "none", "description": "Do not show progress"},
+        {"names": ["--autostash"], "arg": "none", "description": "Create a temporary stash before merging"},
+        {"names": ["--no-autostash"], "arg": "none", "description": "Do not create a temporary stash"},
+        {"names": ["--allow-unrelated-histories"], "arg": "none", "description": "Allow merging unrelated histories"},
+        {"names": ["-m", "--message"], "arg": "string", "description": "Set the merge commit message"},
+        {"names": ["-F", "--file"], "arg": "file", "description": "Read merge commit message from a file"},
+        {"names": ["--into-name"], "arg": "string", "description": "Use the given branch name in the merge message"},
+        {"names": ["--rerere-autoupdate"], "arg": "none", "description": "Update index with rerere resolutions"},
+        {"names": ["--abort"], "arg": "none", "description": "Abort the merge operation"},
+        {"names": ["--continue"], "arg": "none", "description": "Continue the merge operation"},
+        {"names": ["--quit"], "arg": "none", "description": "Quit the merge operation"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits to merge"}
+      ]
+    },
+    "cherry-pick": {
+      "description": "Apply the changes introduced by existing commits",
+      "flags": [
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Edit the commit message"},
+        {"names": ["--cleanup"], "arg": "choice", "description": "Set commit message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use default cleanup mode"}]},
+        {"names": ["-n", "--no-commit"], "arg": "none", "description": "Apply changes without committing"},
+        {"names": ["-x"], "arg": "none", "description": "Append the source commit hash to the message"},
+        {"names": ["-s", "--signoff"], "arg": "none", "description": "Add a Signed-off-by trailer"},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign commits"},
+        {"names": ["--no-gpg-sign"], "arg": "none", "description": "Do not GPG-sign commits"},
+        {"names": ["-m", "--mainline"], "arg": "string", "description": "Select the parent number for a merge commit"},
+        {"names": ["--rerere-autoupdate"], "arg": "none", "description": "Update index with rerere resolutions"},
+        {"names": ["--strategy"], "arg": "string", "description": "Use the given merge strategy"},
+        {"names": ["--strategy-option"], "arg": "string", "description": "Pass an option to the merge strategy"},
+        {"names": ["--allow-empty"], "arg": "none", "description": "Keep commits that become empty"},
+        {"names": ["--keep-redundant-commits"], "arg": "none", "description": "Keep redundant commits"},
+        {"names": ["--allow-empty-message"], "arg": "none", "description": "Allow empty commit messages"},
+        {"names": ["--ff"], "arg": "none", "description": "Allow fast-forwarding to a cherry-pick"},
+        {"names": ["--continue"], "arg": "none", "description": "Continue the cherry-pick operation"},
+        {"names": ["--skip"], "arg": "none", "description": "Skip the current commit"},
+        {"names": ["--abort"], "arg": "none", "description": "Abort the cherry-pick operation"},
+        {"names": ["--quit"], "arg": "none", "description": "Quit the cherry-pick operation"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits to cherry-pick"}
+      ]
+    },
+    "stash": {
+      "description": "Stash the changes in a dirty working directory away",
+      "subcommands": {
+        "push": {
+          "description": "Save local modifications to a new stash entry",
+          "flags": [
+            {"names": ["-p", "--patch"], "arg": "none", "description": "Interactively select hunks to stash"},
+            {"names": ["--staged"], "arg": "none", "description": "Stash only staged changes"},
+            {"names": ["-k", "--keep-index"], "arg": "none", "description": "Keep staged changes in the index"},
+            {"names": ["--no-keep-index"], "arg": "none", "description": "Do not keep staged changes"},
+            {"names": ["-u", "--include-untracked"], "arg": "none", "description": "Include untracked files"},
+            {"names": ["-a", "--all"], "arg": "none", "description": "Include ignored and untracked files"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+            {"names": ["-m", "--message"], "arg": "string", "description": "Use the given stash message"},
+            {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+            {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to stash"}
+          ]
+        },
+        "pop": {
+          "description": "Remove and apply a single stashed state",
+          "flags": [
+            {"names": ["--index"], "arg": "none", "description": "Reinstate the index changes too"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "string", "description": "Stash reference"}
+          ]
+        },
+        "apply": {
+          "description": "Apply a stashed state without removing it",
+          "flags": [
+            {"names": ["--index"], "arg": "none", "description": "Reinstate the index changes too"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "string", "description": "Stash reference"}
+          ]
+        },
+        "drop": {
+          "description": "Remove a stashed state",
+          "flags": [
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "string", "description": "Stash reference"}
+          ]
+        },
+        "list": {
+          "description": "List stash entries",
+          "flags": [
+            {"names": ["--format"], "arg": "string", "description": "Output format"}
+          ]
+        },
+        "show": {
+          "description": "Show the changes recorded in a stash entry",
+          "flags": [
+            {"names": ["-p", "--patch"], "arg": "none", "description": "Show patch output"},
+            {"names": ["--stat"], "arg": "none", "description": "Show diffstat"},
+            {"names": ["--name-only"], "arg": "none", "description": "Show changed file names"}
+          ],
+          "args": [
+            {"type": "string", "description": "Stash reference"}
+          ]
+        },
+        "clear": {
+          "description": "Remove all stash entries"
+        },
+        "create": {
+          "description": "Create a stash commit without storing it",
+          "args": [
+            {"type": "string", "description": "Stash message"}
+          ]
+        },
+        "store": {
+          "description": "Store a stash commit created by git stash create",
+          "args": [
+            {"type": "string", "description": "Stash message"}
+          ]
+        },
+        "branch": {
+          "description": "Create a branch from a stash entry",
+          "args": [
+            {"type": "string", "description": "Branch name"},
+            {"type": "string", "description": "Stash reference"}
+          ]
+        },
+        "save": {
+          "description": "Save local changes with a message (deprecated)",
+          "args": [
+            {"type": "string", "description": "Stash message"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Stash subcommand or message"}
+      ]
+    },
+    "tag": {
+      "description": "Create, list, delete, or verify a tag object",
+      "flags": [
+        {"names": ["-a", "--annotate"], "arg": "none", "description": "Create an annotated tag"},
+        {"names": ["-s", "--sign"], "arg": "none", "description": "Create a signed tag"},
+        {"names": ["-u", "--local-user"], "arg": "string", "description": "Use the given key to sign the tag"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force replace an existing tag"},
+        {"names": ["-d", "--delete"], "arg": "none", "description": "Delete existing tags"},
+        {"names": ["-v", "--verify"], "arg": "none", "description": "Verify the signature of given tags"},
+        {"names": ["-n"], "arg": "string", "description": "Show up to n lines of annotation"},
+        {"names": ["-l", "--list"], "arg": "string", "description": "List tags matching a pattern"},
+        {"names": ["--contains"], "arg": "string", "description": "List tags containing the given commit"},
+        {"names": ["--no-contains"], "arg": "string", "description": "List tags not containing the given commit"},
+        {"names": ["--merged"], "arg": "string", "description": "List tags merged into the given commit"},
+        {"names": ["--no-merged"], "arg": "string", "description": "List tags not merged into the given commit"},
+        {"names": ["--points-at"], "arg": "string", "description": "List tags pointing at the given object"},
+        {"names": ["--sort"], "arg": "string", "description": "Sort tags by the given key"},
+        {"names": ["--format"], "arg": "string", "description": "Specify the output format"},
+        {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+        {"names": ["--column"], "arg": "choice", "description": "Show tags in columns", "choices": [{"value": "always", "description": "Always show columns"}, {"value": "never", "description": "Never show columns"}, {"value": "auto", "description": "Show when appropriate"}]},
+        {"names": ["--omit-empty"], "arg": "none", "description": "Omit empty columns"},
+        {"names": ["--create-reflog"], "arg": "none", "description": "Create a reflog for the tag"},
+        {"names": ["-m", "--message"], "arg": "string", "description": "Use the given tag message"},
+        {"names": ["-F", "--file"], "arg": "file", "description": "Read tag message from a file"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Edit the tag message"},
+        {"names": ["--cleanup"], "arg": "choice", "description": "Set tag message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use default cleanup mode"}]},
+        {"names": ["--trailer"], "arg": "string", "description": "Add a trailer token to the message"},
+        {"names": ["-i", "--ignore-case"], "arg": "none", "description": "Ignore case when sorting and filtering"}
+      ],
+      "args": [
+        {"type": "string", "description": "Tag name or commit"}
+      ]
+    },
+    "fetch": {
+      "description": "Download objects and refs from another repository",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Fetch all remotes"},
+        {"names": ["--multiple"], "arg": "none", "description": "Fetch from several remotes"},
+        {"names": ["-a", "--append"], "arg": "none", "description": "Append ref names to existing refs"},
+        {"names": ["--atomic"], "arg": "none", "description": "Use an atomic transaction to update refs"},
+        {"names": ["--depth"], "arg": "string", "description": "Deepen or shorten the history to the given depth"},
+        {"names": ["--deepen"], "arg": "string", "description": "Deepen the history by the given number of commits"},
+        {"names": ["--shallow-since"], "arg": "string", "description": "Deepen history since the given time"},
+        {"names": ["--shallow-exclude"], "arg": "string", "description": "Deepen history excluding the given ref"},
+        {"names": ["--unshallow"], "arg": "none", "description": "Convert a shallow clone to a complete one"},
+        {"names": ["--update-shallow"], "arg": "none", "description": "Accept new refs that require updating shallow boundary"},
+        {"names": ["--negotiation-tip"], "arg": "string", "description": "Report commits reachable from the given ref"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Allow fetching into a checked-out branch"},
+        {"names": ["--keep"], "arg": "none", "description": "Keep downloaded pack"},
+        {"names": ["--prefetch"], "arg": "none", "description": "Prefetch objects when possible"},
+        {"names": ["-p", "--prune"], "arg": "none", "description": "Prune remote-tracking branches that no longer exist"},
+        {"names": ["-P", "--prune-tags"], "arg": "none", "description": "Prune local tags no longer on the remote"},
+        {"names": ["-n", "--no-tags"], "arg": "none", "description": "Do not fetch tags"},
+        {"names": ["-t", "--tags"], "arg": "none", "description": "Fetch all tags"},
+        {"names": ["--recurse-submodules"], "arg": "choice", "description": "Control submodule recursion", "choices": [{"value": "yes", "description": "Fetch submodules recursively"}, {"value": "on-demand", "description": "Fetch submodules when needed"}, {"value": "no", "description": "Do not fetch submodules"}]},
+        {"names": ["-j", "--jobs"], "arg": "string", "description": "Number of submodules fetched in parallel"},
+        {"names": ["--no-recurse-submodules"], "arg": "none", "description": "Do not fetch submodules"},
+        {"names": ["--dry-run"], "arg": "none", "description": "Show what would be done without changing anything"},
+        {"names": ["-u", "--set-upstream"], "arg": "none", "description": "Set upstream tracking for fetched branches"},
+        {"names": ["--write-fetch-head"], "arg": "none", "description": "Write FETCH_HEAD"},
+        {"names": ["--no-write-fetch-head"], "arg": "none", "description": "Do not write FETCH_HEAD"},
+        {"names": ["--refmap"], "arg": "string", "description": "Override refspec mapping"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Operate quietly"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+        {"names": ["--ipv4"], "arg": "none", "description": "Use IPv4 addresses only"},
+        {"names": ["--ipv6"], "arg": "none", "description": "Use IPv6 addresses only"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote and refspecs to fetch"}
       ]
     },
     "pull": {
       "description": "Fetch from and integrate with another repository or branch",
       "flags": [
-        { "names": ["--rebase"], "arg": "none", "description": "Rebase current branch on top of upstream" },
-        { "names": ["--ff-only"], "arg": "none", "description": "Refuse to merge unless fast-forward is possible" }
+        {"names": ["--rebase"], "arg": "choice", "description": "Rebase instead of merging", "choices": [{"value": "false", "description": "Do not rebase"}, {"value": "true", "description": "Rebase onto upstream"}, {"value": "merges", "description": "Preserve merges during rebase"}, {"value": "interactive", "description": "Interactive rebase"}, {"value": "preserve", "description": "Preserve local merges"}]},
+        {"names": ["--no-rebase"], "arg": "none", "description": "Do not rebase"},
+        {"names": ["--ff"], "arg": "none", "description": "Fast-forward when possible"},
+        {"names": ["--no-ff"], "arg": "none", "description": "Create a merge commit even when fast-forward is possible"},
+        {"names": ["--ff-only"], "arg": "none", "description": "Refuse to merge unless fast-forward is possible"},
+        {"names": ["--commit"], "arg": "none", "description": "Commit the result of the merge"},
+        {"names": ["--no-commit"], "arg": "none", "description": "Do not commit the result of the merge"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Edit the merge commit message"},
+        {"names": ["--no-edit"], "arg": "none", "description": "Do not edit the merge commit message"},
+        {"names": ["--cleanup"], "arg": "choice", "description": "Set commit message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use default cleanup mode"}]},
+        {"names": ["--squash"], "arg": "none", "description": "Squash the fetched changes into the working tree"},
+        {"names": ["-s", "--strategy"], "arg": "string", "description": "Use the given merge strategy"},
+        {"names": ["-X", "--strategy-option"], "arg": "string", "description": "Pass an option to the merge strategy"},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign the merge commit"},
+        {"names": ["--no-gpg-sign"], "arg": "none", "description": "Do not GPG-sign the merge commit"},
+        {"names": ["--allow-unrelated-histories"], "arg": "none", "description": "Allow merging unrelated histories"},
+        {"names": ["--autostash"], "arg": "none", "description": "Create a temporary stash before merging"},
+        {"names": ["--no-autostash"], "arg": "none", "description": "Do not create a temporary stash"},
+        {"names": ["--depth"], "arg": "string", "description": "Deepen or shorten the history to the given depth"},
+        {"names": ["--shallow-since"], "arg": "string", "description": "Deepen history since the given time"},
+        {"names": ["--shallow-exclude"], "arg": "string", "description": "Deepen history excluding the given ref"},
+        {"names": ["--update-shallow"], "arg": "none", "description": "Accept new refs that update shallow boundary"},
+        {"names": ["--recurse-submodules"], "arg": "choice", "description": "Control submodule recursion", "choices": [{"value": "yes", "description": "Fetch submodules recursively"}, {"value": "on-demand", "description": "Fetch submodules when needed"}, {"value": "no", "description": "Do not fetch submodules"}]},
+        {"names": ["-j", "--jobs"], "arg": "string", "description": "Number of submodules fetched in parallel"},
+        {"names": ["--all"], "arg": "none", "description": "Fetch from all remotes"},
+        {"names": ["--tags"], "arg": "none", "description": "Fetch all tags"},
+        {"names": ["--no-tags"], "arg": "none", "description": "Do not fetch tags"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Operate quietly"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+        {"names": ["--set-upstream"], "arg": "none", "description": "Set upstream tracking information"},
+        {"names": ["--dry-run"], "arg": "none", "description": "Show what would be done without changing anything"},
+        {"names": ["--log"], "arg": "string", "description": "Populate merge message with shortlog entries"},
+        {"names": ["--no-log"], "arg": "none", "description": "Do not populate merge message with shortlog entries"},
+        {"names": ["--stat"], "arg": "none", "description": "Show a diffstat after merging"},
+        {"names": ["--no-stat"], "arg": "none", "description": "Do not show a diffstat after merging"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote and branch to pull from"}
+      ]
+    },
+    "push": {
+      "description": "Update remote refs along with associated objects",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Push all branches"},
+        {"names": ["--branches"], "arg": "none", "description": "Push all branches under refs/heads"},
+        {"names": ["--mirror"], "arg": "none", "description": "Push all refs under refs/"},
+        {"names": ["--tags"], "arg": "none", "description": "Push all tags"},
+        {"names": ["--follow-tags"], "arg": "none", "description": "Push annotated tags reachable from pushed refs"},
+        {"names": ["--atomic"], "arg": "none", "description": "Use an atomic transaction for ref updates"},
+        {"names": ["--delete"], "arg": "none", "description": "Delete remote refs"},
+        {"names": ["--dry-run"], "arg": "none", "description": "Do everything except actually push"},
+        {"names": ["--porcelain"], "arg": "none", "description": "Use machine-readable output"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force update remote refs"},
+        {"names": ["--force-with-lease"], "arg": "string", "description": "Force push only if remote ref matches expectation"},
+        {"names": ["--force-if-includes"], "arg": "none", "description": "Require local includes of remote-tracking ref"},
+        {"names": ["--recurse-submodules"], "arg": "choice", "description": "Control submodule recursion", "choices": [{"value": "check", "description": "Check submodule status"}, {"value": "on-demand", "description": "Push submodules when needed"}, {"value": "only", "description": "Push only submodules"}, {"value": "no", "description": "Do not push submodules"}]},
+        {"names": ["--thin"], "arg": "none", "description": "Send thin pack"},
+        {"names": ["--receive-pack"], "arg": "string", "description": "Path to git-receive-pack on the remote"},
+        {"names": ["--exec"], "arg": "string", "description": "Path to git-receive-pack on the remote"},
+        {"names": ["-u", "--set-upstream"], "arg": "none", "description": "Add upstream tracking reference"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+        {"names": ["--prune"], "arg": "none", "description": "Remove remote branches that no longer exist locally"},
+        {"names": ["--no-verify"], "arg": "none", "description": "Bypass pre-push hook"},
+        {"names": ["--verify"], "arg": "none", "description": "Run pre-push hook"},
+        {"names": ["--signed"], "arg": "choice", "description": "GPG-sign pushes", "choices": [{"value": "yes", "description": "Sign pushes"}, {"value": "no", "description": "Do not sign pushes"}, {"value": "if-asked", "description": "Sign if the server supports it"}]},
+        {"names": ["-o", "--push-option"], "arg": "string", "description": "Transmit an option to the server"},
+        {"names": ["--repo"], "arg": "string", "description": "Push to the given repository"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--ipv4"], "arg": "none", "description": "Use IPv4 addresses only"},
+        {"names": ["--ipv6"], "arg": "none", "description": "Use IPv6 addresses only"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote, refspecs, or branches to push"}
+      ]
+    },
+    "remote": {
+      "description": "Manage set of tracked repositories",
+      "flags": [
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"}
+      ],
+      "subcommands": {
+        "add": {
+          "description": "Add a remote for a repository",
+          "flags": [
+            {"names": ["-f", "--fetch"], "arg": "none", "description": "Fetch the remote after adding it"},
+            {"names": ["--tags"], "arg": "none", "description": "Fetch all tags from the remote"},
+            {"names": ["--mirror"], "arg": "none", "description": "Set up mirror configuration"},
+            {"names": ["-m", "--master"], "arg": "string", "description": "Set the default branch for the remote"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"},
+            {"type": "string", "description": "Remote URL"}
+          ]
+        },
+        "rename": {
+          "description": "Rename a remote",
+          "args": [
+            {"type": "string", "description": "Old remote name"},
+            {"type": "string", "description": "New remote name"}
+          ]
+        },
+        "remove": {
+          "description": "Remove a remote",
+          "args": [
+            {"type": "string", "description": "Remote name"}
+          ]
+        },
+        "rm": {
+          "description": "Remove a remote",
+          "args": [
+            {"type": "string", "description": "Remote name"}
+          ]
+        },
+        "set-head": {
+          "description": "Set or delete the default branch for a remote",
+          "flags": [
+            {"names": ["-a", "--auto"], "arg": "none", "description": "Query the remote for its default branch"},
+            {"names": ["-d", "--delete"], "arg": "none", "description": "Delete the remote HEAD symbolic ref"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"},
+            {"type": "string", "description": "Branch name"}
+          ]
+        },
+        "set-branches": {
+          "description": "Change the list of branches tracked for a remote",
+          "flags": [
+            {"names": ["--add"], "arg": "none", "description": "Add branches to the tracking list"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"},
+            {"type": "string", "description": "Branches to track"}
+          ]
+        },
+        "get-url": {
+          "description": "Retrieve the URL for a remote",
+          "flags": [
+            {"names": ["--push"], "arg": "none", "description": "Query push URLs instead of fetch URLs"},
+            {"names": ["--all"], "arg": "none", "description": "List all URLs for the remote"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"}
+          ]
+        },
+        "set-url": {
+          "description": "Change the URL for a remote",
+          "flags": [
+            {"names": ["--push"], "arg": "none", "description": "Change the push URL"},
+            {"names": ["--add"], "arg": "none", "description": "Add a URL without removing existing ones"},
+            {"names": ["--delete"], "arg": "none", "description": "Delete a URL"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"},
+            {"type": "string", "description": "New URL"}
+          ]
+        },
+        "show": {
+          "description": "Show information about a remote",
+          "flags": [
+            {"names": ["-n"], "arg": "none", "description": "Do not query remote heads"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"}
+          ]
+        },
+        "prune": {
+          "description": "Delete stale remote-tracking branches",
+          "flags": [
+            {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be pruned"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote name"}
+          ]
+        },
+        "update": {
+          "description": "Fetch updates for remotes",
+          "flags": [
+            {"names": ["-p", "--prune"], "arg": "none", "description": "Prune stale remote-tracking branches"}
+          ],
+          "args": [
+            {"type": "string", "description": "Remote names"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Remote name"}
+      ]
+    },
+    "config": {
+      "description": "Get and set repository or global options",
+      "flags": [
+        {"names": ["--global"], "arg": "none", "description": "Use the global configuration file"},
+        {"names": ["--system"], "arg": "none", "description": "Use the system configuration file"},
+        {"names": ["--local"], "arg": "none", "description": "Use the repository configuration file"},
+        {"names": ["--worktree"], "arg": "none", "description": "Use the worktree configuration file"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Use the given configuration file"},
+        {"names": ["--blob"], "arg": "string", "description": "Read configuration from the given blob"},
+        {"names": ["--bool"], "arg": "none", "description": "Interpret values as booleans"},
+        {"names": ["--int"], "arg": "none", "description": "Interpret values as integers"},
+        {"names": ["--bool-or-int"], "arg": "none", "description": "Interpret values as boolean or integer"},
+        {"names": ["--path"], "arg": "none", "description": "Interpret values as paths"},
+        {"names": ["--expiry-date"], "arg": "none", "description": "Interpret values as expiry dates"},
+        {"names": ["--type"], "arg": "choice", "description": "Interpret values as the given type", "choices": [{"value": "bool", "description": "Boolean"}, {"value": "int", "description": "Integer"}, {"value": "bool-or-int", "description": "Boolean or integer"}, {"value": "path", "description": "Path"}, {"value": "expiry-date", "description": "Expiry date"}]},
+        {"names": ["-z", "--null"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["--name-only"], "arg": "none", "description": "Show only variable names"},
+        {"names": ["--show-origin"], "arg": "none", "description": "Show the origin of each value"},
+        {"names": ["--show-scope"], "arg": "none", "description": "Show the scope of each value"},
+        {"names": ["--get"], "arg": "none", "description": "Get the value of a key"},
+        {"names": ["--get-all"], "arg": "none", "description": "Get all values of a key"},
+        {"names": ["--get-regexp"], "arg": "string", "description": "Get values for keys matching a regexp"},
+        {"names": ["--replace-all"], "arg": "none", "description": "Replace all matching lines"},
+        {"names": ["--add"], "arg": "none", "description": "Add a new line"},
+        {"names": ["--unset"], "arg": "none", "description": "Remove a key"},
+        {"names": ["--unset-all"], "arg": "none", "description": "Remove all matching keys"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List all configuration variables"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Open the configuration file in an editor"},
+        {"names": ["--fixed-value"], "arg": "none", "description": "Compare values as literal strings"},
+        {"names": ["--comment"], "arg": "string", "description": "Add a comment for the updated variable"},
+        {"names": ["--default"], "arg": "string", "description": "Use the default value when key is missing"}
+      ],
+      "subcommands": {
+        "get": {
+          "description": "Get the value of a configuration variable",
+          "flags": [
+            {"names": ["--global"], "arg": "none", "description": "Use the global configuration file"},
+            {"names": ["--system"], "arg": "none", "description": "Use the system configuration file"},
+            {"names": ["--local"], "arg": "none", "description": "Use the repository configuration file"},
+            {"names": ["--worktree"], "arg": "none", "description": "Use the worktree configuration file"},
+            {"names": ["-f", "--file"], "arg": "file", "description": "Use the given configuration file"},
+            {"names": ["--type"], "arg": "choice", "description": "Interpret the value as the given type", "choices": [{"value": "bool", "description": "Boolean"}, {"value": "int", "description": "Integer"}, {"value": "bool-or-int", "description": "Boolean or integer"}, {"value": "path", "description": "Path"}, {"value": "expiry-date", "description": "Expiry date"}]}
+          ],
+          "args": [
+            {"type": "string", "description": "Configuration key"}
+          ]
+        },
+        "set": {
+          "description": "Set a configuration variable",
+          "flags": [
+            {"names": ["--global"], "arg": "none", "description": "Use the global configuration file"},
+            {"names": ["--system"], "arg": "none", "description": "Use the system configuration file"},
+            {"names": ["--local"], "arg": "none", "description": "Use the repository configuration file"},
+            {"names": ["--worktree"], "arg": "none", "description": "Use the worktree configuration file"},
+            {"names": ["-f", "--file"], "arg": "file", "description": "Use the given configuration file"},
+            {"names": ["--add"], "arg": "none", "description": "Add a new line instead of replacing"},
+            {"names": ["--replace-all"], "arg": "none", "description": "Replace all matching lines"},
+            {"names": ["--comment"], "arg": "string", "description": "Add a comment for the updated variable"}
+          ],
+          "args": [
+            {"type": "string", "description": "Configuration key"},
+            {"type": "string", "description": "Configuration value"}
+          ]
+        },
+        "unset": {
+          "description": "Remove a configuration variable",
+          "flags": [
+            {"names": ["--global"], "arg": "none", "description": "Use the global configuration file"},
+            {"names": ["--system"], "arg": "none", "description": "Use the system configuration file"},
+            {"names": ["--local"], "arg": "none", "description": "Use the repository configuration file"},
+            {"names": ["--worktree"], "arg": "none", "description": "Use the worktree configuration file"},
+            {"names": ["-f", "--file"], "arg": "file", "description": "Use the given configuration file"},
+            {"names": ["--all"], "arg": "none", "description": "Remove all matching lines"}
+          ],
+          "args": [
+            {"type": "string", "description": "Configuration key"}
+          ]
+        },
+        "list": {
+          "description": "List all configuration variables",
+          "flags": [
+            {"names": ["--global"], "arg": "none", "description": "Use the global configuration file"},
+            {"names": ["--system"], "arg": "none", "description": "Use the system configuration file"},
+            {"names": ["--local"], "arg": "none", "description": "Use the repository configuration file"},
+            {"names": ["--worktree"], "arg": "none", "description": "Use the worktree configuration file"},
+            {"names": ["--show-origin"], "arg": "none", "description": "Show the origin of each value"},
+            {"names": ["--show-scope"], "arg": "none", "description": "Show the scope of each value"},
+            {"names": ["--name-only"], "arg": "none", "description": "Show only variable names"}
+          ]
+        },
+        "edit": {
+          "description": "Open the configuration file in an editor",
+          "flags": [
+            {"names": ["--global"], "arg": "none", "description": "Edit the global configuration file"},
+            {"names": ["--system"], "arg": "none", "description": "Edit the system configuration file"},
+            {"names": ["--local"], "arg": "none", "description": "Edit the repository configuration file"},
+            {"names": ["--worktree"], "arg": "none", "description": "Edit the worktree configuration file"}
+          ]
+        },
+        "rename-section": {
+          "description": "Rename a configuration section",
+          "args": [
+            {"type": "string", "description": "Old section name"},
+            {"type": "string", "description": "New section name"}
+          ]
+        },
+        "remove-section": {
+          "description": "Remove a configuration section",
+          "args": [
+            {"type": "string", "description": "Section name"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Configuration key or value"}
+      ]
+    },
+    "log": {
+      "description": "Show commit logs",
+      "flags": [
+        {"names": ["--follow"], "arg": "none", "description": "Follow renames of a single file"},
+        {"names": ["--decorate"], "arg": "choice", "description": "Decorate commit output with ref names", "choices": [{"value": "short", "description": "Short ref names"}, {"value": "full", "description": "Full ref names"}, {"value": "auto", "description": "Decorate when writing to a terminal"}, {"value": "no", "description": "Do not decorate"}]},
+        {"names": ["--no-decorate"], "arg": "none", "description": "Do not decorate commit output"},
+        {"names": ["--oneline"], "arg": "none", "description": "Condense each commit to a single line"},
+        {"names": ["--graph"], "arg": "none", "description": "Draw a text-based graphical commit history"},
+        {"names": ["--all"], "arg": "none", "description": "Show commits from all refs"},
+        {"names": ["--branches"], "arg": "none", "description": "Show commits from all branches"},
+        {"names": ["--tags"], "arg": "none", "description": "Show commits from all tags"},
+        {"names": ["--remotes"], "arg": "none", "description": "Show commits from all remotes"},
+        {"names": ["--glob"], "arg": "string", "description": "Show commits from refs matching a glob"},
+        {"names": ["--exclude"], "arg": "string", "description": "Exclude refs matching a glob"},
+        {"names": ["--reflog"], "arg": "none", "description": "Show reflog entries"},
+        {"names": ["--alternate-refs"], "arg": "none", "description": "Show objects in alternate refs"},
+        {"names": ["--source"], "arg": "none", "description": "Show source ref of each commit"},
+        {"names": ["--merges"], "arg": "none", "description": "Show only merge commits"},
+        {"names": ["--no-merges"], "arg": "none", "description": "Do not show merge commits"},
+        {"names": ["--first-parent"], "arg": "none", "description": "Follow only the first parent"},
+        {"names": ["--exclude-first-parent-only"], "arg": "none", "description": "Exclude first-parent-only commits"},
+        {"names": ["--ancestry-path"], "arg": "string", "description": "Show commits on the ancestry path to a commit"},
+        {"names": ["--author"], "arg": "string", "description": "Filter commits by author pattern"},
+        {"names": ["--committer"], "arg": "string", "description": "Filter commits by committer pattern"},
+        {"names": ["--grep"], "arg": "string", "description": "Filter commits by log message pattern"},
+        {"names": ["--all-match"], "arg": "none", "description": "Require all grep patterns to match"},
+        {"names": ["--invert-grep"], "arg": "none", "description": "Invert the grep match"},
+        {"names": ["-i", "--regexp-ignore-case"], "arg": "none", "description": "Match patterns case-insensitively"},
+        {"names": ["-E", "--extended-regexp"], "arg": "none", "description": "Use extended regular expressions"},
+        {"names": ["-F", "--fixed-strings"], "arg": "none", "description": "Use fixed strings for patterns"},
+        {"names": ["-P", "--perl-regexp"], "arg": "none", "description": "Use Perl compatible regular expressions"},
+        {"names": ["-n", "--max-count"], "arg": "string", "description": "Limit the number of commits to output"},
+        {"names": ["--skip"], "arg": "string", "description": "Skip the given number of commits"},
+        {"names": ["--since", "--after"], "arg": "string", "description": "Show commits more recent than a date"},
+        {"names": ["--until", "--before"], "arg": "string", "description": "Show commits older than a date"},
+        {"names": ["--date"], "arg": "choice", "description": "Format for dates", "choices": [{"value": "relative", "description": "Relative date"}, {"value": "local", "description": "Local date"}, {"value": "iso", "description": "ISO date"}, {"value": "iso-strict", "description": "Strict ISO date"}, {"value": "rfc", "description": "RFC date"}, {"value": "short", "description": "Short date"}, {"value": "raw", "description": "Raw timestamp"}, {"value": "human", "description": "Human-readable date"}, {"value": "default", "description": "Default date format"}]},
+        {"names": ["--pretty"], "arg": "choice", "description": "Pretty-print commit output", "choices": [{"value": "oneline", "description": "One line per commit"}, {"value": "short", "description": "Short format"}, {"value": "medium", "description": "Medium format"}, {"value": "full", "description": "Full format"}, {"value": "fuller", "description": "Fuller format"}, {"value": "reference", "description": "Reference format"}, {"value": "email", "description": "Email format"}, {"value": "raw", "description": "Raw format"}]},
+        {"names": ["--format"], "arg": "string", "description": "Specify the commit output format"},
+        {"names": ["--abbrev-commit"], "arg": "none", "description": "Show abbreviated commit object names"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set the abbreviation length"},
+        {"names": ["--no-abbrev"], "arg": "none", "description": "Show full commit hashes"},
+        {"names": ["--stat"], "arg": "none", "description": "Generate a diffstat"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Generate patch output"},
+        {"names": ["--no-patch", "-s"], "arg": "none", "description": "Suppress diff output"},
+        {"names": ["--shortstat"], "arg": "none", "description": "Show summary of diffstat"},
+        {"names": ["--numstat"], "arg": "none", "description": "Show numeric diffstat"},
+        {"names": ["--name-only"], "arg": "none", "description": "Show changed file names"},
+        {"names": ["--name-status"], "arg": "none", "description": "Show changed file names and status"},
+        {"names": ["--summary"], "arg": "none", "description": "Show summary of changes"},
+        {"names": ["--diff-filter"], "arg": "string", "description": "Filter diff output by change type"},
+        {"names": ["-S"], "arg": "string", "description": "Find commits changing the number of occurrences of a string"},
+        {"names": ["-G"], "arg": "string", "description": "Find commits changing lines matching a regex"},
+        {"names": ["--pickaxe-all"], "arg": "none", "description": "Show all changes in the commit containing a pickaxe match"},
+        {"names": ["--pickaxe-regex"], "arg": "none", "description": "Treat pickaxe strings as regular expressions"},
+        {"names": ["--reverse"], "arg": "none", "description": "Output commits in reverse order"},
+        {"names": ["--topo-order"], "arg": "none", "description": "Show commits in topological order"},
+        {"names": ["--date-order"], "arg": "none", "description": "Show commits in date order"},
+        {"names": ["--author-date-order"], "arg": "none", "description": "Show commits in author date order"},
+        {"names": ["--simplify-merges"], "arg": "none", "description": "Simplify history by removing unnecessary merges"},
+        {"names": ["--full-history"], "arg": "none", "description": "Do not prune history"},
+        {"names": ["--left-right"], "arg": "none", "description": "Mark commits as left or right side"},
+        {"names": ["--cherry-pick"], "arg": "none", "description": "Omit equivalent commits from both sides"},
+        {"names": ["--cherry-mark"], "arg": "none", "description": "Mark equivalent commits from both sides"},
+        {"names": ["--boundary"], "arg": "none", "description": "Output boundary commits"},
+        {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+        {"names": ["--no-color"], "arg": "none", "description": "Disable colored output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commit range or paths"}
+      ]
+    },
+    "show": {
+      "description": "Show various types of objects",
+      "flags": [
+        {"names": ["--stat"], "arg": "none", "description": "Show a diffstat"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Show patch output"},
+        {"names": ["-s", "--no-patch"], "arg": "none", "description": "Suppress diff output"},
+        {"names": ["--name-only"], "arg": "none", "description": "Show changed file names"},
+        {"names": ["--name-status"], "arg": "none", "description": "Show changed file names and status"},
+        {"names": ["--format"], "arg": "string", "description": "Specify the output format"},
+        {"names": ["--pretty"], "arg": "string", "description": "Pretty-print object output"},
+        {"names": ["--abbrev-commit"], "arg": "none", "description": "Show abbreviated commit hashes"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--show-signature"], "arg": "none", "description": "Show signature verification"},
+        {"names": ["--notes"], "arg": "string", "description": "Show notes for the given ref"},
+        {"names": ["--no-notes"], "arg": "none", "description": "Do not show notes"},
+        {"names": ["--decorate"], "arg": "none", "description": "Show ref names"},
+        {"names": ["--source"], "arg": "none", "description": "Show source ref of each commit"}
+      ],
+      "args": [
+        {"type": "string", "description": "Object or commit to show"}
+      ]
+    },
+    "diff": {
+      "description": "Show changes between commits, commit and working tree, and more",
+      "flags": [
+        {"names": ["--cached", "--staged"], "arg": "none", "description": "Show staged changes"},
+        {"names": ["--no-index"], "arg": "none", "description": "Compare arbitrary files or directories outside a repository"},
+        {"names": ["--stat"], "arg": "none", "description": "Generate a diffstat"},
+        {"names": ["--numstat"], "arg": "none", "description": "Show numeric diffstat"},
+        {"names": ["--shortstat"], "arg": "none", "description": "Show summary diffstat"},
+        {"names": ["--name-only"], "arg": "none", "description": "Show changed file names"},
+        {"names": ["--name-status"], "arg": "none", "description": "Show changed file names and status"},
+        {"names": ["--summary"], "arg": "none", "description": "Show summary of changes"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Show patch output"},
+        {"names": ["-s", "--no-patch"], "arg": "none", "description": "Suppress patch output"},
+        {"names": ["--word-diff"], "arg": "choice", "description": "Show word-level diff", "choices": [{"value": "porcelain", "description": "Porcelain word diff"}, {"value": "color", "description": "Color word diff"}, {"value": "plain", "description": "Plain word diff"}, {"value": "none", "description": "No word diff"}]},
+        {"names": ["--color-words"], "arg": "none", "description": "Show colored word diff"},
+        {"names": ["--check"], "arg": "none", "description": "Warn about whitespace errors"},
+        {"names": ["--exit-code"], "arg": "none", "description": "Exit with status 1 if there are differences"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Disable output"},
+        {"names": ["--raw"], "arg": "none", "description": "Show raw diff format"},
+        {"names": ["--full-index"], "arg": "none", "description": "Show full object names in diff output"},
+        {"names": ["--binary"], "arg": "none", "description": "Show binary diff"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set abbreviation length"},
+        {"names": ["-M", "--find-renames"], "arg": "string", "description": "Detect renames"},
+        {"names": ["-C", "--find-copies"], "arg": "string", "description": "Detect copies"},
+        {"names": ["--find-copies-harder"], "arg": "none", "description": "Detect copies from unmodified files"},
+        {"names": ["--diff-filter"], "arg": "string", "description": "Filter diff output by change type"},
+        {"names": ["-S"], "arg": "string", "description": "Find changes in occurrences of a string"},
+        {"names": ["-G"], "arg": "string", "description": "Find changes matching a regex"},
+        {"names": ["-b", "--ignore-space-change"], "arg": "none", "description": "Ignore changes in amount of whitespace"},
+        {"names": ["-w", "--ignore-all-space"], "arg": "none", "description": "Ignore whitespace when comparing lines"},
+        {"names": ["--ignore-blank-lines"], "arg": "none", "description": "Ignore changes in blank lines"},
+        {"names": ["--ignore-cr-at-eol"], "arg": "none", "description": "Ignore carriage return at end of line"},
+        {"names": ["-W", "--function-context"], "arg": "none", "description": "Show whole function as context"},
+        {"names": ["-U", "--unified"], "arg": "string", "description": "Show unified diff with the given context"},
+        {"names": ["--inter-hunk-context"], "arg": "string", "description": "Show context between hunks"},
+        {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+        {"names": ["--no-color"], "arg": "none", "description": "Disable colored output"},
+        {"names": ["--word-diff-regex"], "arg": "string", "description": "Use regex to decide what a word is"},
+        {"names": ["--textconv"], "arg": "none", "description": "Allow external text conversion filters"},
+        {"names": ["--no-textconv"], "arg": "none", "description": "Do not allow external text conversion filters"},
+        {"names": ["--ext-diff"], "arg": "none", "description": "Allow external diff helper"},
+        {"names": ["--no-ext-diff"], "arg": "none", "description": "Disallow external diff helper"},
+        {"names": ["--submodule"], "arg": "choice", "description": "Format submodule diff output", "choices": [{"value": "log", "description": "Submodule log format"}, {"value": "short", "description": "Short submodule diff"}, {"value": "diff", "description": "Submodule diff format"}]},
+        {"names": ["--no-prefix"], "arg": "none", "description": "Do not show source or destination prefixes"},
+        {"names": ["--src-prefix"], "arg": "string", "description": "Set source prefix"},
+        {"names": ["--dst-prefix"], "arg": "string", "description": "Set destination prefix"},
+        {"names": ["--output"], "arg": "file", "description": "Write output to a file"},
+        {"names": ["--relative"], "arg": "string", "description": "Exclude changes outside the given directory"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits or ranges to compare"},
+        {"type": "file", "description": "Paths to compare"}
+      ]
+    },
+    "blame": {
+      "description": "Show what revision and author last modified each line of a file",
+      "flags": [
+        {"names": ["-L"], "arg": "string", "description": "Show only lines in the given range"},
+        {"names": ["-C"], "arg": "none", "description": "Detect lines moved from other files"},
+        {"names": ["-M"], "arg": "none", "description": "Detect lines moved within a file"},
+        {"names": ["-l"], "arg": "none", "description": "Show long commit hashes"},
+        {"names": ["-t"], "arg": "none", "description": "Show raw timestamps"},
+        {"names": ["-f"], "arg": "none", "description": "Show filename"},
+        {"names": ["-n"], "arg": "none", "description": "Show original line numbers"},
+        {"names": ["-s"], "arg": "none", "description": "Suppress author name and timestamp"},
+        {"names": ["-e"], "arg": "none", "description": "Show author email instead of name"},
+        {"names": ["-w"], "arg": "none", "description": "Ignore whitespace differences"},
+        {"names": ["--incremental"], "arg": "none", "description": "Show blame output incrementally"},
+        {"names": ["--line-porcelain"], "arg": "none", "description": "Show porcelain output for every line"},
+        {"names": ["--porcelain"], "arg": "none", "description": "Show machine-readable porcelain output"},
+        {"names": ["--show-stats"], "arg": "none", "description": "Show blame statistics"},
+        {"names": ["--color-lines"], "arg": "none", "description": "Color line numbers"},
+        {"names": ["--color-by-age"], "arg": "none", "description": "Color lines by commit age"},
+        {"names": ["--minimal"], "arg": "none", "description": "Spend extra time finding better blame"},
+        {"names": ["-S"], "arg": "file", "description": "Use the given file for revisions"},
+        {"names": ["--contents"], "arg": "file", "description": "Use the given file content instead of the working tree"},
+        {"names": ["--reverse"], "arg": "string", "description": "Show the range between start and end commit"},
+        {"names": ["--ignore-rev"], "arg": "string", "description": "Ignore changes from the given commit"},
+        {"names": ["--ignore-revs-file"], "arg": "file", "description": "Ignore commits listed in a file"},
+        {"names": ["--since"], "arg": "string", "description": "Show blame as of the given date"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set abbreviation length"},
+        {"names": ["-b"], "arg": "none", "description": "Show boundary commits with caret prefix"},
+        {"names": ["--root"], "arg": "none", "description": "Do not treat root commits as boundaries"},
+        {"names": ["--show-number"], "arg": "none", "description": "Show original line number"},
+        {"names": ["--show-email"], "arg": "none", "description": "Show author email"}
+      ],
+      "args": [
+        {"type": "file", "description": "File to annotate"}
+      ]
+    },
+    "bisect": {
+      "description": "Use binary search to find the commit that introduced a bug",
+      "subcommands": {
+        "start": {
+          "description": "Start a bisect session",
+          "flags": [
+            {"names": ["--term-new"], "arg": "string", "description": "Term for a new bad commit"},
+            {"names": ["--term-bad"], "arg": "string", "description": "Term for a bad commit"},
+            {"names": ["--no-checkout"], "arg": "none", "description": "Do not check out bisect commits"},
+            {"names": ["--first-parent"], "arg": "none", "description": "Follow only first-parent commits"}
+          ],
+          "args": [
+            {"type": "string", "description": "Bad commit and good commits"}
+          ]
+        },
+        "bad": {
+          "description": "Mark the current or given commit as bad",
+          "args": [
+            {"type": "string", "description": "Bad commit"}
+          ]
+        },
+        "good": {
+          "description": "Mark the current or given commit as good",
+          "args": [
+            {"type": "string", "description": "Good commit"}
+          ]
+        },
+        "new": {
+          "description": "Mark the current or given commit as new",
+          "args": [
+            {"type": "string", "description": "New commit"}
+          ]
+        },
+        "old": {
+          "description": "Mark the current or given commit as old",
+          "args": [
+            {"type": "string", "description": "Old commit"}
+          ]
+        },
+        "terms": {
+          "description": "Show or set bisect terms",
+          "args": [
+            {"type": "string", "description": "Old term"},
+            {"type": "string", "description": "New term"}
+          ]
+        },
+        "reset": {
+          "description": "Finish the bisect session and return to the original branch",
+          "args": [
+            {"type": "string", "description": "Commit to reset to"}
+          ]
+        },
+        "run": {
+          "description": "Run a command to determine if the current commit is good or bad",
+          "flags": [
+            {"names": ["--"], "arg": "none", "description": "End options"}
+          ],
+          "args": [
+            {"type": "executable", "description": "Command to run"},
+            {"type": "string", "description": "Command arguments"}
+          ]
+        },
+        "skip": {
+          "description": "Skip the current commit",
+          "args": [
+            {"type": "string", "description": "Revisions to skip"}
+          ]
+        },
+        "log": {
+          "description": "Show the bisect log",
+          "args": [
+            {"type": "file", "description": "File to write the log to"}
+          ]
+        },
+        "visualize": {
+          "description": "Show bisect history with gitk"
+        },
+        "replay": {
+          "description": "Replay a bisect log",
+          "args": [
+            {"type": "file", "description": "Bisect log file"}
+          ]
+        },
+        "view": {
+          "description": "View the remaining commits to test"
+        }
+      }
+    },
+    "worktree": {
+      "description": "Manage multiple working trees",
+      "subcommands": {
+        "add": {
+          "description": "Create a new working tree",
+          "flags": [
+            {"names": ["-f", "--force"], "arg": "none", "description": "Force checkout even if target is already checked out"},
+            {"names": ["--detach"], "arg": "none", "description": "Detach HEAD in the new worktree"},
+            {"names": ["-b"], "arg": "string", "description": "Create a new branch and check it out"},
+            {"names": ["-B"], "arg": "string", "description": "Create or reset a branch and check it out"},
+            {"names": ["--checkout"], "arg": "none", "description": "Check out the working tree"},
+            {"names": ["--no-checkout"], "arg": "none", "description": "Do not check out files"},
+            {"names": ["--guess"], "arg": "none", "description": "Guess remote branch"},
+            {"names": ["--no-guess"], "arg": "none", "description": "Do not guess remote branch"},
+            {"names": ["--lock"], "arg": "none", "description": "Keep the worktree locked"},
+            {"names": ["--reason"], "arg": "string", "description": "Reason for locking the worktree"},
+            {"names": ["--orphan"], "arg": "none", "description": "Create an orphan branch"},
+            {"names": ["--track"], "arg": "none", "description": "Set up upstream tracking"},
+            {"names": ["--no-track"], "arg": "none", "description": "Do not set up upstream tracking"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "directory", "description": "Path for the new working tree"},
+            {"type": "string", "description": "Commit or branch to check out"}
+          ]
+        },
+        "list": {
+          "description": "List details of each working tree",
+          "flags": [
+            {"names": ["-v", "--verbose"], "arg": "none", "description": "Show more information"},
+            {"names": ["--porcelain"], "arg": "none", "description": "Show machine-readable output"},
+            {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+            {"names": ["--expire"], "arg": "string", "description": "Expire stale administrative files"}
+          ]
+        },
+        "remove": {
+          "description": "Remove a working tree",
+          "flags": [
+            {"names": ["-f", "--force"], "arg": "none", "description": "Force removal even with local modifications"}
+          ],
+          "args": [
+            {"type": "directory", "description": "Working tree to remove"}
+          ]
+        },
+        "move": {
+          "description": "Move a working tree to a new location",
+          "args": [
+            {"type": "directory", "description": "Source working tree"},
+            {"type": "directory", "description": "Destination path"}
+          ]
+        },
+        "prune": {
+          "description": "Prune working tree information",
+          "flags": [
+            {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be pruned"},
+            {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+            {"names": ["--expire"], "arg": "string", "description": "Expire older working tree entries"}
+          ]
+        },
+        "lock": {
+          "description": "Prevent a working tree from being pruned",
+          "flags": [
+            {"names": ["--reason"], "arg": "string", "description": "Reason for locking the worktree"}
+          ],
+          "args": [
+            {"type": "directory", "description": "Working tree to lock"}
+          ]
+        },
+        "unlock": {
+          "description": "Allow a locked working tree to be pruned",
+          "args": [
+            {"type": "directory", "description": "Working tree to unlock"}
+          ]
+        },
+        "repair": {
+          "description": "Repair administrative files of a working tree",
+          "args": [
+            {"type": "directory", "description": "Working tree to repair"}
+          ]
+        }
+      }
+    },
+    "submodule": {
+      "description": "Initialize, update, or inspect submodules",
+      "subcommands": {
+        "add": {
+          "description": "Add a repository as a submodule",
+          "flags": [
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the submodule to track"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Allow adding an otherwise ignored submodule path"},
+            {"names": ["--name"], "arg": "string", "description": "Set the name of the submodule"},
+            {"names": ["--reference"], "arg": "directory", "description": "Reference an existing repository"},
+            {"names": ["--depth"], "arg": "string", "description": "Create a shallow clone of the submodule"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+            {"names": ["--progress"], "arg": "none", "description": "Show progress"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository URL"},
+            {"type": "directory", "description": "Submodule path"}
+          ]
+        },
+        "status": {
+          "description": "Show the status of submodules",
+          "flags": [
+            {"names": ["--cached"], "arg": "none", "description": "Show cached submodule commit"},
+            {"names": ["--recursive"], "arg": "none", "description": "Recurse into nested submodules"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to limit status"}
+          ]
+        },
+        "init": {
+          "description": "Initialize submodules in the configuration",
+          "flags": [
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to initialize"}
+          ]
+        },
+        "deinit": {
+          "description": "Unregister submodules",
+          "flags": [
+            {"names": ["-f", "--force"], "arg": "none", "description": "Force deinitialization"},
+            {"names": ["--all"], "arg": "none", "description": "Deinitialize all submodules"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to deinitialize"}
+          ]
+        },
+        "update": {
+          "description": "Update submodules to match the superproject",
+          "flags": [
+            {"names": ["--init"], "arg": "none", "description": "Initialize uninitialized submodules"},
+            {"names": ["--remote"], "arg": "none", "description": "Track the remote branch of the submodule"},
+            {"names": ["-N", "--no-fetch"], "arg": "none", "description": "Do not fetch new commits from the remote"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Discard local changes in submodules"},
+            {"names": ["--checkout"], "arg": "none", "description": "Check out the commit recorded in the superproject"},
+            {"names": ["--merge"], "arg": "none", "description": "Merge the commit recorded in the superproject"},
+            {"names": ["--rebase"], "arg": "none", "description": "Rebase local work on the commit recorded in the superproject"},
+            {"names": ["--depth"], "arg": "string", "description": "Create a shallow clone with the given depth"},
+            {"names": ["--recursive"], "arg": "none", "description": "Recurse into nested submodules"},
+            {"names": ["-j", "--jobs"], "arg": "string", "description": "Number of submodules to update in parallel"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to update"}
+          ]
+        },
+        "set-branch": {
+          "description": "Set the default branch of a submodule",
+          "flags": [
+            {"names": ["-d", "--default"], "arg": "none", "description": "Use the superproject default branch"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch to track"}
+          ],
+          "args": [
+            {"type": "string", "description": "Submodule name"}
+          ]
+        },
+        "set-url": {
+          "description": "Set the URL of a submodule",
+          "args": [
+            {"type": "string", "description": "Submodule name"},
+            {"type": "string", "description": "New URL"}
+          ]
+        },
+        "summary": {
+          "description": "Show commit summary of submodules",
+          "flags": [
+            {"names": ["--cached"], "arg": "none", "description": "Use cached submodule commits"},
+            {"names": ["--recursive"], "arg": "none", "description": "Recurse into nested submodules"},
+            {"names": ["-n", "--files"], "arg": "none", "description": "Show files changed in submodules"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to summarize"}
+          ]
+        },
+        "foreach": {
+          "description": "Run a command in each submodule",
+          "flags": [
+            {"names": ["--recursive"], "arg": "none", "description": "Recurse into nested submodules"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "string", "description": "Shell command to run"}
+          ]
+        },
+        "sync": {
+          "description": "Synchronize submodule URL configuration",
+          "flags": [
+            {"names": ["--recursive"], "arg": "none", "description": "Recurse into nested submodules"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to sync"}
+          ]
+        },
+        "absorbgitdirs": {
+          "description": "Move submodule git directories into the superproject"
+        }
+      }
+    },
+    "notes": {
+      "description": "Add or inspect object notes",
+      "subcommands": {
+        "add": {
+          "description": "Add notes for an object",
+          "flags": [
+            {"names": ["-m", "--message"], "arg": "string", "description": "Use the given note message"},
+            {"names": ["-F", "--file"], "arg": "file", "description": "Read note message from a file"},
+            {"names": ["-C", "--reuse-message"], "arg": "string", "description": "Reuse a note from another object"},
+            {"names": ["-c", "--reedit-message"], "arg": "string", "description": "Reuse and edit a note from another object"},
+            {"names": ["--allow-empty"], "arg": "none", "description": "Allow an empty note object"},
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Replace existing note"},
+            {"names": ["--author"], "arg": "string", "description": "Set the note author"},
+            {"names": ["--date"], "arg": "string", "description": "Set the note date"},
+            {"names": ["--cleanup"], "arg": "choice", "description": "Set note message cleanup mode", "choices": [{"value": "strip", "description": "Strip whitespace and commentary"}, {"value": "whitespace", "description": "Strip whitespace only"}, {"value": "verbatim", "description": "Do not change the message"}, {"value": "scissors", "description": "Use scissors line"}, {"value": "default", "description": "Use default cleanup mode"}]}
+          ],
+          "args": [
+            {"type": "string", "description": "Object to annotate"}
+          ]
+        },
+        "append": {
+          "description": "Append to the notes of an object",
+          "flags": [
+            {"names": ["-m", "--message"], "arg": "string", "description": "Message to append"},
+            {"names": ["-F", "--file"], "arg": "file", "description": "Read message from a file"},
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"}
+          ],
+          "args": [
+            {"type": "string", "description": "Object to annotate"}
+          ]
+        },
+        "copy": {
+          "description": "Copy the notes for one object to another",
+          "flags": [
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Overwrite existing note"}
+          ],
+          "args": [
+            {"type": "string", "description": "Source and destination objects"}
+          ]
+        },
+        "edit": {
+          "description": "Edit the notes for an object",
+          "flags": [
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"}
+          ],
+          "args": [
+            {"type": "string", "description": "Object to edit"}
+          ]
+        },
+        "get-ref": {
+          "description": "Show the current notes ref"
+        },
+        "list": {
+          "description": "List notes for given objects",
+          "flags": [
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"}
+          ],
+          "args": [
+            {"type": "string", "description": "Objects to list"}
+          ]
+        },
+        "merge": {
+          "description": "Merge highlighted notes into the current notes ref",
+          "flags": [
+            {"names": ["-s", "--strategy"], "arg": "string", "description": "Use the given merge strategy"},
+            {"names": ["--commit"], "arg": "none", "description": "Commit the merge result"},
+            {"names": ["--abort"], "arg": "none", "description": "Abort a conflicted notes merge"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "string", "description": "Notes ref to merge"}
+          ]
+        },
+        "prune": {
+          "description": "Remove notes that are not reachable from any object",
+          "flags": [
+            {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be pruned"},
+            {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"}
+          ]
+        },
+        "remove": {
+          "description": "Remove notes for an object",
+          "flags": [
+            {"names": ["--ignore-missing"], "arg": "none", "description": "Ignore missing notes"},
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"}
+          ],
+          "args": [
+            {"type": "string", "description": "Object whose notes to remove"}
+          ]
+        },
+        "show": {
+          "description": "Show notes for an object",
+          "flags": [
+            {"names": ["--ref"], "arg": "string", "description": "Use the given notes ref"}
+          ],
+          "args": [
+            {"type": "string", "description": "Object to show"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Object"}
+      ]
+    },
+    "reflog": {
+      "description": "Manage reflog information",
+      "subcommands": {
+        "show": {
+          "description": "Show the reflog",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Show reflog of all refs"},
+            {"names": ["--single-worktree"], "arg": "none", "description": "Show reflog of current worktree only"},
+            {"names": ["--no-abbrev"], "arg": "none", "description": "Show full commit hashes"},
+            {"names": ["--date"], "arg": "string", "description": "Date format for reflog entries"}
+          ],
+          "args": [
+            {"type": "string", "description": "Refs to show"}
+          ]
+        },
+        "expire": {
+          "description": "Expire old reflog entries",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Expire reflogs of all refs"},
+            {"names": ["--single-worktree"], "arg": "none", "description": "Expire current worktree reflog only"},
+            {"names": ["--expire"], "arg": "string", "description": "Expire entries older than the given time"},
+            {"names": ["--expire-unreachable"], "arg": "string", "description": "Expire unreachable entries older than the given time"},
+            {"names": ["--rewrite"], "arg": "none", "description": "Rewrite old entries sharing a message"},
+            {"names": ["--updateref"], "arg": "none", "description": "Update ref if this is the only reflog entry"},
+            {"names": ["--stale-fix"], "arg": "none", "description": "Prune stale broken commits"},
+            {"names": ["--dry-run"], "arg": "none", "description": "Show what would be done"},
+            {"names": ["--verbose"], "arg": "none", "description": "Be verbose"}
+          ],
+          "args": [
+            {"type": "string", "description": "Refs to expire"}
+          ]
+        },
+        "delete": {
+          "description": "Delete entries from the reflog",
+          "flags": [
+            {"names": ["--rewrite"], "arg": "none", "description": "Rewrite old entries sharing a message"},
+            {"names": ["--updateref"], "arg": "none", "description": "Update ref if this is the only reflog entry"},
+            {"names": ["--dry-run"], "arg": "none", "description": "Show what would be done"},
+            {"names": ["--verbose"], "arg": "none", "description": "Be verbose"}
+          ],
+          "args": [
+            {"type": "string", "description": "Ref and reflog entries to delete"}
+          ]
+        },
+        "exists": {
+          "description": "Check whether a ref has a reflog",
+          "args": [
+            {"type": "string", "description": "Ref to check"}
+          ]
+        },
+        "drop": {
+          "description": "Remove the entire reflog of a ref",
+          "args": [
+            {"type": "string", "description": "Ref"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Ref"}
+      ]
+    },
+    "clean": {
+      "description": "Remove untracked files from the working tree",
+      "flags": [
+        {"names": ["-d"], "arg": "none", "description": "Remove untracked directories"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force clean"},
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Show interactive clean"},
+        {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be removed"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["-e", "--exclude"], "arg": "string", "description": "Skip files matching the pattern"},
+        {"names": ["-x"], "arg": "none", "description": "Remove ignored files too"},
+        {"names": ["-X"], "arg": "none", "description": "Remove only ignored files"}
+      ],
+      "args": [
+        {"type": "file", "description": "Paths to clean"}
+      ]
+    },
+    "gc": {
+      "description": "Cleanup unnecessary files and optimize the local repository",
+      "flags": [
+        {"names": ["--aggressive"], "arg": "none", "description": "Pass more aggressive options to git repack"},
+        {"names": ["--auto"], "arg": "none", "description": "Run if housekeeping is needed"},
+        {"names": ["--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--prune"], "arg": "choice", "description": "Prune unreachable objects older than the given time", "choices": [{"value": "now", "description": "Prune immediately"}, {"value": "never", "description": "Do not prune"}]},
+        {"names": ["--keep-largest-pack"], "arg": "none", "description": "Keep objects reachable from the largest pack"},
+        {"names": ["--cruft"], "arg": "none", "description": "Keep unreachable objects in a cruft pack"},
+        {"names": ["--no-cruft"], "arg": "none", "description": "Do not create a cruft pack"},
+        {"names": ["--max-cruft-size"], "arg": "string", "description": "Set maximum cruft pack size"},
+        {"names": ["--no-prune"], "arg": "none", "description": "Do not prune any loose objects"}
+      ]
+    },
+    "fsck": {
+      "description": "Verify the connectivity and validity of objects",
+      "flags": [
+        {"names": ["--full"], "arg": "none", "description": "Check objects in alternate object stores"},
+        {"names": ["--no-full"], "arg": "none", "description": "Skip alternate object stores"},
+        {"names": ["--strict"], "arg": "none", "description": "Use stricter object checks"},
+        {"names": ["--unreachable"], "arg": "none", "description": "Show unreachable objects"},
+        {"names": ["--dangling"], "arg": "none", "description": "Show dangling objects"},
+        {"names": ["--no-dangling"], "arg": "none", "description": "Do not show dangling objects"},
+        {"names": ["--root"], "arg": "none", "description": "Show root commits"},
+        {"names": ["--tags"], "arg": "none", "description": "Show tags"},
+        {"names": ["--cache"], "arg": "none", "description": "Consider objects in the index as heads"},
+        {"names": ["--no-reflogs"], "arg": "none", "description": "Do not consider reflog entries as heads"},
+        {"names": ["--lost-found"], "arg": "none", "description": "Write dangling objects into .git/lost-found"},
+        {"names": ["--connectivity-only"], "arg": "none", "description": "Check only connectivity"},
+        {"names": ["--no-progress"], "arg": "none", "description": "Do not show progress"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+        {"names": ["--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--object-names"], "arg": "none", "description": "Show object names for dangling objects"},
+        {"names": ["--name-objects"], "arg": "none", "description": "Show human-readable names with object names"}
+      ],
+      "args": [
+        {"type": "string", "description": "Objects to check"}
+      ]
+    },
+    "archive": {
+      "description": "Create an archive of files from a named tree",
+      "flags": [
+        {"names": ["--format"], "arg": "choice", "description": "Archive format", "choices": [{"value": "zip", "description": "ZIP archive"}, {"value": "tar", "description": "Tar archive"}, {"value": "tar.gz", "description": "Gzip-compressed tar archive"}, {"value": "tgz", "description": "Gzip-compressed tar archive"}, {"value": "tar.bz2", "description": "Bzip2-compressed tar archive"}, {"value": "tbz2", "description": "Bzip2-compressed tar archive"}, {"value": "tar.xz", "description": "XZ-compressed tar archive"}, {"value": "txz", "description": "XZ-compressed tar archive"}]},
+        {"names": ["-o", "--output"], "arg": "file", "description": "Write archive to a file"},
+        {"names": ["--prefix"], "arg": "string", "description": "Prepend the given path prefix"},
+        {"names": ["--add-file"], "arg": "file", "description": "Add an untracked file to the archive"},
+        {"names": ["--add-virtual-file"], "arg": "string", "description": "Add a virtual file to the archive"},
+        {"names": ["--worktree-attributes"], "arg": "none", "description": "Look for attributes in the working tree"},
+        {"names": ["--export-ignore"], "arg": "none", "description": "Do not include files with export-ignore attribute"},
+        {"names": ["--export-subst"], "arg": "none", "description": "Expand export-subst placeholders"},
+        {"names": ["--remote"], "arg": "string", "description": "Retrieve archive from a remote repository"},
+        {"names": ["--exec"], "arg": "string", "description": "Path to git-upload-archive on the remote"},
+        {"names": ["--list"], "arg": "none", "description": "List available archive formats"},
+        {"names": ["--mtime"], "arg": "string", "description": "Set modification time of archive entries"},
+        {"names": ["--verbose"], "arg": "none", "description": "Be verbose"}
+      ],
+      "args": [
+        {"type": "string", "description": "Tree-ish to archive"},
+        {"type": "file", "description": "Paths to include"}
+      ]
+    },
+    "bundle": {
+      "description": "Move objects and refs by archive",
+      "subcommands": {
+        "create": {
+          "description": "Create a bundle file",
+          "flags": [
+            {"names": ["--version"], "arg": "string", "description": "Select bundle format version"},
+            {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+          ],
+          "args": [
+            {"type": "file", "description": "Bundle file to create"},
+            {"type": "string", "description": "Git rev-list options"}
+          ]
+        },
+        "verify": {
+          "description": "Verify a bundle file",
+          "args": [
+            {"type": "file", "description": "Bundle file to verify"}
+          ]
+        },
+        "list-heads": {
+          "description": "List refs in a bundle",
+          "args": [
+            {"type": "file", "description": "Bundle file"}
+          ]
+        },
+        "unbundle": {
+          "description": "Unbundle objects from a bundle file",
+          "args": [
+            {"type": "file", "description": "Bundle file"}
+          ]
+        }
+      }
+    },
+    "describe": {
+      "description": "Give an object a human-readable name based on an available ref",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Use any ref found in refs/"},
+        {"names": ["--tags"], "arg": "none", "description": "Use any tag found in refs/tags"},
+        {"names": ["--long"], "arg": "none", "description": "Always use the long format"},
+        {"names": ["--always"], "arg": "none", "description": "Show the abbreviated commit id when no tag matches"},
+        {"names": ["--first-parent"], "arg": "none", "description": "Follow only the first parent"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set abbreviation length"},
+        {"names": ["--candidates"], "arg": "string", "description": "Consider commits with at least this many tags"},
+        {"names": ["--exact-match"], "arg": "none", "description": "Only output exact tag match"},
+        {"names": ["--contains"], "arg": "none", "description": "Find the closest tag containing the commit"},
+        {"names": ["--debug"], "arg": "none", "description": "Show debugging information"},
+        {"names": ["--match"], "arg": "string", "description": "Only consider tags matching the pattern"},
+        {"names": ["--exclude"], "arg": "string", "description": "Do not consider tags matching the pattern"},
+        {"names": ["--dirty"], "arg": "string", "description": "Append a mark if working tree is dirty"},
+        {"names": ["--broken"], "arg": "string", "description": "Append a mark if repository is broken"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commit or object to describe"}
+      ]
+    },
+    "shortlog": {
+      "description": "Summarize git log output",
+      "flags": [
+        {"names": ["-s", "--summary"], "arg": "none", "description": "Suppress commit descriptions"},
+        {"names": ["-n", "--numbered"], "arg": "none", "description": "Sort output by number of commits per author"},
+        {"names": ["-e", "--email"], "arg": "none", "description": "Show author email addresses"},
+        {"names": ["--group"], "arg": "string", "description": "Group by author, committer, or trailer"},
+        {"names": ["--format"], "arg": "string", "description": "Specify the output format"},
+        {"names": ["--committer"], "arg": "none", "description": "Group by committer instead of author"},
+        {"names": ["--author"], "arg": "string", "description": "Filter by author"},
+        {"names": ["--grep"], "arg": "string", "description": "Filter by log message pattern"},
+        {"names": ["--all"], "arg": "none", "description": "Show commits from all refs"},
+        {"names": ["--merges"], "arg": "none", "description": "Show only merge commits"},
+        {"names": ["--no-merges"], "arg": "none", "description": "Do not show merge commits"},
+        {"names": ["--first-parent"], "arg": "none", "description": "Follow only the first parent"},
+        {"names": ["--since", "--after"], "arg": "string", "description": "Show commits more recent than a date"},
+        {"names": ["--until", "--before"], "arg": "string", "description": "Show commits older than a date"},
+        {"names": ["--reverse"], "arg": "none", "description": "Reverse output order"},
+        {"names": ["-w", "--wrap"], "arg": "string", "description": "Wrap lines at the given width"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commit range"}
+      ]
+    },
+    "grep": {
+      "description": "Print lines matching a pattern",
+      "flags": [
+        {"names": ["-a", "--text"], "arg": "none", "description": "Treat binary files as text"},
+        {"names": ["-I"], "arg": "none", "description": "Do not match binary files"},
+        {"names": ["--no-textconv"], "arg": "none", "description": "Do not allow external text conversion filters"},
+        {"names": ["--cached"], "arg": "none", "description": "Search the index instead of the working tree"},
+        {"names": ["--no-index"], "arg": "none", "description": "Search files outside a repository"},
+        {"names": ["--untracked"], "arg": "none", "description": "Search untracked files"},
+        {"names": ["--exclude-standard"], "arg": "none", "description": "Respect standard ignore files"},
+        {"names": ["--exclude"], "arg": "string", "description": "Skip files matching the pattern"},
+        {"names": ["--exclude-dir"], "arg": "string", "description": "Skip directories matching the pattern"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Search submodules recursively"},
+        {"names": ["-i", "--ignore-case"], "arg": "none", "description": "Match case-insensitively"},
+        {"names": ["-w", "--word-regexp"], "arg": "none", "description": "Match only whole words"},
+        {"names": ["-v", "--invert-match"], "arg": "none", "description": "Select non-matching lines"},
+        {"names": ["-h"], "arg": "none", "description": "Suppress filename prefixes"},
+        {"names": ["-H"], "arg": "none", "description": "Show filename prefixes"},
+        {"names": ["--full-name"], "arg": "none", "description": "Show full path names"},
+        {"names": ["-n", "--line-number"], "arg": "none", "description": "Show line numbers"},
+        {"names": ["--column"], "arg": "none", "description": "Show column numbers"},
+        {"names": ["-l", "--files-with-matches"], "arg": "none", "description": "Show only matching file names"},
+        {"names": ["-L", "--files-without-match"], "arg": "none", "description": "Show only non-matching file names"},
+        {"names": ["-o", "--only-matching"], "arg": "none", "description": "Show only matching parts of lines"},
+        {"names": ["-c", "--count"], "arg": "none", "description": "Show match count per file"},
+        {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+        {"names": ["--break"], "arg": "none", "description": "Print an empty line between files"},
+        {"names": ["--heading"], "arg": "none", "description": "Show file name as a heading"},
+        {"names": ["-p", "--show-function"], "arg": "none", "description": "Show enclosing function name"},
+        {"names": ["-W", "--function-context"], "arg": "none", "description": "Show whole function as context"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["-E", "--extended-regexp"], "arg": "none", "description": "Use extended regular expressions"},
+        {"names": ["-G", "--basic-regexp"], "arg": "none", "description": "Use basic regular expressions"},
+        {"names": ["-F", "--fixed-strings"], "arg": "none", "description": "Use fixed strings"},
+        {"names": ["-P", "--perl-regexp"], "arg": "none", "description": "Use Perl compatible regular expressions"},
+        {"names": ["-e"], "arg": "string", "description": "Specify pattern"},
+        {"names": ["-f"], "arg": "file", "description": "Read patterns from a file"},
+        {"names": ["-A", "--after-context"], "arg": "string", "description": "Show lines after match"},
+        {"names": ["-B", "--before-context"], "arg": "string", "description": "Show lines before match"},
+        {"names": ["-C", "--context"], "arg": "string", "description": "Show lines around match"},
+        {"names": ["--threads"], "arg": "string", "description": "Number of grep worker threads"},
+        {"names": ["--show-stats"], "arg": "none", "description": "Show grep statistics"}
+      ],
+      "args": [
+        {"type": "string", "description": "Pattern to search for"},
+        {"type": "file", "description": "Files to search"}
+      ]
+    },
+    "mv": {
+      "description": "Move or rename a file, directory, or symlink",
+      "flags": [
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force move even if destination exists"},
+        {"names": ["-k"], "arg": "none", "description": "Skip move if destination exists"},
+        {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be done"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"}
+      ],
+      "args": [
+        {"type": "file", "description": "Source file"},
+        {"type": "file", "description": "Destination file"}
+      ]
+    },
+    "rm": {
+      "description": "Remove files from the working tree and the index",
+      "flags": [
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force removal"},
+        {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be removed"},
+        {"names": ["-r"], "arg": "none", "description": "Recurse into directories"},
+        {"names": ["--cached"], "arg": "none", "description": "Remove only from the index"},
+        {"names": ["--ignore-unmatch"], "arg": "none", "description": "Ignore files that do not match"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--pathspec-from-file"], "arg": "file", "description": "Read pathspecs from a file"},
+        {"names": ["--pathspec-file-nul"], "arg": "none", "description": "Use NUL as pathspec separator"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to remove"}
+      ]
+    },
+    "show-ref": {
+      "description": "List references in a local repository",
+      "flags": [
+        {"names": ["--head"], "arg": "none", "description": "Show HEAD as well"},
+        {"names": ["--tags"], "arg": "none", "description": "Show only tags"},
+        {"names": ["--heads"], "arg": "none", "description": "Show only heads"},
+        {"names": ["--exists"], "arg": "none", "description": "Check whether a ref exists"},
+        {"names": ["--verify"], "arg": "none", "description": "Verify that a ref exists"},
+        {"names": ["-d", "--dereference"], "arg": "none", "description": "Dereference tags into their object ids"},
+        {"names": ["-s", "--hash"], "arg": "string", "description": "Show only object hash with optional length"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Abbreviate object hashes"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Refs or patterns to show"}
+      ]
+    },
+    "update-index": {
+      "description": "Register file contents in the working tree to the index",
+      "flags": [
+        {"names": ["--add"], "arg": "none", "description": "Add a new entry to the index"},
+        {"names": ["--remove"], "arg": "none", "description": "Remove an entry if it no longer exists"},
+        {"names": ["--refresh"], "arg": "none", "description": "Refresh stat information in the index"},
+        {"names": ["--really-refresh"], "arg": "none", "description": "Refresh index without assuming stat updates"},
+        {"names": ["--ignore-missing"], "arg": "none", "description": "Ignore missing files"},
+        {"names": ["--cacheinfo"], "arg": "string", "description": "Add a cache entry by mode, object, and path"},
+        {"names": ["--index-info"], "arg": "none", "description": "Read index information from stdin"},
+        {"names": ["--force-remove"], "arg": "none", "description": "Remove a file from the index even if present"},
+        {"names": ["--assume-unchanged"], "arg": "none", "description": "Mark paths as assume-unchanged"},
+        {"names": ["--no-assume-unchanged"], "arg": "none", "description": "Clear assume-unchanged flag"},
+        {"names": ["--skip-worktree"], "arg": "none", "description": "Mark paths as skip-worktree"},
+        {"names": ["--no-skip-worktree"], "arg": "none", "description": "Clear skip-worktree flag"},
+        {"names": ["--chmod"], "arg": "choice", "description": "Change executable bit of index entries", "choices": [{"value": "+x", "description": "Set executable bit"}, {"value": "-x", "description": "Clear executable bit"}]},
+        {"names": ["-N", "--intent-to-add"], "arg": "none", "description": "Record intent-to-add entries"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read paths from stdin"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--unmerged"], "arg": "none", "description": "Show unmerged entries"},
+        {"names": ["--ignore-submodules"], "arg": "none", "description": "Ignore submodule changes"},
+        {"names": ["--split-index"], "arg": "none", "description": "Enable split index"},
+        {"names": ["--no-split-index"], "arg": "none", "description": "Disable split index"},
+        {"names": ["--untracked-cache"], "arg": "none", "description": "Enable untracked cache"},
+        {"names": ["--no-untracked-cache"], "arg": "none", "description": "Disable untracked cache"},
+        {"names": ["--fsmonitor"], "arg": "none", "description": "Enable filesystem monitor"},
+        {"names": ["--no-fsmonitor"], "arg": "none", "description": "Disable filesystem monitor"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to update in the index"}
+      ]
+    },
+    "apply": {
+      "description": "Apply a patch to files and the index",
+      "flags": [
+        {"names": ["--stat"], "arg": "none", "description": "Show diffstat instead of applying"},
+        {"names": ["--numstat"], "arg": "none", "description": "Show numeric diffstat instead of applying"},
+        {"names": ["--summary"], "arg": "none", "description": "Show summary instead of applying"},
+        {"names": ["--check"], "arg": "none", "description": "Check patch applicability without applying"},
+        {"names": ["--index"], "arg": "none", "description": "Apply patch to the index too"},
+        {"names": ["--cached"], "arg": "none", "description": "Apply patch only to the index"},
+        {"names": ["--3way"], "arg": "none", "description": "Attempt a three-way merge if patch does not apply"},
+        {"names": ["--intent-to-add"], "arg": "none", "description": "Add intent-to-add entries for new files"},
+        {"names": ["--apply"], "arg": "none", "description": "Apply patch normally"},
+        {"names": ["--no-add"], "arg": "none", "description": "Ignore additions in the patch"},
+        {"names": ["--exclude"], "arg": "string", "description": "Skip files matching the pattern"},
+        {"names": ["--include"], "arg": "string", "description": "Apply only to files matching the pattern"},
+        {"names": ["--directory"], "arg": "directory", "description": "Prepend directory to file names in the patch"},
+        {"names": ["--whitespace"], "arg": "choice", "description": "Whitespace error handling", "choices": [{"value": "nowarn", "description": "Do not warn"}, {"value": "warn", "description": "Warn about errors"}, {"value": "fix", "description": "Fix errors"}, {"value": "error", "description": "Error on whitespace errors"}, {"value": "error-all", "description": "Error on all whitespace errors"}]},
+        {"names": ["--ignore-space-change"], "arg": "none", "description": "Ignore changes in whitespace"},
+        {"names": ["--ignore-whitespace"], "arg": "none", "description": "Ignore whitespace in context lines"},
+        {"names": ["-p"], "arg": "string", "description": "Remove the given number of leading path components"},
+        {"names": ["-C"], "arg": "string", "description": "Ensure at least the given context lines match"},
+        {"names": ["--reject"], "arg": "none", "description": "Leave rejected hunks in .rej files"},
+        {"names": ["--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["-R", "--reverse"], "arg": "none", "description": "Apply patch in reverse"},
+        {"names": ["--abort"], "arg": "none", "description": "Abort a conflicted apply operation"},
+        {"names": ["--quit"], "arg": "none", "description": "Quit an apply operation"},
+        {"names": ["--allow-empty"], "arg": "none", "description": "Allow an empty patch"}
+      ],
+      "args": [
+        {"type": "file", "description": "Patch file to apply"}
+      ]
+    },
+    "am": {
+      "description": "Apply a series of patches from a mailbox",
+      "flags": [
+        {"names": ["-3", "--3way"], "arg": "none", "description": "Use three-way merge when patch does not apply"},
+        {"names": ["-s", "--signoff"], "arg": "none", "description": "Add a Signed-off-by trailer"},
+        {"names": ["-m", "--message"], "arg": "string", "description": "Add a message to the commit"},
+        {"names": ["--quoted-cr"], "arg": "choice", "description": "Handle quoted CR in patches", "choices": [{"value": "nowarn", "description": "Do not warn"}, {"value": "warn", "description": "Warn about quoted CR"}, {"value": "strip", "description": "Strip quoted CR"}, {"value": "error", "description": "Error on quoted CR"}]},
+        {"names": ["--keep"], "arg": "none", "description": "Keep the original subject"},
+        {"names": ["--keep-non-patch"], "arg": "none", "description": "Keep non-patch subjects"},
+        {"names": ["--keep-cr"], "arg": "none", "description": "Keep carriage returns in patches"},
+        {"names": ["--no-keep-cr"], "arg": "none", "description": "Strip carriage returns from patches"},
+        {"names": ["--message-id"], "arg": "none", "description": "Add Message-Id trailer"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["-u", "--utf8"], "arg": "none", "description": "Use UTF-8 encoding"},
+        {"names": ["--abort"], "arg": "none", "description": "Abort the am operation"},
+        {"names": ["--continue"], "arg": "none", "description": "Continue the am operation"},
+        {"names": ["--resolved"], "arg": "none", "description": "Mark conflicts as resolved"},
+        {"names": ["--skip"], "arg": "none", "description": "Skip the current patch"},
+        {"names": ["--quit"], "arg": "none", "description": "Quit the am operation"},
+        {"names": ["--show-current-patch"], "arg": "none", "description": "Show the current patch"},
+        {"names": ["--patch-format"], "arg": "string", "description": "Set the patch format"},
+        {"names": ["--interactive"], "arg": "none", "description": "Run interactively"},
+        {"names": ["--committer-date-is-author-date"], "arg": "none", "description": "Use author date as committer date"},
+        {"names": ["--ignore-date"], "arg": "none", "description": "Use current date as author date"},
+        {"names": ["--ignore-whitespace"], "arg": "none", "description": "Ignore whitespace when applying patches"},
+        {"names": ["-C"], "arg": "string", "description": "Ensure at least the given context lines match"},
+        {"names": ["-p"], "arg": "string", "description": "Remove the given number of leading path components"},
+        {"names": ["--directory"], "arg": "directory", "description": "Prepend directory to patch file names"},
+        {"names": ["--exclude"], "arg": "string", "description": "Skip files matching the pattern"},
+        {"names": ["--include"], "arg": "string", "description": "Apply only to files matching the pattern"},
+        {"names": ["--reject"], "arg": "none", "description": "Leave rejected hunks in .rej files"},
+        {"names": ["--whitespace"], "arg": "choice", "description": "Whitespace error handling", "choices": [{"value": "nowarn", "description": "Do not warn"}, {"value": "warn", "description": "Warn about errors"}, {"value": "fix", "description": "Fix errors"}, {"value": "error", "description": "Error on whitespace errors"}, {"value": "error-all", "description": "Error on all whitespace errors"}]},
+        {"names": ["-S", "--gpg-sign"], "arg": "string", "description": "GPG-sign commits"}
+      ],
+      "args": [
+        {"type": "file", "description": "Mailbox files or patches to apply"}
+      ]
+    },
+    "format-patch": {
+      "description": "Prepare patches for e-mail submission",
+      "flags": [
+        {"names": ["-n", "--numbered"], "arg": "none", "description": "Number patches"},
+        {"names": ["-N", "--no-numbered"], "arg": "none", "description": "Do not number patches"},
+        {"names": ["-s", "--signoff"], "arg": "none", "description": "Add a Signed-off-by trailer"},
+        {"names": ["--stdout"], "arg": "none", "description": "Write patches to stdout"},
+        {"names": ["--cover-letter"], "arg": "none", "description": "Generate a cover letter"},
+        {"names": ["--thread"], "arg": "choice", "description": "Control thread output", "choices": [{"value": "shallow", "description": "Shallow threading"}, {"value": "deep", "description": "Deep threading"}]},
+        {"names": ["--in-reply-to"], "arg": "string", "description": "Set the In-Reply-To header"},
+        {"names": ["--reroll-count"], "arg": "string", "description": "Mark the patch series reroll count"},
+        {"names": ["-v"], "arg": "string", "description": "Mark the patch series version"},
+        {"names": ["--to"], "arg": "string", "description": "Add a To header"},
+        {"names": ["--cc"], "arg": "string", "description": "Add a Cc header"},
+        {"names": ["--from"], "arg": "string", "description": "Set the From header"},
+        {"names": ["--subject-prefix"], "arg": "string", "description": "Set the subject prefix"},
+        {"names": ["-k", "--keep-subject"], "arg": "none", "description": "Do not strip the subject prefix"},
+        {"names": ["--no-binary"], "arg": "none", "description": "Do not output binary diffs"},
+        {"names": ["--binary"], "arg": "none", "description": "Output binary diffs"},
+        {"names": ["--attach"], "arg": "string", "description": "Create attachment-style patches"},
+        {"names": ["--inline"], "arg": "string", "description": "Create inline attachment patches"},
+        {"names": ["--suffix"], "arg": "string", "description": "Set filename suffix"},
+        {"names": ["--start-number"], "arg": "string", "description": "Start numbering at the given number"},
+        {"names": ["--numbered-files"], "arg": "none", "description": "Use numbers as patch filenames"},
+        {"names": ["-o", "--output-directory"], "arg": "directory", "description": "Write patches to a directory"},
+        {"names": ["--range-diff"], "arg": "string", "description": "Show range diff against previous version"},
+        {"names": ["--base"], "arg": "string", "description": "Add base tree information"},
+        {"names": ["--stat"], "arg": "none", "description": "Show diffstat"},
+        {"names": ["--no-stat"], "arg": "none", "description": "Do not show diffstat"},
+        {"names": ["--summary"], "arg": "none", "description": "Show summary of changes"},
+        {"names": ["--signature"], "arg": "string", "description": "Add a signature"},
+        {"names": ["--signature-file"], "arg": "file", "description": "Read signature from a file"},
+        {"names": ["--zero-commit"], "arg": "none", "description": "Use an all-zero commit hash"},
+        {"names": ["--filename-max-length"], "arg": "string", "description": "Set maximum filename length"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Revision range"}
+      ]
+    },
+    "range-diff": {
+      "description": "Compare two commit ranges",
+      "flags": [
+        {"names": ["--dual-color"], "arg": "none", "description": "Color both sides of the range diff"},
+        {"names": ["--no-dual-color"], "arg": "none", "description": "Do not use dual color"},
+        {"names": ["--creation-factor"], "arg": "string", "description": "Percentage of creation cost for matching"},
+        {"names": ["--left-only"], "arg": "none", "description": "Suppress commits unique to the right range"},
+        {"names": ["--right-only"], "arg": "none", "description": "Suppress commits unique to the left range"}
+      ],
+      "args": [
+        {"type": "string", "description": "Old and new ranges"}
+      ]
+    },
+    "rev-parse": {
+      "description": "Pick out and massage parameters",
+      "flags": [
+        {"names": ["--parseopt"], "arg": "none", "description": "Use parse-options format"},
+        {"names": ["--keep-dashdash"], "arg": "none", "description": "Keep the first double dash"},
+        {"names": ["--stop-at-non-option"], "arg": "none", "description": "Stop parsing at first non-option"},
+        {"names": ["--revs-only"], "arg": "none", "description": "Show only revisions"},
+        {"names": ["--no-revs"], "arg": "none", "description": "Do not show revisions"},
+        {"names": ["--flags"], "arg": "none", "description": "Show flags"},
+        {"names": ["--no-flags"], "arg": "none", "description": "Do not show flags"},
+        {"names": ["--verify"], "arg": "none", "description": "Verify exactly one parameter is given"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress error output"},
+        {"names": ["--short"], "arg": "string", "description": "Show abbreviated object name"},
+        {"names": ["--symbolic"], "arg": "none", "description": "Show ref names instead of hashes"},
+        {"names": ["--symbolic-full-name"], "arg": "none", "description": "Show full ref names"},
+        {"names": ["--abbrev-ref"], "arg": "choice", "description": "Show abbreviated ref name", "choices": [{"value": "strict", "description": "Strict abbreviation"}, {"value": "loose", "description": "Loose abbreviation"}]},
+        {"names": ["--all"], "arg": "none", "description": "Show all refs"},
+        {"names": ["--branches"], "arg": "none", "description": "Show branches"},
+        {"names": ["--tags"], "arg": "none", "description": "Show tags"},
+        {"names": ["--remotes"], "arg": "none", "description": "Show remotes"},
+        {"names": ["--glob"], "arg": "string", "description": "Show refs matching a glob"},
+        {"names": ["--exclude"], "arg": "string", "description": "Exclude refs matching a glob"},
+        {"names": ["--show-toplevel"], "arg": "none", "description": "Show top-level directory"},
+        {"names": ["--show-prefix"], "arg": "none", "description": "Show path prefix relative to top-level"},
+        {"names": ["--show-cdup"], "arg": "none", "description": "Show path to top-level"},
+        {"names": ["--git-dir"], "arg": "none", "description": "Show git directory path"},
+        {"names": ["--absolute-git-dir"], "arg": "none", "description": "Show absolute git directory path"},
+        {"names": ["--git-common-dir"], "arg": "none", "description": "Show common git directory path"},
+        {"names": ["--is-inside-git-dir"], "arg": "none", "description": "Test whether inside git directory"},
+        {"names": ["--is-inside-work-tree"], "arg": "none", "description": "Test whether inside working tree"},
+        {"names": ["--is-bare-repository"], "arg": "none", "description": "Test whether repository is bare"},
+        {"names": ["--shared-index-path"], "arg": "none", "description": "Show shared index path"},
+        {"names": ["--resolve-git-dir"], "arg": "directory", "description": "Resolve a git directory path"},
+        {"names": ["--path-format"], "arg": "choice", "description": "Set output path format", "choices": [{"value": "absolute", "description": "Absolute paths"}, {"value": "relative", "description": "Relative paths"}]},
+        {"names": ["--local-env-vars"], "arg": "none", "description": "List local environment variables"},
+        {"names": ["--prefix"], "arg": "directory", "description": "Set path prefix"},
+        {"names": ["--default"], "arg": "string", "description": "Use default value if no argument is given"}
+      ],
+      "args": [
+        {"type": "string", "description": "Arguments to parse or resolve"}
+      ]
+    },
+    "cat-file": {
+      "description": "Provide contents or details of repository objects",
+      "flags": [
+        {"names": ["-t"], "arg": "none", "description": "Show object type"},
+        {"names": ["-s"], "arg": "none", "description": "Show object size"},
+        {"names": ["-e"], "arg": "none", "description": "Exit with zero if object exists"},
+        {"names": ["-p"], "arg": "none", "description": "Pretty-print object contents"},
+        {"names": ["--batch"], "arg": "string", "description": "Print object contents in batch format"},
+        {"names": ["--batch-check"], "arg": "string", "description": "Print object info in batch format"},
+        {"names": ["--batch-all-objects"], "arg": "none", "description": "Visit all objects in the repository"},
+        {"names": ["--buffer"], "arg": "none", "description": "Buffer output"},
+        {"names": ["--unordered"], "arg": "none", "description": "Do not sort batch output"},
+        {"names": ["--follow-symlinks"], "arg": "none", "description": "Follow symlinks when reading objects"},
+        {"names": ["--textconv"], "arg": "none", "description": "Show textconv output"},
+        {"names": ["--filters"], "arg": "none", "description": "Apply filters when reading objects"},
+        {"names": ["--path"], "arg": "file", "description": "Use path for filter selection"},
+        {"names": ["--allow-unknown-type"], "arg": "none", "description": "Allow unknown object types"}
+      ],
+      "args": [
+        {"type": "string", "description": "Object to inspect"}
+      ]
+    },
+    "ls-files": {
+      "description": "Show information about files in the index and working tree",
+      "flags": [
+        {"names": ["-c", "--cached"], "arg": "none", "description": "Show cached files"},
+        {"names": ["-d", "--deleted"], "arg": "none", "description": "Show deleted files"},
+        {"names": ["-m", "--modified"], "arg": "none", "description": "Show modified files"},
+        {"names": ["-o", "--others"], "arg": "none", "description": "Show other untracked files"},
+        {"names": ["--ignored"], "arg": "none", "description": "Show ignored files"},
+        {"names": ["-s", "--stage"], "arg": "none", "description": "Show staged content"},
+        {"names": ["-u", "--unmerged"], "arg": "none", "description": "Show unmerged files"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["-t"], "arg": "none", "description": "Show file tags"},
+        {"names": ["-v"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--exclude-standard"], "arg": "none", "description": "Respect standard ignore files"},
+        {"names": ["--exclude"], "arg": "string", "description": "Skip files matching the pattern"},
+        {"names": ["--exclude-from"], "arg": "file", "description": "Read exclude patterns from a file"},
+        {"names": ["--exclude-per-directory"], "arg": "string", "description": "Read exclude file per directory"},
+        {"names": ["--directory"], "arg": "none", "description": "Show directory names instead of contents"},
+        {"names": ["--no-empty-directory"], "arg": "none", "description": "Do not list empty untracked directories"},
+        {"names": ["--full-name"], "arg": "none", "description": "Show full path names"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set abbreviation length"},
+        {"names": ["--debug"], "arg": "none", "description": "Show debugging information"},
+        {"names": ["--eol"], "arg": "none", "description": "Show end-of-line attributes"},
+        {"names": ["--format"], "arg": "string", "description": "Specify the output format"},
+        {"names": ["--deduplicate"], "arg": "none", "description": "Suppress duplicate entries"},
+        {"names": ["--recurse-submodules"], "arg": "none", "description": "Recurse into active submodules"},
+        {"names": ["--error-unmatch"], "arg": "none", "description": "Error if any path is not in the index"},
+        {"names": ["--with-tree"], "arg": "string", "description": "Use tree as source of paths"},
+        {"names": ["--sparse"], "arg": "none", "description": "Show sparse directory entries"},
+        {"names": ["--resolve-undo"], "arg": "none", "description": "Show resolve-undo information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Paths to show"}
+      ]
+    },
+    "ls-tree": {
+      "description": "List the contents of a tree object",
+      "flags": [
+        {"names": ["-d"], "arg": "none", "description": "Show only the named tree entry"},
+        {"names": ["-r"], "arg": "none", "description": "Recurse into subdirectories"},
+        {"names": ["-t"], "arg": "none", "description": "Show tree entries even when recursing"},
+        {"names": ["-l", "--long"], "arg": "none", "description": "Show object size"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["--name-only"], "arg": "none", "description": "Show only file names"},
+        {"names": ["--name-status"], "arg": "none", "description": "Show file names and status"},
+        {"names": ["--object-only"], "arg": "none", "description": "Show only object names"},
+        {"names": ["--full-name"], "arg": "none", "description": "Show full path names"},
+        {"names": ["--full-tree"], "arg": "none", "description": "Do not limit listing to current directory"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set abbreviation length"},
+        {"names": ["--format"], "arg": "string", "description": "Specify output format"},
+        {"names": ["--filter"], "arg": "string", "description": "Filter object listing"}
+      ],
+      "args": [
+        {"type": "string", "description": "Tree-ish to list"},
+        {"type": "file", "description": "Paths to list"}
+      ]
+    },
+    "for-each-ref": {
+      "description": "Output information on each ref",
+      "flags": [
+        {"names": ["--shell"], "arg": "none", "description": "Format output as shell commands"},
+        {"names": ["--perl"], "arg": "none", "description": "Format output as Perl code"},
+        {"names": ["--python"], "arg": "none", "description": "Format output as Python code"},
+        {"names": ["--tcl"], "arg": "none", "description": "Format output as Tcl code"},
+        {"names": ["--count"], "arg": "string", "description": "Limit number of refs"},
+        {"names": ["--format"], "arg": "string", "description": "Specify output format"},
+        {"names": ["--sort"], "arg": "string", "description": "Sort refs by the given key"},
+        {"names": ["--points-at"], "arg": "string", "description": "Filter refs pointing at the given object"},
+        {"names": ["--merged"], "arg": "string", "description": "Filter refs merged into the given commit"},
+        {"names": ["--no-merged"], "arg": "string", "description": "Filter refs not merged into the given commit"},
+        {"names": ["--contains"], "arg": "string", "description": "Filter refs containing the given commit"},
+        {"names": ["--no-contains"], "arg": "string", "description": "Filter refs not containing the given commit"},
+        {"names": ["--exclude"], "arg": "string", "description": "Exclude refs matching pattern"},
+        {"names": ["--include"], "arg": "string", "description": "Include refs matching pattern"},
+        {"names": ["--omit-empty"], "arg": "none", "description": "Omit empty columns"},
+        {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+        {"names": ["--ignore-case"], "arg": "none", "description": "Ignore case when filtering and sorting"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read patterns from stdin"}
+      ],
+      "args": [
+        {"type": "string", "description": "Ref patterns"}
+      ]
+    },
+    "credential": {
+      "description": "Provide credentials to Git",
+      "subcommands": {
+        "fill": {
+          "description": "Populate credential helper output"
+        },
+        "approve": {
+          "description": "Mark credentials as approved"
+        },
+        "reject": {
+          "description": "Mark credentials as rejected"
+        }
+      }
+    },
+    "sparse-checkout": {
+      "description": "Reduce working tree footprint using sparse-checkout",
+      "flags": [
+        {"names": ["--cone"], "arg": "none", "description": "Use cone mode"},
+        {"names": ["--no-cone"], "arg": "none", "description": "Use non-cone mode"},
+        {"names": ["--sparse-index"], "arg": "none", "description": "Use sparse index"},
+        {"names": ["--no-sparse-index"], "arg": "none", "description": "Do not use sparse index"},
+        {"names": ["--skip-checks"], "arg": "none", "description": "Skip checks that the index is clean"}
+      ],
+      "subcommands": {
+        "init": {
+          "description": "Initialize the sparse-checkout file",
+          "flags": [
+            {"names": ["--cone"], "arg": "none", "description": "Use cone mode"},
+            {"names": ["--no-cone"], "arg": "none", "description": "Use non-cone mode"},
+            {"names": ["--sparse-index"], "arg": "none", "description": "Use sparse index"},
+            {"names": ["--no-sparse-index"], "arg": "none", "description": "Do not use sparse index"}
+          ]
+        },
+        "list": {
+          "description": "List the patterns in the sparse-checkout file",
+          "flags": [
+            {"names": ["--cone"], "arg": "none", "description": "Use cone mode"}
+          ]
+        },
+        "set": {
+          "description": "Write a set of patterns to the sparse-checkout file",
+          "flags": [
+            {"names": ["--cone"], "arg": "none", "description": "Use cone mode"},
+            {"names": ["--no-cone"], "arg": "none", "description": "Use non-cone mode"},
+            {"names": ["--sparse-index"], "arg": "none", "description": "Use sparse index"},
+            {"names": ["--no-sparse-index"], "arg": "none", "description": "Do not use sparse index"},
+            {"names": ["--stdin"], "arg": "none", "description": "Read patterns from stdin"}
+          ],
+          "args": [
+            {"type": "directory", "description": "Directories or patterns to include"}
+          ]
+        },
+        "add": {
+          "description": "Add patterns to the sparse-checkout file",
+          "flags": [
+            {"names": ["--cone"], "arg": "none", "description": "Use cone mode"},
+            {"names": ["--sparse-index"], "arg": "none", "description": "Use sparse index"},
+            {"names": ["--stdin"], "arg": "none", "description": "Read patterns from stdin"}
+          ],
+          "args": [
+            {"type": "directory", "description": "Directories or patterns to add"}
+          ]
+        },
+        "reapply": {
+          "description": "Reapply the sparse-checkout patterns to the working tree",
+          "flags": [
+            {"names": ["--cone"], "arg": "none", "description": "Use cone mode"}
+          ]
+        },
+        "disable": {
+          "description": "Disable sparse-checkout",
+          "flags": [
+            {"names": ["--cone"], "arg": "none", "description": "Use cone mode"}
+          ]
+        },
+        "check-rules": {
+          "description": "Check whether paths match sparse-checkout rules",
+          "flags": [
+            {"names": ["--rules-file"], "arg": "file", "description": "Read rules from a file"},
+            {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"}
+          ],
+          "args": [
+            {"type": "file", "description": "Paths to check"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "file", "description": "Paths or patterns"}
+      ]
+    },
+    "maintenance": {
+      "description": "Run tasks to optimize Git repository data",
+      "subcommands": {
+        "run": {
+          "description": "Run one or more maintenance tasks",
+          "flags": [
+            {"names": ["--auto"], "arg": "none", "description": "Run maintenance only if needed"},
+            {"names": ["--quiet"], "arg": "none", "description": "Suppress output"},
+            {"names": ["--dry-run"], "arg": "none", "description": "Show tasks without running them"},
+            {"names": ["--task"], "arg": "choice", "description": "Run a specific maintenance task", "choices": [{"value": "gc", "description": "Garbage collect loose objects"}, {"value": "maintenance", "description": "Run standard maintenance"}, {"value": "commit-graph", "description": "Update commit graph"}, {"value": "prefetch", "description": "Prefetch objects"}, {"value": "loose-objects", "description": "Clean loose objects"}, {"value": "incremental-repack", "description": "Repack incrementally"}, {"value": "pack-refs", "description": "Pack refs"}]}
+          ],
+          "args": [
+            {"type": "string", "description": "Maintenance arguments"}
+          ]
+        },
+        "start": {
+          "description": "Start scheduling maintenance tasks",
+          "flags": [
+            {"names": ["--scheduler"], "arg": "choice", "description": "Scheduler to use", "choices": [{"value": "systemd", "description": "Use systemd timers"}, {"value": "cron", "description": "Use cron"}, {"value": "launchctl", "description": "Use launchctl"}, {"value": "schtasks", "description": "Use Windows Task Scheduler"}]}
+          ]
+        },
+        "stop": {
+          "description": "Stop scheduling maintenance tasks"
+        },
+        "register": {
+          "description": "Register this repository for maintenance",
+          "flags": [
+            {"names": ["--config"], "arg": "file", "description": "Use the given config file"}
+          ],
+          "args": [
+            {"type": "string", "description": "Config values to register"}
+          ]
+        },
+        "unregister": {
+          "description": "Unregister this repository from maintenance",
+          "flags": [
+            {"names": ["--config"], "arg": "file", "description": "Use the given config file"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Maintenance subcommand"}
+      ]
+    },
+    "help": {
+      "description": "Display help information about Git",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show all available commands"},
+        {"names": ["-g", "--guides"], "arg": "none", "description": "Show Git guides"},
+        {"names": ["-c", "--config"], "arg": "none", "description": "Show config options"}
+      ],
+      "args": [
+        {"type": "string", "description": "Command to display help for"}
+      ]
+    },
+    "version": {
+      "description": "Display version information",
+      "flags": [
+        {"names": ["--build-options"], "arg": "none", "description": "Show build options"}
+      ]
+    },
+    "var": {
+      "description": "Show a Git logical variable",
+      "flags": [
+        {"names": ["-l", "--list"], "arg": "none", "description": "Show all variables"},
+        {"names": ["-g"], "arg": "none", "description": "Show standard variables"}
+      ],
+      "args": [
+        {"type": "string", "description": "Variable name"}
+      ]
+    },
+    "hash-object": {
+      "description": "Compute object ID and optionally create an object",
+      "flags": [
+        {"names": ["-t"], "arg": "string", "description": "Object type to hash"},
+        {"names": ["-w"], "arg": "none", "description": "Write object to the repository"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read object from stdin"},
+        {"names": ["--stdin-paths"], "arg": "none", "description": "Read file names from stdin"},
+        {"names": ["--path"], "arg": "file", "description": "Hash as if at the given path"},
+        {"names": ["--no-filters"], "arg": "none", "description": "Do not apply filters"},
+        {"names": ["--literally"], "arg": "none", "description": "Hash literally without validation"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to hash"}
+      ]
+    },
+    "merge-base": {
+      "description": "Find as good common ancestors as possible for a merge",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show all merge bases"},
+        {"names": ["--octopus"], "arg": "none", "description": "Find merge base for multiple commits"},
+        {"names": ["--independent"], "arg": "none", "description": "Show commits not reachable from others"},
+        {"names": ["--is-ancestor"], "arg": "none", "description": "Check whether first commit is ancestor of second"},
+        {"names": ["--fork-point"], "arg": "none", "description": "Find fork point using reflog"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits to compare"}
+      ]
+    },
+    "merge-tree": {
+      "description": "Perform a merge without touching the index",
+      "flags": [
+        {"names": ["--write-tree"], "arg": "none", "description": "Write tree result and output its object id"},
+        {"names": ["--trivial-merge"], "arg": "none", "description": "Use trivial merge mode"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"}
+      ],
+      "args": [
+        {"type": "string", "description": "Base and branch commits"}
+      ]
+    },
+    "name-rev": {
+      "description": "Find symbolic names for given revisions",
+      "flags": [
+        {"names": ["--tags"], "arg": "none", "description": "Use tags"},
+        {"names": ["--refs"], "arg": "string", "description": "Use refs matching pattern"},
+        {"names": ["--exclude"], "arg": "string", "description": "Exclude refs matching pattern"},
+        {"names": ["--all"], "arg": "none", "description": "List all commits"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read commit ids from stdin"},
+        {"names": ["--name-only"], "arg": "none", "description": "Show only symbolic names"},
+        {"names": ["--no-undefined"], "arg": "none", "description": "Do not show undefined names"},
+        {"names": ["--always"], "arg": "none", "description": "Show hash when no name is found"},
+        {"names": ["--deref"], "arg": "none", "description": "Dereference annotated tags"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits to name"}
+      ]
+    },
+    "pack-refs": {
+      "description": "Pack heads and tags for efficient repository access",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Pack all refs"},
+        {"names": ["--prune"], "arg": "none", "description": "Remove loose refs after packing"},
+        {"names": ["--auto"], "arg": "none", "description": "Pack only if needed"}
+      ]
+    },
+    "prune": {
+      "description": "Prune unreachable objects from the object database",
+      "flags": [
+        {"names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be pruned"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--expire"], "arg": "string", "description": "Prune objects older than the given time"},
+        {"names": ["--progress"], "arg": "none", "description": "Show progress"}
+      ]
+    },
+    "repack": {
+      "description": "Pack unpacked objects in a repository",
+      "flags": [
+        {"names": ["-a"], "arg": "none", "description": "Pack all objects"},
+        {"names": ["-A"], "arg": "none", "description": "Pack objects not already in a pack"},
+        {"names": ["-d"], "arg": "none", "description": "Remove redundant packs"},
+        {"names": ["-f"], "arg": "none", "description": "Pass --no-reuse-delta to git pack-objects"},
+        {"names": ["-l"], "arg": "none", "description": "Pass --local to git pack-objects"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--depth"], "arg": "string", "description": "Set delta chain depth"},
+        {"names": ["--window"], "arg": "string", "description": "Set delta window size"},
+        {"names": ["--window-memory"], "arg": "string", "description": "Set maximum delta window memory"},
+        {"names": ["--max-pack-size"], "arg": "string", "description": "Set maximum pack size"},
+        {"names": ["--write-bitmap-index"], "arg": "none", "description": "Write bitmap index"},
+        {"names": ["--geometric"], "arg": "string", "description": "Repack geometrically by factor"},
+        {"names": ["--keep-unreachable"], "arg": "none", "description": "Keep unreachable objects"},
+        {"names": ["--pack-kept-objects"], "arg": "none", "description": "Repack kept objects"},
+        {"names": ["--unpack-unreachable"], "arg": "string", "description": "Keep unreachable objects loose"},
+        {"names": ["--cruft"], "arg": "none", "description": "Create a cruft pack"},
+        {"names": ["--no-reuse-delta"], "arg": "none", "description": "Do not reuse existing deltas"},
+        {"names": ["--no-reuse-object"], "arg": "none", "description": "Do not reuse existing objects"},
+        {"names": ["--threads"], "arg": "string", "description": "Set number of packing threads"},
+        {"names": ["--local"], "arg": "none", "description": "Pass --local to pack-objects"},
+        {"names": ["--delta-base-offset"], "arg": "none", "description": "Use delta base offset encoding"}
+      ]
+    },
+    "replace": {
+      "description": "Create, list, or delete refs to replace objects",
+      "flags": [
+        {"names": ["-l", "--list"], "arg": "none", "description": "List replace refs"},
+        {"names": ["-d", "--delete"], "arg": "none", "description": "Delete replace refs"},
+        {"names": ["-e", "--edit"], "arg": "none", "description": "Edit existing replace refs"},
+        {"names": ["--graft"], "arg": "none", "description": "Replace commit parents with graft lines"},
+        {"names": ["--convert-graft-file"], "arg": "none", "description": "Convert .git/info/grafts to replace refs"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Overwrite existing replace refs"},
+        {"names": ["--raw"], "arg": "none", "description": "Show raw replace ref data"}
+      ],
+      "args": [
+        {"type": "string", "description": "Object to replace or replacement"}
+      ]
+    },
+    "request-pull": {
+      "description": "Generate a request asking your upstream to pull changes",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Start commit or tag"},
+        {"type": "string", "description": "Repository URL"}
+      ]
+    },
+    "rev-list": {
+      "description": "List commit objects in reverse chronological order",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show commits from all refs"},
+        {"names": ["--branches"], "arg": "none", "description": "Show commits from branches"},
+        {"names": ["--tags"], "arg": "none", "description": "Show commits from tags"},
+        {"names": ["--remotes"], "arg": "none", "description": "Show commits from remotes"},
+        {"names": ["--objects"], "arg": "none", "description": "Show objects"},
+        {"names": ["--objects-edge"], "arg": "none", "description": "Show objects and boundary edges"},
+        {"names": ["--count"], "arg": "none", "description": "Show only commit count"},
+        {"names": ["-n", "--max-count"], "arg": "string", "description": "Limit number of commits"},
+        {"names": ["--skip"], "arg": "string", "description": "Skip the given number of commits"},
+        {"names": ["--since", "--after"], "arg": "string", "description": "Show commits more recent than date"},
+        {"names": ["--until", "--before"], "arg": "string", "description": "Show commits older than date"},
+        {"names": ["--author"], "arg": "string", "description": "Filter by author"},
+        {"names": ["--grep"], "arg": "string", "description": "Filter by log message"},
+        {"names": ["--first-parent"], "arg": "none", "description": "Follow only first parent"},
+        {"names": ["--merges"], "arg": "none", "description": "Show only merge commits"},
+        {"names": ["--no-merges"], "arg": "none", "description": "Do not show merge commits"},
+        {"names": ["--reverse"], "arg": "none", "description": "Reverse output order"},
+        {"names": ["--topo-order"], "arg": "none", "description": "Use topological order"},
+        {"names": ["--date-order"], "arg": "none", "description": "Use date order"},
+        {"names": ["--left-right"], "arg": "none", "description": "Mark commits as left or right"},
+        {"names": ["--cherry-pick"], "arg": "none", "description": "Omit equivalent commits"},
+        {"names": ["--boundary"], "arg": "none", "description": "Show boundary commits"},
+        {"names": ["--parents"], "arg": "none", "description": "Show parent commits"},
+        {"names": ["--children"], "arg": "none", "description": "Show child commits"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commit range"}
+      ]
+    },
+    "send-email": {
+      "description": "Send patches by email",
+      "flags": [
+        {"names": ["--to"], "arg": "string", "description": "Add a To recipient"},
+        {"names": ["--cc"], "arg": "string", "description": "Add a Cc recipient"},
+        {"names": ["--bcc"], "arg": "string", "description": "Add a Bcc recipient"},
+        {"names": ["--subject"], "arg": "string", "description": "Set email subject"},
+        {"names": ["--in-reply-to"], "arg": "string", "description": "Set In-Reply-To header"},
+        {"names": ["--from"], "arg": "string", "description": "Set sender identity"},
+        {"names": ["--smtp-server"], "arg": "string", "description": "SMTP server address"},
+        {"names": ["--smtp-server-port"], "arg": "string", "description": "SMTP server port"},
+        {"names": ["--smtp-user"], "arg": "string", "description": "SMTP username"},
+        {"names": ["--smtp-pass"], "arg": "string", "description": "SMTP password"},
+        {"names": ["--smtp-encryption"], "arg": "choice", "description": "SMTP encryption", "choices": [{"value": "ssl", "description": "Use SSL"}, {"value": "tls", "description": "Use STARTTLS"}, {"value": "none", "description": "No encryption"}]},
+        {"names": ["--dry-run"], "arg": "none", "description": "Do not actually send email"},
+        {"names": ["--suppress-cc"], "arg": "string", "description": "Suppress automatic Cc"},
+        {"names": ["--annotate"], "arg": "none", "description": "Review and edit each email"},
+        {"names": ["--compose"], "arg": "none", "description": "Open editor to compose initial email"},
+        {"names": ["--thread"], "arg": "none", "description": "Create email threads"},
+        {"names": ["--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--confirm"], "arg": "choice", "description": "Ask before sending", "choices": [{"value": "always", "description": "Always confirm"}, {"value": "never", "description": "Never confirm"}, {"value": "auto", "description": "Confirm when appropriate"}]}
+      ],
+      "args": [
+        {"type": "file", "description": "Files or patches to send"}
+      ]
+    },
+    "show-branch": {
+      "description": "Show branches and their commits",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show remote and local branches"},
+        {"names": ["-r", "--remotes"], "arg": "none", "description": "Show remote branches"},
+        {"names": ["--topics"], "arg": "none", "description": "Show only given branches"},
+        {"names": ["--current"], "arg": "none", "description": "Show current branch"},
+        {"names": ["--color"], "arg": "none", "description": "Use color output"},
+        {"names": ["--no-color"], "arg": "none", "description": "Disable color output"},
+        {"names": ["--sparse"], "arg": "none", "description": "Show sparse history"},
+        {"names": ["--more"], "arg": "string", "description": "Show more commits"},
+        {"names": ["--independent"], "arg": "none", "description": "Show independent branches"},
+        {"names": ["--merge-base"], "arg": "none", "description": "Show merge base commits"},
+        {"names": ["--no-name"], "arg": "none", "description": "Do not show branch names"},
+        {"names": ["--sha1-name"], "arg": "none", "description": "Show abbreviated commit names"},
+        {"names": ["--date-order"], "arg": "none", "description": "Use date order"},
+        {"names": ["--topo-order"], "arg": "none", "description": "Use topological order"}
+      ],
+      "args": [
+        {"type": "string", "description": "Branches or commits"}
+      ]
+    },
+    "symbolic-ref": {
+      "description": "Read, modify, or delete symbolic refs",
+      "flags": [
+        {"names": ["-d", "--delete"], "arg": "none", "description": "Delete a symbolic ref"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress error output"},
+        {"names": ["--short"], "arg": "none", "description": "Shorten ref name"},
+        {"names": ["--recurse"], "arg": "none", "description": "Recurse into symbolic refs"},
+        {"names": ["--no-recurse"], "arg": "none", "description": "Do not recurse into symbolic refs"},
+        {"names": ["-m", "--message"], "arg": "string", "description": "Reason for updating the ref"}
+      ],
+      "args": [
+        {"type": "string", "description": "Symbolic ref name"},
+        {"type": "string", "description": "Target ref"}
+      ]
+    },
+    "update-ref": {
+      "description": "Update the object name stored in a ref safely",
+      "flags": [
+        {"names": ["-d", "--delete"], "arg": "none", "description": "Delete a ref"},
+        {"names": ["-m", "--message"], "arg": "string", "description": "Reason for updating the ref"},
+        {"names": ["--no-deref"], "arg": "none", "description": "Update HEAD directly"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read updates from stdin"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["--create-reflog"], "arg": "none", "description": "Create a reflog for the ref"}
+      ],
+      "args": [
+        {"type": "string", "description": "Ref and new value"}
+      ]
+    },
+    "verify-commit": {
+      "description": "Check the GPG signature of commits",
+      "flags": [
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--raw"], "arg": "none", "description": "Print raw signature check output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits to verify"}
+      ]
+    },
+    "verify-tag": {
+      "description": "Check the GPG signature of tags",
+      "flags": [
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"},
+        {"names": ["--raw"], "arg": "none", "description": "Print raw signature check output"},
+        {"names": ["--format"], "arg": "string", "description": "Specify output format"}
+      ],
+      "args": [
+        {"type": "string", "description": "Tags to verify"}
+      ]
+    },
+    "whatchanged": {
+      "description": "Show logs with difference each commit introduces",
+      "flags": [
+        {"names": ["--stat"], "arg": "none", "description": "Generate a diffstat"},
+        {"names": ["-p", "--patch"], "arg": "none", "description": "Show patch output"},
+        {"names": ["--oneline"], "arg": "none", "description": "Condense each commit to one line"},
+        {"names": ["--graph"], "arg": "none", "description": "Draw a graphical commit history"},
+        {"names": ["--all"], "arg": "none", "description": "Show commits from all refs"},
+        {"names": ["-n", "--max-count"], "arg": "string", "description": "Limit number of commits"},
+        {"names": ["--reverse"], "arg": "none", "description": "Reverse output order"},
+        {"names": ["--no-merges"], "arg": "none", "description": "Do not show merge commits"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commit range"}
+      ]
+    },
+    "count-objects": {
+      "description": "Count unpacked number of objects and disk consumption",
+      "flags": [
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show detailed information"},
+        {"names": ["-H", "--human-readable"], "arg": "none", "description": "Show sizes in human-readable units"}
+      ]
+    },
+    "check-ignore": {
+      "description": "Debug gitignore and exclude files",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show matching pattern details"},
+        {"names": ["-n", "--non-matching"], "arg": "none", "description": "Show non-matching paths"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read paths from stdin"},
+        {"names": ["--no-index"], "arg": "none", "description": "Do not look in the index"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"}
+      ],
+      "args": [
+        {"type": "file", "description": "Paths to check"}
+      ]
+    },
+    "check-attr": {
+      "description": "Display gitattributes information",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show all attributes"},
+        {"names": ["--stdin"], "arg": "none", "description": "Read paths from stdin"},
+        {"names": ["-z"], "arg": "none", "description": "Use NUL line termination"},
+        {"names": ["--cached"], "arg": "none", "description": "Use index instead of working tree"},
+        {"names": ["--source"], "arg": "string", "description": "Use tree-ish as source"}
+      ],
+      "args": [
+        {"type": "string", "description": "Attributes to check"},
+        {"type": "file", "description": "Paths to check"}
+      ]
+    },
+    "check-ref-format": {
+      "description": "Check if a reference name is well-formed",
+      "flags": [
+        {"names": ["--normalize"], "arg": "none", "description": "Normalize ref name"},
+        {"names": ["--allow-onelevel"], "arg": "none", "description": "Allow a single-level ref name"},
+        {"names": ["--refspec-pattern"], "arg": "none", "description": "Allow a refspec pattern"},
+        {"names": ["--branch"], "arg": "none", "description": "Apply branch name rules"},
+        {"names": ["--head"], "arg": "none", "description": "Apply HEAD rules"}
+      ],
+      "args": [
+        {"type": "string", "description": "Ref name to check"}
+      ]
+    },
+    "cherry": {
+      "description": "Find commits yet to be applied to upstream",
+      "flags": [
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show commit subjects"},
+        {"names": ["--abbrev"], "arg": "string", "description": "Set abbreviation length"}
+      ],
+      "args": [
+        {"type": "string", "description": "Upstream commit or branch"}
+      ]
+    },
+    "commit-tree": {
+      "description": "Create a new commit object",
+      "flags": [
+        {"names": ["-p"], "arg": "string", "description": "Parent commit"},
+        {"names": ["-m"], "arg": "string", "description": "Commit message"},
+        {"names": ["-F"], "arg": "file", "description": "Read commit message from file"},
+        {"names": ["-S"], "arg": "string", "description": "GPG-sign commit"},
+        {"names": ["--no-gpg-sign"], "arg": "none", "description": "Do not GPG-sign commit"}
+      ],
+      "args": [
+        {"type": "string", "description": "Tree object"}
+      ]
+    },
+    "difftool": {
+      "description": "Run a diff tool to show changes",
+      "flags": [
+        {"names": ["--tool"], "arg": "string", "description": "Use the given diff tool"},
+        {"names": ["--tool-help"], "arg": "none", "description": "Show available diff tools"},
+        {"names": ["--no-prompt"], "arg": "none", "description": "Do not prompt before launching"},
+        {"names": ["--prompt"], "arg": "none", "description": "Prompt before launching"},
+        {"names": ["--dir-diff"], "arg": "none", "description": "Diff whole directory trees"},
+        {"names": ["--symlinks"], "arg": "none", "description": "Use symlinks in dir-diff mode"},
+        {"names": ["--no-symlinks"], "arg": "none", "description": "Do not use symlinks in dir-diff mode"},
+        {"names": ["-y"], "arg": "none", "description": "Do not prompt"},
+        {"names": ["--extcmd"], "arg": "executable", "description": "Use custom command for diffing"}
+      ],
+      "args": [
+        {"type": "string", "description": "Commits or files to diff"}
+      ]
+    },
+    "mergetool": {
+      "description": "Run merge conflict resolution tools",
+      "flags": [
+        {"names": ["--tool"], "arg": "string", "description": "Use the given merge tool"},
+        {"names": ["--tool-help"], "arg": "none", "description": "Show available merge tools"},
+        {"names": ["--no-prompt"], "arg": "none", "description": "Do not prompt before launching"},
+        {"names": ["--prompt"], "arg": "none", "description": "Prompt before launching"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to merge"}
+      ]
+    },
+    "stripspace": {
+      "description": "Remove unnecessary whitespace",
+      "flags": [
+        {"names": ["-s", "--strip-comments"], "arg": "none", "description": "Strip comments"},
+        {"names": ["--comment-lines"], "arg": "none", "description": "Strip comment lines"}
+      ],
+      "args": [
+        {"type": "file", "description": "File to process"}
       ]
     }
   }

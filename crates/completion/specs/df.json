@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "command": "df",
+  "description": "Report filesystem disk space usage",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a", "--all"], "arg": "none", "description": "Include pseudo, duplicate, and inaccessible filesystems"},
+    {"names": ["-B", "--block-size"], "arg": "string", "description": "Scale sizes by specified block size"},
+    {"names": ["-h", "--human-readable"], "arg": "none", "description": "Print sizes in powers of 1024"},
+    {"names": ["-H", "--si"], "arg": "none", "description": "Print sizes in powers of 1000"},
+    {"names": ["-i", "--inodes"], "arg": "none", "description": "Show inode information instead of block usage"},
+    {"names": ["-k"], "arg": "none", "description": "Use 1024-byte blocks"},
+    {"names": ["-l", "--local"], "arg": "none", "description": "Limit listing to local filesystems"},
+    {"names": ["-P", "--portability"], "arg": "none", "description": "Use POSIX output format"},
+    {"names": ["-t", "--type"], "arg": "string", "description": "Limit listing to filesystem type"},
+    {"names": ["-T", "--print-type"], "arg": "none", "description": "Print filesystem type"},
+    {"names": ["-x", "--exclude-type"], "arg": "string", "description": "Exclude filesystem type"},
+    {"names": ["--output"], "arg": "string", "description": "Specify output fields"},
+    {"names": ["--total"], "arg": "none", "description": "Display grand total line"},
+    {"names": ["--sync"], "arg": "none", "description": "Invoke sync before getting usage info"},
+    {"names": ["--no-sync"], "arg": "none", "description": "Do not invoke sync before getting usage info"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "File or filesystem to report"}
+  ]
+}

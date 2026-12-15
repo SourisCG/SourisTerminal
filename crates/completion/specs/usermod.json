@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "command": "usermod",
+  "description": "Modify a user account",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-a", "--append"], "arg": "none", "description": "Add user to supplementary groups without removing"},
+    {"names": ["-c", "--comment"], "arg": "string", "description": "Update GECOS comment field"},
+    {"names": ["-d", "--home"], "arg": "directory", "description": "New home directory for user"},
+    {"names": ["-e", "--expiredate"], "arg": "string", "description": "Account expiration date"},
+    {"names": ["-f", "--inactive"], "arg": "string", "description": "Days after password expiry to disable account"},
+    {"names": ["-g", "--gid"], "arg": "string", "description": "New primary group"},
+    {"names": ["-G", "--groups"], "arg": "string", "description": "New supplementary groups"},
+    {"names": ["-l", "--login"], "arg": "string", "description": "New login name"},
+    {"names": ["-L", "--lock"], "arg": "none", "description": "Lock user password"},
+    {"names": ["-U", "--unlock"], "arg": "none", "description": "Unlock user password"},
+    {"names": ["-m", "--move-home"], "arg": "none", "description": "Move contents of home directory"},
+    {"names": ["-o", "--non-unique"], "arg": "none", "description": "Allow duplicate UID"},
+    {"names": ["-p", "--password"], "arg": "string", "description": "New encrypted password"},
+    {"names": ["-s", "--shell"], "arg": "executable", "description": "New login shell"},
+    {"names": ["-u", "--uid"], "arg": "string", "description": "New user ID"},
+    {"names": ["-R", "--root"], "arg": "directory", "description": "Apply changes in chroot directory"},
+    {"names": ["-P", "--prefix"], "arg": "directory", "description": "Apply changes in prefixed directory"},
+    {"names": ["-Z", "--selinux-user"], "arg": "string", "description": "New SELinux user"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Login name of user to modify"}
+  ]
+}

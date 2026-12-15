@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "command": "composer",
+  "description": "Dependency manager for PHP",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Composer version and exit" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Do not output any message" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity; may be repeated" },
+    { "names": ["--ansi"], "arg": "none", "description": "Force ANSI output" },
+    { "names": ["--no-ansi"], "arg": "none", "description": "Disable ANSI output" },
+    { "names": ["-n", "--no-interaction"], "arg": "none", "description": "Do not ask interactive questions" },
+    { "names": ["--profile"], "arg": "none", "description": "Display timing and memory usage information" },
+    { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" },
+    { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+    { "names": ["-d", "--working-dir"], "arg": "directory", "description": "Run as if Composer was started in the given directory" },
+    { "names": ["--no-cache"], "arg": "none", "description": "Disable the Composer cache" }
+  ],
+  "subcommands": {
+    "init": {
+      "description": "Create a basic composer.json file",
+      "flags": [
+        { "names": ["--name"], "arg": "string", "description": "Package name in vendor/project format" },
+        { "names": ["--description"], "arg": "string", "description": "Package description" },
+        { "names": ["--author"], "arg": "string", "description": "Package author" },
+        { "names": ["--type"], "arg": "string", "description": "Package type" },
+        { "names": ["--homepage"], "arg": "string", "description": "Package homepage URL" },
+        { "names": ["--license"], "arg": "string", "description": "Package license" },
+        { "names": ["--require"], "arg": "string", "description": "Require a package at a given constraint" },
+        { "names": ["--require-dev"], "arg": "string", "description": "Require a development package" },
+        { "names": ["--stability"], "arg": "choice", "description": "Minimum stability", "choices": [
+          { "value": "stable", "description": "Stable releases only" },
+          { "value": "RC", "description": "Release candidate stability" },
+          { "value": "beta", "description": "Beta stability" },
+          { "value": "alpha", "description": "Alpha stability" },
+          { "value": "dev", "description": "Development stability" }
+        ] },
+        { "names": ["--repository"], "arg": "string", "description": "Add a repository definition" },
+        { "names": ["--autoload"], "arg": "string", "description": "Add a PSR-4 autoload mapping" }
+      ]
+    },
+    "require": {
+      "description": "Add required packages to composer.json and install them",
+      "flags": [
+        { "names": ["--dev"], "arg": "none", "description": "Add packages to require-dev" },
+        { "names": ["--no-update"], "arg": "none", "description": "Do not update dependencies" },
+        { "names": ["--no-install"], "arg": "none", "description": "Do not install dependencies" },
+        { "names": ["--prefer-source"], "arg": "none", "description": "Prefer installing from source" },
+        { "names": ["--prefer-dist"], "arg": "none", "description": "Prefer installing from distribution archives" },
+        { "names": ["-o", "--optimize-autoloader"], "arg": "none", "description": "Optimize the autoloader" },
+        { "names": ["-a", "--classmap-authoritative"], "arg": "none", "description": "Use authoritative classmap autoloading" },
+        { "names": ["--apcu-autoloader"], "arg": "none", "description": "Use APCu for autoloader caching" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output download progress" },
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" },
+        { "names": ["--ignore-platform-reqs"], "arg": "none", "description": "Ignore all platform requirements" },
+        { "names": ["--ignore-platform-req"], "arg": "string", "description": "Ignore a specific platform requirement" },
+        { "names": ["-W", "--with-all-dependencies"], "arg": "none", "description": "Allow upgrades of all dependencies" },
+        { "names": ["-w", "--with-dependencies"], "arg": "none", "description": "Allow upgrades of direct dependencies" },
+        { "names": ["--sort-packages"], "arg": "none", "description": "Sort packages in composer.json" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate the operation without making changes" }
+      ],
+      "args": [{ "type": "string", "description": "Package and optional version constraint" }]
+    },
+    "install": {
+      "description": "Install dependencies from composer.lock",
+      "flags": [
+        { "names": ["--prefer-source"], "arg": "none", "description": "Prefer installing from source" },
+        { "names": ["--prefer-dist"], "arg": "none", "description": "Prefer installing from distribution archives" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Skip dev dependencies" },
+        { "names": ["--no-autoloader"], "arg": "none", "description": "Skip autoloader generation" },
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output download progress" },
+        { "names": ["-o", "--optimize-autoloader"], "arg": "none", "description": "Optimize the autoloader" },
+        { "names": ["-a", "--classmap-authoritative"], "arg": "none", "description": "Use authoritative classmap autoloading" },
+        { "names": ["--apcu-autoloader"], "arg": "none", "description": "Use APCu for autoloader caching" },
+        { "names": ["--ignore-platform-reqs"], "arg": "none", "description": "Ignore all platform requirements" },
+        { "names": ["--ignore-platform-req"], "arg": "string", "description": "Ignore a specific platform requirement" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate the operation without making changes" }
+      ]
+    },
+    "update": {
+      "description": "Update dependencies to the newest compatible versions",
+      "flags": [
+        { "names": ["-w", "--with-dependencies"], "arg": "none", "description": "Allow upgrades of direct dependencies" },
+        { "names": ["-W", "--with-all-dependencies"], "arg": "none", "description": "Allow upgrades of all dependencies" },
+        { "names": ["--prefer-source"], "arg": "none", "description": "Prefer installing from source" },
+        { "names": ["--prefer-dist"], "arg": "none", "description": "Prefer installing from distribution archives" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Skip dev dependencies" },
+        { "names": ["--no-autoloader"], "arg": "none", "description": "Skip autoloader generation" },
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output download progress" },
+        { "names": ["-o", "--optimize-autoloader"], "arg": "none", "description": "Optimize the autoloader" },
+        { "names": ["-a", "--classmap-authoritative"], "arg": "none", "description": "Use authoritative classmap autoloading" },
+        { "names": ["--apcu-autoloader"], "arg": "none", "description": "Use APCu for autoloader caching" },
+        { "names": ["--ignore-platform-reqs"], "arg": "none", "description": "Ignore all platform requirements" },
+        { "names": ["--ignore-platform-req"], "arg": "string", "description": "Ignore a specific platform requirement" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate the operation without making changes" }
+      ],
+      "args": [{ "type": "string", "description": "Packages to update" }]
+    },
+    "remove": {
+      "description": "Remove packages from composer.json and uninstall them",
+      "flags": [
+        { "names": ["--dev"], "arg": "none", "description": "Remove packages from require-dev" },
+        { "names": ["--no-update"], "arg": "none", "description": "Do not update dependencies" },
+        { "names": ["--no-install"], "arg": "none", "description": "Do not uninstall packages" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output progress" },
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" }
+      ],
+      "args": [{ "type": "string", "description": "Packages to remove" }]
+    },
+    "search": {
+      "description": "Search packages on Packagist",
+      "flags": [
+        { "names": ["-N", "--only-name"], "arg": "none", "description": "Search only by package name" }
+      ],
+      "args": [{ "type": "string", "description": "Search query" }]
+    },
+    "show": {
+      "description": "Show information about packages",
+      "flags": [
+        { "names": ["-a", "--all"], "arg": "none", "description": "Show all available packages" },
+        { "names": ["-i", "--installed"], "arg": "none", "description": "Show installed packages" },
+        { "names": ["-l", "--latest"], "arg": "none", "description": "Show latest versions" },
+        { "names": ["-o", "--outdated"], "arg": "none", "description": "Show outdated packages" },
+        { "names": ["-D", "--direct"], "arg": "none", "description": "Show direct dependencies only" },
+        { "names": ["-N", "--name-only"], "arg": "none", "description": "Show package names only" },
+        { "names": ["-p", "--path"], "arg": "none", "description": "Show package paths" },
+        { "names": ["-t", "--tree"], "arg": "none", "description": "Show dependency tree" },
+        { "names": ["--platform"], "arg": "none", "description": "Show platform packages" },
+        { "names": ["--available"], "arg": "none", "description": "Show available packages" },
+        { "names": ["--self"], "arg": "none", "description": "Show the root package information" },
+        { "names": ["--strict"], "arg": "none", "description": "Return non-zero if not all requested packages are found" }
+      ],
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "outdated": {
+      "description": "Show outdated installed packages",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "Show all installed packages" },
+        { "names": ["-D", "--direct"], "arg": "none", "description": "Show direct dependencies only" },
+        { "names": ["--strict"], "arg": "none", "description": "Return non-zero if outdated packages are found" },
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Package name filter" }]
+    },
+    "browse": {
+      "description": "Open a package repository URL in a browser",
+      "flags": [
+        { "names": ["-H", "--homepage"], "arg": "none", "description": "Open the package homepage" },
+        { "names": ["-s", "--show"], "arg": "none", "description": "Show only the URL" }
+      ],
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "suggests": {
+      "description": "Show package suggestions based on installed packages",
+      "flags": [
+        { "names": ["--by-package"], "arg": "none", "description": "Group suggestions by package" },
+        { "names": ["--by-suggestion"], "arg": "none", "description": "Group suggestions by suggested package" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to inspect" }]
+    },
+    "fund": {
+      "description": "Show funding links for installed packages",
+      "flags": [
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" }
+        ] }
+      ]
+    },
+    "depends": {
+      "description": "Show which packages depend on a given package",
+      "flags": [
+        { "names": ["-R", "--recursive"], "arg": "none", "description": "Show recursive dependencies" },
+        { "names": ["-t", "--tree"], "arg": "none", "description": "Show dependency tree" },
+        { "names": ["--linked"], "arg": "none", "description": "Only show packages linked from source" }
+      ],
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "prohibits": {
+      "description": "Show packages that block installation of a given package",
+      "flags": [
+        { "names": ["-R", "--recursive"], "arg": "none", "description": "Show recursive dependencies" },
+        { "names": ["-t", "--tree"], "arg": "none", "description": "Show dependency tree" }
+      ],
+      "args": [{ "type": "string", "description": "Package name and version" }]
+    },
+    "validate": {
+      "description": "Validate composer.json and composer.lock",
+      "flags": [
+        { "names": ["--no-check-all"], "arg": "none", "description": "Do not validate all packages" },
+        { "names": ["--no-check-publish"], "arg": "none", "description": "Do not check publish requirements" },
+        { "names": ["--no-check-lock"], "arg": "none", "description": "Do not check the lock file" },
+        { "names": ["--strict"], "arg": "none", "description": "Return non-zero on warnings" },
+        { "names": ["-w", "--with-dependencies"], "arg": "none", "description": "Check dependencies recursively" }
+      ],
+      "args": [{ "type": "file", "description": "Path to composer.json" }]
+    },
+    "diagnose": {
+      "description": "Diagnose common Composer problems"
+    },
+    "self-update": {
+      "description": "Update Composer to the latest version",
+      "flags": [
+        { "names": ["-r", "--rollback"], "arg": "none", "description": "Revert to the previous Composer version" },
+        { "names": ["--clean-backups"], "arg": "none", "description": "Remove old backups during update" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output download progress" },
+        { "names": ["--keep"], "arg": "string", "description": "Number of old versions to keep" },
+        { "names": ["--channel"], "arg": "choice", "description": "Release channel to update to", "choices": [
+          { "value": "stable", "description": "Stable releases" },
+          { "value": "preview", "description": "Preview releases" },
+          { "value": "snapshot", "description": "Development snapshots" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Version to update to" }]
+    },
+    "create-project": {
+      "description": "Create a new project from a package",
+      "flags": [
+        { "names": ["--no-dev"], "arg": "none", "description": "Skip dev dependencies" },
+        { "names": ["--prefer-source"], "arg": "none", "description": "Prefer installing from source" },
+        { "names": ["--prefer-dist"], "arg": "none", "description": "Prefer installing from distribution archives" },
+        { "names": ["--repository"], "arg": "string", "description": "Repository URL to use" },
+        { "names": ["--stability"], "arg": "choice", "description": "Minimum stability", "choices": [
+          { "value": "stable", "description": "Stable releases only" },
+          { "value": "RC", "description": "Release candidate stability" },
+          { "value": "beta", "description": "Beta stability" },
+          { "value": "alpha", "description": "Alpha stability" },
+          { "value": "dev", "description": "Development stability" }
+        ] },
+        { "names": ["--no-install"], "arg": "none", "description": "Do not install dependencies" },
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output download progress" },
+        { "names": ["--keep-vcs"], "arg": "none", "description": "Keep version control files" },
+        { "names": ["--remove-vcs"], "arg": "none", "description": "Remove version control files" },
+        { "names": ["--ignore-platform-reqs"], "arg": "none", "description": "Ignore all platform requirements" }
+      ],
+      "args": [
+        { "type": "string", "description": "Package name" },
+        { "type": "directory", "description": "Target project directory" },
+        { "type": "string", "description": "Version constraint" }
+      ]
+    },
+    "dump-autoload": {
+      "description": "Regenerate the autoloader",
+      "flags": [
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["-o", "--optimize"], "arg": "none", "description": "Optimize the autoloader" },
+        { "names": ["-a", "--classmap-authoritative"], "arg": "none", "description": "Use authoritative classmap autoloading" },
+        { "names": ["--apcu"], "arg": "none", "description": "Use APCu for autoloader caching" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Skip dev autoload rules" },
+        { "names": ["--strict-psr"], "arg": "none", "description": "Return non-zero if PSR violations are found" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show what would be generated without writing" }
+      ]
+    },
+    "dump-env": {
+      "description": "Dump environment variables to a .env file",
+      "flags": [
+        { "names": ["--empty"], "arg": "none", "description": "Dump only keys with empty values" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude dev variables" }
+      ],
+      "args": [{ "type": "string", "description": "Environment name" }]
+    },
+    "run-script": {
+      "description": "Run scripts defined in composer.json",
+      "flags": [
+        { "names": ["--dev"], "arg": "none", "description": "Include dev scripts" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude dev scripts" },
+        { "names": ["--list"], "arg": "none", "description": "List available scripts" },
+        { "names": ["--timeout"], "arg": "string", "description": "Set script timeout in seconds" }
+      ],
+      "args": [{ "type": "string", "description": "Script name to run" }]
+    },
+    "exec": {
+      "description": "Execute a command with Composer's bin directory on PATH",
+      "flags": [
+        { "names": ["--list"], "arg": "none", "description": "List available binaries" }
+      ],
+      "args": [{ "type": "executable", "description": "Command and arguments to execute" }]
+    },
+    "archive": {
+      "description": "Create an archive of this project",
+      "flags": [
+        { "names": ["--format"], "arg": "choice", "description": "Archive format", "choices": [
+          { "value": "zip", "description": "ZIP archive" },
+          { "value": "tar", "description": "TAR archive" }
+        ] },
+        { "names": ["--dir"], "arg": "directory", "description": "Directory to write the archive to" },
+        { "names": ["--file"], "arg": "string", "description": "Archive file name" },
+        { "names": ["--ignore-filters"], "arg": "none", "description": "Ignore archive exclusion filters" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude dev dependencies" }
+      ]
+    },
+    "global": {
+      "description": "Run Composer commands in the global Composer directory",
+      "subcommands": {
+        "require": {
+          "description": "Add a global package requirement",
+          "args": [{ "type": "string", "description": "Package and version constraint" }]
+        },
+        "remove": {
+          "description": "Remove a global package requirement",
+          "args": [{ "type": "string", "description": "Package name" }]
+        },
+        "update": {
+          "description": "Update global packages"
+        },
+        "show": {
+          "description": "Show globally installed packages",
+          "args": [{ "type": "string", "description": "Package name" }]
+        },
+        "config": {
+          "description": "Read or modify global Composer configuration",
+          "args": [{ "type": "string", "description": "Configuration key and optional value" }]
+        }
+      }
+    },
+    "config": {
+      "description": "Read or modify Composer configuration",
+      "flags": [
+        { "names": ["--global"], "arg": "none", "description": "Use the global configuration file" },
+        { "names": ["--editor"], "arg": "none", "description": "Open configuration in an editor" },
+        { "names": ["--auth"], "arg": "none", "description": "Open authentication configuration" },
+        { "names": ["--unset"], "arg": "none", "description": "Remove a configuration value" },
+        { "names": ["--list"], "arg": "none", "description": "List all configuration values" },
+        { "names": ["--json"], "arg": "none", "description": "Output configuration as JSON" },
+        { "names": ["--merge"], "arg": "none", "description": "Merge the value into the existing configuration" },
+        { "names": ["--append"], "arg": "none", "description": "Append the value to an existing array" },
+        { "names": ["--source"], "arg": "none", "description": "Show the source of the configuration value" },
+        { "names": ["--file"], "arg": "file", "description": "Use the given configuration file" }
+      ],
+      "args": [{ "type": "string", "description": "Configuration key and optional value" }]
+    },
+    "licenses": {
+      "description": "Show license information for installed packages",
+      "flags": [
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "summary", "description": "Summary output" }
+        ] },
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude dev dependencies" }
+      ]
+    },
+    "clear-cache": {
+      "description": "Clear the Composer cache"
+    },
+    "check-platform-reqs": {
+      "description": "Check installed platform requirements",
+      "flags": [
+        { "names": ["--no-dev"], "arg": "none", "description": "Skip dev requirements" },
+        { "names": ["--lock"], "arg": "none", "description": "Check requirements from the lock file" },
+        { "names": ["--ignore-platform-req"], "arg": "string", "description": "Ignore a specific platform requirement" }
+      ]
+    },
+    "audit": {
+      "description": "Check installed packages for known security vulnerabilities",
+      "flags": [
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude dev dependencies" },
+        { "names": ["--locked"], "arg": "none", "description": "Audit packages from the lock file" },
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "text", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "plain", "description": "Plain summary" }
+        ] },
+        { "names": ["--abandoned"], "arg": "choice", "description": "Abandoned package reporting mode", "choices": [
+          { "value": "ignore", "description": "Ignore abandoned packages" },
+          { "value": "report", "description": "Report abandoned packages" },
+          { "value": "fail", "description": "Fail on abandoned packages" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Package names to audit" }]
+    },
+    "bump": {
+      "description": "Increase the package version or minimum stability",
+      "flags": [
+        { "names": ["--dev-only"], "arg": "none", "description": "Only bump the require-dev constraint" },
+        { "names": ["--no-dev-only"], "arg": "none", "description": "Only bump the require constraint" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate the operation without making changes" }
+      ],
+      "args": [{ "type": "string", "description": "Version or stability to bump to" }]
+    },
+    "home": {
+      "description": "Open a package homepage in a browser",
+      "flags": [
+        { "names": ["-H", "--homepage"], "arg": "none", "description": "Open homepages for all packages" },
+        { "names": ["--show"], "arg": "none", "description": "Show only the URL" }
+      ],
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "reinstall": {
+      "description": "Reinstall installed packages",
+      "flags": [
+        { "names": ["--prefer-source"], "arg": "none", "description": "Prefer installing from source" },
+        { "names": ["--prefer-dist"], "arg": "none", "description": "Prefer installing from distribution archives" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not output progress" },
+        { "names": ["--no-scripts"], "arg": "none", "description": "Skip execution of scripts" },
+        { "names": ["--no-plugins"], "arg": "none", "description": "Disable plugins" }
+      ],
+      "args": [{ "type": "string", "description": "Packages to reinstall" }]
+    },
+    "status": {
+      "description": "Show a summary of local changes to installed packages",
+      "flags": [
+        { "names": ["--verbose"], "arg": "none", "description": "Show detailed file changes" }
+      ]
+    },
+    "about": {
+      "description": "Show short information about Composer"
+    },
+    "list": {
+      "description": "List available Composer commands"
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  }
+}

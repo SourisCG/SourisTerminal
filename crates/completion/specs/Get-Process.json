@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "command": "Get-Process",
+  "description": "Get running processes on the local or remote computer",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Process names to retrieve"},
+    {"names": ["-Id"], "arg": "string", "description": "Process IDs to retrieve"},
+    {"names": ["-ComputerName"], "arg": "string", "description": "Remote computer name"},
+    {"names": ["-Module"], "arg": "none", "description": "Show modules loaded by process"},
+    {"names": ["-FileVersionInfo"], "arg": "none", "description": "Show file version information"},
+    {"names": ["-IncludeUserName"], "arg": "none", "description": "Show process owner user name"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Process object to retrieve"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Process name to retrieve"}
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "command": "useradd",
+  "description": "Create a new user or update default new user information",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-b", "--base-dir"], "arg": "directory", "description": "Base directory for home directories"},
+    {"names": ["-c", "--comment"], "arg": "string", "description": "GECOS comment field"},
+    {"names": ["-d", "--home-dir"], "arg": "directory", "description": "Home directory of new user"},
+    {"names": ["-D", "--defaults"], "arg": "none", "description": "Display or change default values"},
+    {"names": ["-e", "--expiredate"], "arg": "string", "description": "Account expiration date"},
+    {"names": ["-f", "--inactive"], "arg": "string", "description": "Days after password expiry to disable account"},
+    {"names": ["-g", "--gid"], "arg": "string", "description": "Primary group of new user"},
+    {"names": ["-G", "--groups"], "arg": "string", "description": "Supplementary groups of new user"},
+    {"names": ["-m", "--create-home"], "arg": "none", "description": "Create user home directory"},
+    {"names": ["-M"], "arg": "none", "description": "Do not create user home directory"},
+    {"names": ["-k", "--skel"], "arg": "directory", "description": "Use alternate skeleton directory"},
+    {"names": ["-l", "--no-log-init"], "arg": "none", "description": "Do not add user to lastlog and faillog databases"},
+    {"names": ["-r", "--system"], "arg": "none", "description": "Create a system account"},
+    {"names": ["-s", "--shell"], "arg": "executable", "description": "Login shell of new user"},
+    {"names": ["-u", "--uid"], "arg": "string", "description": "User ID of new user"},
+    {"names": ["-U", "--user-group"], "arg": "none", "description": "Create group with same name as user"},
+    {"names": ["-N", "--no-user-group"], "arg": "none", "description": "Do not create group with same name as user"},
+    {"names": ["-o", "--non-unique"], "arg": "none", "description": "Allow duplicate UID"},
+    {"names": ["-p", "--password"], "arg": "string", "description": "Encrypted password of new user"},
+    {"names": ["-R", "--root"], "arg": "directory", "description": "Apply changes in chroot directory"},
+    {"names": ["-P", "--prefix"], "arg": "directory", "description": "Apply changes in prefixed directory"},
+    {"names": ["-Z", "--selinux-user"], "arg": "string", "description": "SELinux user for new user"},
+    {"names": ["-K", "--key"], "arg": "string", "description": "Override default key value"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Login name of new user"}
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "command": "cp",
+  "description": "Copy files and directories",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a", "--archive"], "arg": "none", "description": "Same as -dR --preserve=all"},
+    {"names": ["-r", "-R", "--recursive"], "arg": "none", "description": "Copy directories recursively"},
+    {"names": ["-i", "--interactive"], "arg": "none", "description": "Prompt before overwrite"},
+    {"names": ["-n", "--no-clobber"], "arg": "none", "description": "Do not overwrite an existing file"},
+    {"names": ["-f", "--force"], "arg": "none", "description": "Remove destination if it cannot be opened"},
+    {"names": ["-u", "--update"], "arg": "none", "description": "Copy only when source is newer or missing"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Explain what is being done"},
+    {"names": ["-p", "--preserve"], "arg": "choice", "description": "Preserve specified attributes", "choices": [
+      {"value": "mode", "description": "Preserve permission bits"},
+      {"value": "ownership", "description": "Preserve owner and group"},
+      {"value": "timestamps", "description": "Preserve timestamps"},
+      {"value": "links", "description": "Preserve hard links"},
+      {"value": "context", "description": "Preserve SELinux context"},
+      {"value": "xattr", "description": "Preserve extended attributes"},
+      {"value": "all", "description": "Preserve all attributes"}
+    ]},
+    {"names": ["--no-preserve"], "arg": "choice", "description": "Do not preserve specified attributes", "choices": [
+      {"value": "mode", "description": "Do not preserve mode"},
+      {"value": "ownership", "description": "Do not preserve ownership"},
+      {"value": "timestamps", "description": "Do not preserve timestamps"},
+      {"value": "links", "description": "Do not preserve links"},
+      {"value": "context", "description": "Do not preserve context"},
+      {"value": "xattr", "description": "Do not preserve xattrs"},
+      {"value": "all", "description": "Preserve nothing"}
+    ]},
+    {"names": ["-d", "--no-dereference"], "arg": "none", "description": "Copy symbolic links as links"},
+    {"names": ["-P"], "arg": "none", "description": "Never follow symbolic links in source"},
+    {"names": ["-L", "--dereference"], "arg": "none", "description": "Always follow symbolic links in source"},
+    {"names": ["-H"], "arg": "none", "description": "Follow command-line symbolic links only"},
+    {"names": ["-l", "--link"], "arg": "none", "description": "Make hard links instead of copies"},
+    {"names": ["-s", "--symbolic-link"], "arg": "none", "description": "Make symbolic links instead of copies"},
+    {"names": ["-t", "--target-directory"], "arg": "directory", "description": "Copy all sources into directory"},
+    {"names": ["-T", "--no-target-directory"], "arg": "none", "description": "Treat destination as a normal file"},
+    {"names": ["-b", "--backup"], "arg": "none", "description": "Make a backup of each existing destination"},
+    {"names": ["--backup"], "arg": "choice", "description": "Select backup control method", "choices": [
+      {"value": "none", "description": "Never make backups"},
+      {"value": "numbered", "description": "Numbered backups"},
+      {"value": "existing", "description": "Numbered if numbered exists"},
+      {"value": "simple", "description": "Simple backups"},
+      {"value": "t", "description": "Numbered backups"},
+      {"value": "nil", "description": "Never make backups"},
+      {"value": "never", "description": "Never make backups"}
+    ]},
+    {"names": ["-S", "--suffix"], "arg": "string", "description": "Override backup suffix"},
+    {"names": ["--parents"], "arg": "none", "description": "Use full source file name under destination"},
+    {"names": ["--sparse"], "arg": "choice", "description": "Control sparse file creation", "choices": [
+      {"value": "auto", "description": "Create sparse when source is sparse"},
+      {"value": "always", "description": "Always create sparse files"},
+      {"value": "never", "description": "Never create sparse files"}
+    ]},
+    {"names": ["--reflink"], "arg": "choice", "description": "Control copy-on-write reflinks", "choices": [
+      {"value": "auto", "description": "Use reflink when supported"},
+      {"value": "always", "description": "Require reflink"},
+      {"value": "never", "description": "Never use reflink"}
+    ]},
+    {"names": ["--remove-destination"], "arg": "none", "description": "Remove destination before copying"},
+    {"names": ["--copy-contents"], "arg": "none", "description": "Copy device contents instead of creating nodes"},
+    {"names": ["-x", "--one-file-system"], "arg": "none", "description": "Stay on this file system"},
+    {"names": ["--attributes-only"], "arg": "none", "description": "Do not copy file data"},
+    {"names": ["-Z"], "arg": "none", "description": "Set SELinux security context to default"},
+    {"names": ["--context"], "arg": "string", "description": "Set SELinux security context"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source file or directory"},
+    {"type": "file", "description": "Destination file or directory"}
+  ]
+}

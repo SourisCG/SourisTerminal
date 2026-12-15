@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "command": "python",
+  "description": "Python interpreter",
+  "kind": "command",
+  "aliases": ["python3"],
+  "flags": [
+    { "names": ["-c"], "arg": "string", "description": "Execute Python code from the command string" },
+    { "names": ["-m"], "arg": "string", "description": "Run library module as a script" },
+    { "names": ["-i"], "arg": "none", "description": "Inspect interactively after running script" },
+    { "names": ["-O"], "arg": "none", "description": "Enable basic optimization; remove assert statements and __debug__ code" },
+    { "names": ["-OO"], "arg": "none", "description": "Enable extended optimization; also remove docstrings" },
+    { "names": ["-B"], "arg": "none", "description": "Do not write bytecode files to disk" },
+    { "names": ["-d"], "arg": "none", "description": "Turn on parser debugging output" },
+    { "names": ["-E"], "arg": "none", "description": "Ignore PYTHON environment variables" },
+    { "names": ["-I"], "arg": "none", "description": "Isolated mode; ignore environment and user site-packages directory" },
+    { "names": ["-P"], "arg": "none", "description": "Do not prepend a potentially unsafe path to sys.path" },
+    { "names": ["-s"], "arg": "none", "description": "Do not add the user site-packages directory to sys.path" },
+    { "names": ["-S"], "arg": "none", "description": "Do not import site on initialization" },
+    { "names": ["-u"], "arg": "none", "description": "Force stdout and stderr streams to be unbuffered" },
+    { "names": ["-v"], "arg": "none", "description": "Print a message for each module import" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Print the Python version and exit" },
+    { "names": ["-W"], "arg": "choice", "description": "Set warning control action", "choices": [
+      { "value": "default", "description": "Show warnings once per location" },
+      { "value": "ignore", "description": "Ignore all warnings" },
+      { "value": "error", "description": "Turn warnings into exceptions" },
+      { "value": "always", "description": "Always show warnings" },
+      { "value": "all", "description": "Show all warnings including repeated ones" },
+      { "value": "module", "description": "Show warnings once per module" }
+    ] },
+    { "names": ["-X"], "arg": "choice", "description": "Set an implementation-specific option", "choices": [
+      { "value": "faulthandler", "description": "Enable faulthandler module" },
+      { "value": "showrefcount", "description": "Show total reference count at exit" },
+      { "value": "tracemalloc", "description": "Start tracing memory allocations" },
+      { "value": "importtime", "description": "Show time spent on imports" },
+      { "value": "dev", "description": "Enable development mode extra checks" },
+      { "value": "utf8", "description": "Force UTF-8 mode" },
+      { "value": "pycache_prefix", "description": "Write bytecode cache under given prefix" },
+      { "value": "int_max_str_digits", "description": "Configure integer string conversion limit" },
+      { "value": "frozen_modules", "description": "Control frozen modules" },
+      { "value": "gil", "description": "Enable or disable the GIL if supported" }
+    ] },
+    { "names": ["-q"], "arg": "none", "description": "Do not print the version and copyright banner" },
+    { "names": ["-b"], "arg": "none", "description": "Issue warnings about str(bytes) and bytes comparisons" },
+    { "names": ["-bb"], "arg": "none", "description": "Issue errors about str(bytes) and bytes comparisons" },
+    { "names": ["--check-hash-based-pycs"], "arg": "choice", "description": "Control validation of hash-based .pyc files", "choices": [
+      { "value": "always", "description": "Always validate hash-based pyc files" },
+      { "value": "never", "description": "Never validate hash-based pyc files" },
+      { "value": "default", "description": "Use default validation behavior" }
+    ] },
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--help-env"], "arg": "none", "description": "Show help about Python environment variables" },
+    { "names": ["--help-xoptions"], "arg": "none", "description": "Show help about implementation-specific -X options" },
+    { "names": ["--help-all"], "arg": "none", "description": "Show all help information" }
+  ],
+  "args": [
+    { "type": "string", "description": "Script file or module arguments" }
+  ]
+}

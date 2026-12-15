@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "command": "jar",
+  "description": "Create, manipulate, and inspect JAR archives",
+  "kind": "command",
+  "flags": [
+    {"names": ["-c", "--create"], "arg": "none", "description": "Create an archive"},
+    {"names": ["-t", "--list"], "arg": "none", "description": "List archive contents"},
+    {"names": ["-x", "--extract"], "arg": "none", "description": "Extract archive contents"},
+    {"names": ["-u", "--update"], "arg": "none", "description": "Update an archive"},
+    {"names": ["-i", "--generate-index"], "arg": "directory", "description": "Generate module index"},
+    {"names": ["-d", "--describe-module"], "arg": "none", "description": "Describe a module"},
+    {"names": ["--validate"], "arg": "none", "description": "Validate a multi-release JAR"},
+    {"names": ["-m", "--manifest"], "arg": "file", "description": "Include manifest file"},
+    {"names": ["-M", "--no-manifest"], "arg": "none", "description": "Do not create a manifest file"},
+    {"names": ["-e", "--main-class"], "arg": "string", "description": "Set the main class"},
+    {"names": ["-C", "--dir"], "arg": "directory", "description": "Change directory before adding files"},
+    {"names": ["-0", "--no-compress"], "arg": "none", "description": "Store files without compression"},
+    {"names": ["--release"], "arg": "choice", "description": "Multi-release JAR target release", "choices": [{"value": "8", "description": "Java 8"}, {"value": "11", "description": "Java 11"}, {"value": "17", "description": "Java 17"}, {"value": "21", "description": "Java 21"}, {"value": "22", "description": "Java 22"}, {"value": "23", "description": "Java 23"}, {"value": "24", "description": "Java 24"}, {"value": "25", "description": "Java 25"}]},
+    {"names": ["--enable-preview"], "arg": "none", "description": "Enable preview features"},
+    {"names": ["--module-version"], "arg": "string", "description": "Set module version"},
+    {"names": ["--hash-modules"], "arg": "string", "description": "Hash modules matching pattern"},
+    {"names": ["-P", "--do-not-resolve-by-default"], "arg": "none", "description": "Do not resolve by default"},
+    {"names": ["--warn-if-resolved"], "arg": "choice", "description": "Warn if module is resolved", "choices": [{"value": "deprecated", "description": "Warn if deprecated"}, {"value": "deprecated-for-removal", "description": "Warn if deprecated for removal"}, {"value": "removed", "description": "Warn if removed"}]},
+    {"names": ["--date"], "arg": "string", "description": "Set entry timestamps"},
+    {"names": ["-n", "--normalize"], "arg": "none", "description": "Normalize entry timestamps"},
+    {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+    {"names": ["--version"], "arg": "none", "description": "Show jar tool version"},
+    {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "create": {
+      "description": "Create an archive",
+      "flags": [
+        {"names": ["-c", "--create"], "arg": "none", "description": "Create an archive"},
+        {"names": ["-m", "--manifest"], "arg": "file", "description": "Include manifest file"},
+        {"names": ["-M", "--no-manifest"], "arg": "none", "description": "Do not create a manifest file"},
+        {"names": ["-e", "--main-class"], "arg": "string", "description": "Set the main class"},
+        {"names": ["-C", "--dir"], "arg": "directory", "description": "Change directory before adding files"},
+        {"names": ["-0", "--no-compress"], "arg": "none", "description": "Store files without compression"},
+        {"names": ["--release"], "arg": "choice", "description": "Multi-release JAR target release", "choices": [{"value": "8", "description": "Java 8"}, {"value": "11", "description": "Java 11"}, {"value": "17", "description": "Java 17"}, {"value": "21", "description": "Java 21"}, {"value": "22", "description": "Java 22"}, {"value": "23", "description": "Java 23"}, {"value": "24", "description": "Java 24"}, {"value": "25", "description": "Java 25"}]},
+        {"names": ["--enable-preview"], "arg": "none", "description": "Enable preview features"},
+        {"names": ["--module-version"], "arg": "string", "description": "Set module version"},
+        {"names": ["--hash-modules"], "arg": "string", "description": "Hash modules matching pattern"},
+        {"names": ["-P", "--do-not-resolve-by-default"], "arg": "none", "description": "Do not resolve by default"},
+        {"names": ["--warn-if-resolved"], "arg": "choice", "description": "Warn if module is resolved", "choices": [{"value": "deprecated", "description": "Warn if deprecated"}, {"value": "deprecated-for-removal", "description": "Warn if deprecated for removal"}, {"value": "removed", "description": "Warn if removed"}]},
+        {"names": ["--date"], "arg": "string", "description": "Set entry timestamps"},
+        {"names": ["-n", "--normalize"], "arg": "none", "description": "Normalize entry timestamps"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to add to the archive"}
+      ]
+    },
+    "list": {
+      "description": "List archive contents",
+      "flags": [
+        {"names": ["-t", "--list"], "arg": "none", "description": "List archive contents"},
+        {"names": ["--release"], "arg": "choice", "description": "List entries for specific release", "choices": [{"value": "8", "description": "Java 8"}, {"value": "11", "description": "Java 11"}, {"value": "17", "description": "Java 17"}, {"value": "21", "description": "Java 21"}, {"value": "22", "description": "Java 22"}, {"value": "23", "description": "Java 23"}, {"value": "24", "description": "Java 24"}, {"value": "25", "description": "Java 25"}]},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Archive file"}
+      ]
+    },
+    "extract": {
+      "description": "Extract archive contents",
+      "flags": [
+        {"names": ["-x", "--extract"], "arg": "none", "description": "Extract archive contents"},
+        {"names": ["-C", "--dir"], "arg": "directory", "description": "Destination directory"},
+        {"names": ["--release"], "arg": "choice", "description": "Extract entries for specific release", "choices": [{"value": "8", "description": "Java 8"}, {"value": "11", "description": "Java 11"}, {"value": "17", "description": "Java 17"}, {"value": "21", "description": "Java 21"}, {"value": "22", "description": "Java 22"}, {"value": "23", "description": "Java 23"}, {"value": "24", "description": "Java 24"}, {"value": "25", "description": "Java 25"}]},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Archive file"}
+      ]
+    },
+    "update": {
+      "description": "Update an archive",
+      "flags": [
+        {"names": ["-u", "--update"], "arg": "none", "description": "Update an archive"},
+        {"names": ["-m", "--manifest"], "arg": "file", "description": "Include manifest file"},
+        {"names": ["-M", "--no-manifest"], "arg": "none", "description": "Do not create a manifest file"},
+        {"names": ["-e", "--main-class"], "arg": "string", "description": "Set the main class"},
+        {"names": ["-C", "--dir"], "arg": "directory", "description": "Change directory before adding files"},
+        {"names": ["-0", "--no-compress"], "arg": "none", "description": "Store files without compression"},
+        {"names": ["--release"], "arg": "choice", "description": "Target release", "choices": [{"value": "8", "description": "Java 8"}, {"value": "11", "description": "Java 11"}, {"value": "17", "description": "Java 17"}, {"value": "21", "description": "Java 21"}, {"value": "22", "description": "Java 22"}, {"value": "23", "description": "Java 23"}, {"value": "24", "description": "Java 24"}, {"value": "25", "description": "Java 25"}]},
+        {"names": ["--module-version"], "arg": "string", "description": "Set module version"},
+        {"names": ["--date"], "arg": "string", "description": "Set entry timestamps"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files to add to the archive"}
+      ]
+    },
+    "index": {
+      "description": "Generate module index",
+      "flags": [
+        {"names": ["-i", "--generate-index"], "arg": "directory", "description": "Generate index in directory"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Archive file"}
+      ]
+    },
+    "describe-module": {
+      "description": "Describe a module in an archive",
+      "flags": [
+        {"names": ["-d", "--describe-module"], "arg": "none", "description": "Describe a module"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Archive file or module"}
+      ]
+    },
+    "validate": {
+      "description": "Validate a multi-release JAR",
+      "flags": [
+        {"names": ["--validate"], "arg": "none", "description": "Validate multi-release JAR"},
+        {"names": ["--release"], "arg": "choice", "description": "Validate for specific release", "choices": [{"value": "8", "description": "Java 8"}, {"value": "11", "description": "Java 11"}, {"value": "17", "description": "Java 17"}, {"value": "21", "description": "Java 21"}, {"value": "22", "description": "Java 22"}, {"value": "23", "description": "Java 23"}, {"value": "24", "description": "Java 24"}, {"value": "25", "description": "Java 25"}]},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Archive file name"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose output"},
+        {"names": ["-J", "--jdk-option"], "arg": "string", "description": "Pass an option to the Java runtime"},
+        {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show jar tool version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Archive file"}
+      ]
+    }
+  },
+  "args": [
+    {"type": "file", "description": "Archive or input files"}
+  ]
+}

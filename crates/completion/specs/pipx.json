@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "command": "pipx",
+  "description": "Install and run Python applications in isolated environments",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--version"], "arg": "none", "description": "Show pipx version and exit" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Give more output; may be repeated" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Give less output" },
+    { "names": ["--no-color"], "arg": "none", "description": "Suppress colored output" },
+    { "names": ["--global"], "arg": "none", "description": "Perform action globally for all users" },
+    { "names": ["--python"], "arg": "executable", "description": "Python interpreter to use" }
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install a Python application in an isolated environment",
+      "flags": [
+        { "names": ["-e", "--editable"], "arg": "file", "description": "Install in editable mode from a local path" },
+        { "names": ["--force"], "arg": "none", "description": "Modify existing virtual environment if needed" },
+        { "names": ["--include-deps"], "arg": "none", "description": "Include apps of dependent packages" },
+        { "names": ["--system-site-packages"], "arg": "none", "description": "Give access to system site-packages" },
+        { "names": ["--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" },
+        { "names": ["--python"], "arg": "executable", "description": "Python interpreter to use" }
+      ],
+      "args": [{ "type": "string", "description": "Application package name or local path" }]
+    },
+    "inject": {
+      "description": "Inject dependencies into an existing pipx environment",
+      "flags": [
+        { "names": ["--include-apps"], "arg": "none", "description": "Add apps from injected packages to PATH" },
+        { "names": ["--force"], "arg": "none", "description": "Modify existing virtual environment if needed" },
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" }
+      ],
+      "args": [
+        { "type": "string", "description": "Application name whose environment receives packages" },
+        { "type": "string", "description": "Package to inject" }
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade a pipx-installed application",
+      "flags": [
+        { "names": ["--include-injected"], "arg": "none", "description": "Also upgrade injected packages" },
+        { "names": ["--force"], "arg": "none", "description": "Modify existing virtual environment if needed" },
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" }
+      ],
+      "args": [{ "type": "string", "description": "Installed application to upgrade" }]
+    },
+    "upgrade-all": {
+      "description": "Upgrade all pipx-installed applications",
+      "flags": [
+        { "names": ["--include-injected"], "arg": "none", "description": "Also upgrade injected packages" },
+        { "names": ["--skip"], "arg": "string", "description": "Skip the named application" },
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" }
+      ]
+    },
+    "uninstall": {
+      "description": "Uninstall a pipx-installed application",
+      "flags": [
+        { "names": ["--verbose"], "arg": "none", "description": "Show detailed uninstall output" }
+      ],
+      "args": [{ "type": "string", "description": "Application to uninstall" }]
+    },
+    "uninstall-all": {
+      "description": "Uninstall all pipx-installed applications"
+    },
+    "reinstall": {
+      "description": "Reinstall a pipx-installed application",
+      "flags": [
+        { "names": ["--python"], "arg": "executable", "description": "Python interpreter to use" },
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" }
+      ],
+      "args": [{ "type": "string", "description": "Application to reinstall" }]
+    },
+    "reinstall-all": {
+      "description": "Reinstall all pipx-installed applications",
+      "flags": [
+        { "names": ["--python"], "arg": "executable", "description": "Python interpreter to use" }
+      ]
+    },
+    "pin": {
+      "description": "Pin a pipx-installed application to its current version",
+      "args": [{ "type": "string", "description": "Application to pin" }]
+    },
+    "unpin": {
+      "description": "Unpin a pipx-installed application",
+      "args": [{ "type": "string", "description": "Application to unpin" }]
+    },
+    "list": {
+      "description": "List pipx-installed applications",
+      "flags": [
+        { "names": ["--short"], "arg": "none", "description": "List application names only" },
+        { "names": ["--include-injected"], "arg": "none", "description": "Show injected packages" }
+      ]
+    },
+    "run": {
+      "description": "Run an application from a temporary virtual environment",
+      "flags": [
+        { "names": ["--spec"], "arg": "string", "description": "Package specifier providing the application" },
+        { "names": ["--python"], "arg": "executable", "description": "Python interpreter to use" },
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Do not cache the temporary environment" }
+      ],
+      "args": [{ "type": "executable", "description": "Application to run" }]
+    },
+    "runpip": {
+      "description": "Run pip in the virtual environment of an installed application",
+      "flags": [
+        { "names": ["--pip-args"], "arg": "string", "description": "Extra arguments passed directly to pip" }
+      ],
+      "args": [
+        { "type": "string", "description": "Installed application whose environment is used" },
+        { "type": "string", "description": "Arguments passed to pip" }
+      ]
+    },
+    "ensurepath": {
+      "description": "Ensure the pipx binary directory is on PATH"
+    },
+    "environment": {
+      "description": "Print or inspect pipx environment settings",
+      "flags": [
+        { "names": ["--value"], "arg": "choice", "description": "Print a single environment value", "choices": [
+          { "value": "PIPX_HOME", "description": "Pipx home directory" },
+          { "value": "PIPX_BIN_DIR", "description": "Pipx binary directory" },
+          { "value": "PIPX_LOCAL_VENVS", "description": "Pipx local virtualenv directory" },
+          { "value": "PIPX_TRIM", "description": "Whether env variables are trimmed" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Environment variable name" }]
+    },
+    "completions": {
+      "description": "Generate shell completion script",
+      "flags": [
+        { "names": ["--bash"], "arg": "none", "description": "Generate completion script for bash" },
+        { "names": ["--zsh"], "arg": "none", "description": "Generate completion script for zsh" },
+        { "names": ["--fish"], "arg": "none", "description": "Generate completion script for fish" },
+        { "names": ["--powershell"], "arg": "none", "description": "Generate completion script for PowerShell" }
+      ],
+      "args": [{ "type": "choice", "description": "Shell to generate completion for", "choices": [
+        { "value": "bash", "description": "Bash shell" },
+        { "value": "zsh", "description": "Zsh shell" },
+        { "value": "fish", "description": "Fish shell" },
+        { "value": "powershell", "description": "PowerShell shell" }
+      ] }]
+    },
+    "debug": {
+      "description": "Show debug information about the pipx installation",
+      "flags": [
+        { "names": ["--verbose"], "arg": "none", "description": "Show additional debug information" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "command": "mv",
+  "description": "Move or rename files and directories",
+  "kind": "command",
+  "flags": [
+    {"names": ["-f", "--force"], "arg": "none", "description": "Do not prompt before overwriting"},
+    {"names": ["-i", "--interactive"], "arg": "none", "description": "Prompt before overwrite"},
+    {"names": ["-n", "--no-clobber"], "arg": "none", "description": "Do not overwrite an existing file"},
+    {"names": ["-u", "--update"], "arg": "none", "description": "Move only when source is newer or destination missing"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Explain what is being done"},
+    {"names": ["-t", "--target-directory"], "arg": "directory", "description": "Move all sources into directory"},
+    {"names": ["-T", "--no-target-directory"], "arg": "none", "description": "Treat destination as a normal file"},
+    {"names": ["-b", "--backup"], "arg": "none", "description": "Make a backup of each existing destination"},
+    {"names": ["--backup"], "arg": "choice", "description": "Select backup control method", "choices": [
+      {"value": "none", "description": "Never make backups"},
+      {"value": "numbered", "description": "Numbered backups"},
+      {"value": "existing", "description": "Numbered if numbered exists"},
+      {"value": "simple", "description": "Simple backups"},
+      {"value": "t", "description": "Numbered backups"},
+      {"value": "nil", "description": "Never make backups"},
+      {"value": "never", "description": "Never make backups"}
+    ]},
+    {"names": ["-S", "--suffix"], "arg": "string", "description": "Override backup suffix"},
+    {"names": ["--strip-trailing-slashes"], "arg": "none", "description": "Remove trailing slashes from sources"},
+    {"names": ["-Z"], "arg": "none", "description": "Set SELinux context to default type"},
+    {"names": ["--no-copy"], "arg": "none", "description": "Fail rather than copy across filesystems"},
+    {"names": ["--exchange"], "arg": "none", "description": "Exchange source and destination"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source file or directory"},
+    {"type": "file", "description": "Destination path"}
+  ]
+}

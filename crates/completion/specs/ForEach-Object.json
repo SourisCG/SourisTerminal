@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "command": "ForEach-Object",
+  "description": "Perform an operation on each item in the pipeline",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Process"], "arg": "string", "description": "Script block performed for each input object"},
+    {"names": ["-Begin"], "arg": "string", "description": "Script block executed before processing pipeline"},
+    {"names": ["-End"], "arg": "string", "description": "Script block executed after processing pipeline"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Objects to process"},
+    {"names": ["-MemberName"], "arg": "string", "description": "Member name to invoke on each object"},
+    {"names": ["-ArgumentList"], "arg": "string", "description": "Arguments passed to script block"},
+    {"names": ["-Parallel"], "arg": "none", "description": "Run script block in parallel"},
+    {"names": ["-ThrottleLimit"], "arg": "string", "description": "Maximum number of parallel operations"},
+    {"names": ["-AsJob"], "arg": "none", "description": "Run as PowerShell background job"},
+    {"names": ["-TimeoutSeconds"], "arg": "string", "description": "Timeout for each parallel operation"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Script block or member name to process"}
+  ]
+}

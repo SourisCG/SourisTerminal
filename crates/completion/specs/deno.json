@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "command": "deno",
+  "description": "Modern runtime for JavaScript and TypeScript",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Print help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Print Deno version" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Suppress diagnostic output" },
+    { "names": ["-L", "--log-level"], "arg": "choice", "description": "Set log level", "choices": [
+      { "value": "debug", "description": "Debug logging" },
+      { "value": "info", "description": "Info logging" },
+      { "value": "warn", "description": "Warning logging" },
+      { "value": "error", "description": "Error logging" }
+    ] },
+    { "names": ["--config", "-c"], "arg": "file", "description": "Path to the deno.json configuration file" },
+    { "names": ["--no-config"], "arg": "none", "description": "Disable automatic config file discovery" },
+    { "names": ["--lock"], "arg": "file", "description": "Path to the lock file" },
+    { "names": ["--no-lock"], "arg": "none", "description": "Disable lock file usage" },
+    { "names": ["--lock-write"], "arg": "none", "description": "Write the lock file" },
+    { "names": ["--frozen"], "arg": "none", "description": "Error if lock file is out of date" },
+    { "names": ["--cached-only"], "arg": "none", "description": "Require modules to be present in cache" },
+    { "names": ["--reload"], "arg": "string", "description": "Reload modules from source" },
+    { "names": ["--env-file"], "arg": "file", "description": "Load environment variables from a file" },
+    { "names": ["--allow-all", "-A"], "arg": "none", "description": "Allow all permissions" },
+    { "names": ["--allow-read"], "arg": "string", "description": "Allow file system read access" },
+    { "names": ["--allow-write"], "arg": "string", "description": "Allow file system write access" },
+    { "names": ["--allow-net"], "arg": "string", "description": "Allow network access" },
+    { "names": ["--allow-env"], "arg": "string", "description": "Allow environment variable access" },
+    { "names": ["--allow-run"], "arg": "string", "description": "Allow running subprocesses" },
+    { "names": ["--allow-ffi"], "arg": "string", "description": "Allow dynamic library loading" },
+    { "names": ["--allow-hrtime"], "arg": "none", "description": "Allow high resolution time measurement" },
+    { "names": ["--allow-sys"], "arg": "string", "description": "Allow system information access" },
+    { "names": ["--allow-import"], "arg": "string", "description": "Allow importing from specified hosts" },
+    { "names": ["--unstable"], "arg": "none", "description": "Enable all unstable features" },
+    { "names": ["--unstable-"], "arg": "string", "description": "Disable all unstable features except the listed ones" },
+    { "names": ["--no-prompt"], "arg": "none", "description": "Never prompt for permission grants" },
+    { "names": ["--vendor"], "arg": "string", "description": "Vendor remote modules into a local directory" },
+    { "names": ["--node-modules-dir"], "arg": "choice", "description": "Enable node_modules directory", "choices": [
+      { "value": "auto", "description": "Enable automatically based on config" },
+      { "value": "manual", "description": "Use a local node_modules directory" },
+      { "value": "none", "description": "Disable node_modules directory" }
+    ] },
+    { "names": ["--location"], "arg": "string", "description": "Set global location URL" },
+    { "names": ["--v8-flags"], "arg": "string", "description": "Additional V8 command-line flags" },
+    { "names": ["--cert"], "arg": "file", "description": "Load a TLS certificate" },
+    { "names": ["--seed"], "arg": "string", "description": "Seed for deterministic randomness" }
+  ],
+  "subcommands": {
+    "run": {
+      "description": "Run a JavaScript or TypeScript program",
+      "flags": [
+        { "names": ["-A", "--allow-all"], "arg": "none", "description": "Allow all permissions" },
+        { "names": ["--allow-read"], "arg": "string", "description": "Allow file system read access" },
+        { "names": ["--allow-write"], "arg": "string", "description": "Allow file system write access" },
+        { "names": ["--allow-net"], "arg": "string", "description": "Allow network access" },
+        { "names": ["--allow-env"], "arg": "string", "description": "Allow environment access" },
+        { "names": ["--allow-run"], "arg": "string", "description": "Allow subprocess execution" },
+        { "names": ["--allow-ffi"], "arg": "string", "description": "Allow FFI loading" },
+        { "names": ["--allow-sys"], "arg": "string", "description": "Allow system info access" },
+        { "names": ["--allow-hrtime"], "arg": "none", "description": "Allow high resolution time" },
+        { "names": ["--watch"], "arg": "none", "description": "Restart on file changes" },
+        { "names": ["--watch-exclude"], "arg": "string", "description": "Exclude paths from watching" },
+        { "names": ["--check"], "arg": "none", "description": "Type-check the entry module" },
+        { "names": ["--no-check"], "arg": "none", "description": "Skip type checking" },
+        { "names": ["--inspect"], "arg": "string", "description": "Activate inspector on host:port" },
+        { "names": ["--inspect-brk"], "arg": "string", "description": "Break before user code and activate inspector" },
+        { "names": ["--inspect-wait"], "arg": "string", "description": "Wait for debugger attachment" },
+        { "names": ["--config"], "arg": "file", "description": "Path to the config file" },
+        { "names": ["--import-map"], "arg": "file", "description": "Path to an import map file" },
+        { "names": ["--no-lock"], "arg": "none", "description": "Disable lock file" },
+        { "names": ["--cached-only"], "arg": "none", "description": "Use only cached modules" },
+        { "names": ["--reload"], "arg": "string", "description": "Reload modules from source" },
+        { "names": ["--ext"], "arg": "string", "description": "Set media type for the entry module" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress diagnostic output" },
+        { "names": ["--no-prompt"], "arg": "none", "description": "Disable permission prompts" },
+        { "names": ["--env-file"], "arg": "file", "description": "Load environment variables from a file" },
+        { "names": ["--coverage"], "arg": "string", "description": "Collect coverage profile to a directory" },
+        { "names": ["--trace-leaks"], "arg": "none", "description": "Trace resource and op leaks" }
+      ],
+      "args": [
+        { "type": "file", "description": "Script file or URL to run" },
+        { "type": "string", "description": "Arguments passed to the script" }
+      ]
+    },
+    "test": {
+      "description": "Run tests using Deno's built-in test runner",
+      "flags": [
+        { "names": ["--allow-all", "-A"], "arg": "none", "description": "Allow all permissions" },
+        { "names": ["--allow-read"], "arg": "string", "description": "Allow file system read access" },
+        { "names": ["--allow-write"], "arg": "string", "description": "Allow file system write access" },
+        { "names": ["--allow-net"], "arg": "string", "description": "Allow network access" },
+        { "names": ["--allow-env"], "arg": "string", "description": "Allow environment access" },
+        { "names": ["--allow-run"], "arg": "string", "description": "Allow subprocess execution" },
+        { "names": ["--watch"], "arg": "none", "description": "Rerun tests on file changes" },
+        { "names": ["--parallel"], "arg": "none", "description": "Run test modules in parallel" },
+        { "names": ["--jobs"], "arg": "string", "description": "Number of parallel test jobs" },
+        { "names": ["--filter"], "arg": "string", "description": "Run tests matching a string or pattern" },
+        { "names": ["--doc"], "arg": "none", "description": "Type-check and test code snippets in documentation" },
+        { "names": ["--doc-only"], "arg": "none", "description": "Only type-check and test documentation snippets" },
+        { "names": ["--coverage"], "arg": "string", "description": "Collect coverage profile to a directory" },
+        { "names": ["--no-check"], "arg": "none", "description": "Skip type checking" },
+        { "names": ["--reporter"], "arg": "choice", "description": "Test reporter format", "choices": [
+          { "value": "pretty", "description": "Human-readable output" },
+          { "value": "dot", "description": "Dot reporter" },
+          { "value": "junit", "description": "JUnit XML reporter" },
+          { "value": "tap", "description": "TAP reporter" }
+        ] },
+        { "names": ["--junit-path"], "arg": "file", "description": "Write JUnit report to a file" },
+        { "names": ["--clean"], "arg": "none", "description": "Clean test cache before running" },
+        { "names": ["--trace-leaks"], "arg": "none", "description": "Trace resource leaks" },
+        { "names": ["--no-run"], "arg": "none", "description": "Type-check only without running tests" }
+      ],
+      "args": [
+        { "type": "file", "description": "Test file to run" },
+        { "type": "string", "description": "Test runner options or arguments" }
+      ]
+    },
+    "bench": {
+      "description": "Run benchmarks",
+      "flags": [
+        { "names": ["--allow-all", "-A"], "arg": "none", "description": "Allow all permissions" },
+        { "names": ["--filter"], "arg": "string", "description": "Run benchmarks matching a pattern" },
+        { "names": ["--json"], "arg": "none", "description": "Output benchmark results as JSON" },
+        { "names": ["--no-check"], "arg": "none", "description": "Skip type checking" },
+        { "names": ["--watch"], "arg": "none", "description": "Rerun benchmarks on changes" }
+      ],
+      "args": [
+        { "type": "file", "description": "Benchmark file to run" },
+        { "type": "string", "description": "Benchmark arguments" }
+      ]
+    },
+    "check": {
+      "description": "Type-check JavaScript and TypeScript sources",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "Check all files including remote modules" },
+        { "names": ["--doc"], "arg": "none", "description": "Type-check documentation snippets" },
+        { "names": ["--config"], "arg": "file", "description": "Path to the config file" },
+        { "names": ["--no-lock"], "arg": "none", "description": "Disable lock file" },
+        { "names": ["--reload"], "arg": "string", "description": "Reload modules from source" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress diagnostic output" }
+      ],
+      "args": [{ "type": "file", "description": "Files to type-check" }]
+    },
+    "lint": {
+      "description": "Lint source files with Deno's built-in linter",
+      "flags": [
+        { "names": ["--fix"], "arg": "none", "description": "Automatically fix lint issues" },
+        { "names": ["--json"], "arg": "none", "description": "Output diagnostics as JSON" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress stdout output" },
+        { "names": ["--ignore"], "arg": "string", "description": "Ignore files matching a pattern" },
+        { "names": ["--rules"], "arg": "string", "description": "Include or exclude specific lint rules" },
+        { "names": ["--compact"], "arg": "none", "description": "Print diagnostics compactly" },
+        { "names": ["--watch"], "arg": "none", "description": "Watch and lint on changes" }
+      ],
+      "args": [{ "type": "file", "description": "Files or directories to lint" }]
+    },
+    "fmt": {
+      "description": "Format source files with Deno's built-in formatter",
+      "flags": [
+        { "names": ["--check"], "arg": "none", "description": "Check formatting without modifying files" },
+        { "names": ["--watch"], "arg": "none", "description": "Watch and format on changes" },
+        { "names": ["--ignore"], "arg": "string", "description": "Ignore files matching a pattern" },
+        { "names": ["--options-line-width"], "arg": "string", "description": "Maximum line width" },
+        { "names": ["--options-indent-width"], "arg": "string", "description": "Number of spaces per indentation level" },
+        { "names": ["--options-use-tabs"], "arg": "none", "description": "Use tabs instead of spaces" },
+        { "names": ["--options-single-quote"], "arg": "none", "description": "Use single quotes" },
+        { "names": ["--options-prose-wrap"], "arg": "choice", "description": "Prose wrapping strategy", "choices": [
+          { "value": "always", "description": "Always wrap prose" },
+          { "value": "never", "description": "Never wrap prose" },
+          { "value": "preserve", "description": "Preserve existing wrapping" }
+        ] },
+        { "names": ["--no-config"], "arg": "none", "description": "Disable config file discovery" },
+        { "names": ["--ext"], "arg": "string", "description": "File extensions to format" }
+      ],
+      "args": [{ "type": "file", "description": "Files or directories to format" }]
+    },
+    "install": {
+      "description": "Install a script or an npm package globally",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Install globally" },
+        { "names": ["-f", "--force"], "arg": "none", "description": "Force install even if already installed" },
+        { "names": ["--root"], "arg": "directory", "description": "Installation root directory" },
+        { "names": ["--name"], "arg": "string", "description": "Name of the installed binary" },
+        { "names": ["--allow-all", "-A"], "arg": "none", "description": "Allow all permissions in installed script" },
+        { "names": ["--allow-read"], "arg": "string", "description": "Allow read permissions in installed script" },
+        { "names": ["--allow-write"], "arg": "string", "description": "Allow write permissions in installed script" },
+        { "names": ["--allow-net"], "arg": "string", "description": "Allow net permissions in installed script" },
+        { "names": ["--allow-env"], "arg": "string", "description": "Allow env permissions in installed script" },
+        { "names": ["--allow-run"], "arg": "string", "description": "Allow run permissions in installed script" }
+      ],
+      "args": [{ "type": "string", "description": "Script URL, local file, or npm package to install" }]
+    },
+    "uninstall": {
+      "description": "Uninstall a globally installed script or package",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Uninstall globally" },
+        { "names": ["--root"], "arg": "directory", "description": "Installation root directory" }
+      ],
+      "args": [{ "type": "string", "description": "Name of the installed script to remove" }]
+    },
+    "info": {
+      "description": "Show information about a module or the Deno environment",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--reload"], "arg": "string", "description": "Reload modules from source" }
+      ],
+      "args": [{ "type": "file", "description": "Module file or URL to inspect" }]
+    },
+    "doc": {
+      "description": "Generate documentation for modules",
+      "flags": [
+        { "names": ["-o", "--output"], "arg": "directory", "description": "Output directory for generated docs" },
+        { "names": ["--json"], "arg": "none", "description": "Output documentation as JSON" },
+        { "names": ["--html"], "arg": "none", "description": "Output documentation as HTML" },
+        { "names": ["--private"], "arg": "none", "description": "Include private symbols" },
+        { "names": ["--name"], "arg": "string", "description": "Name of the documented module" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter exported symbols by pattern" }
+      ],
+      "args": [{ "type": "file", "description": "Module file or URL to document" }]
+    },
+    "repl": {
+      "description": "Start an interactive JavaScript/TypeScript REPL",
+      "flags": [
+        { "names": ["--allow-all", "-A"], "arg": "none", "description": "Allow all permissions" },
+        { "names": ["--eval"], "arg": "string", "description": "Evaluate code before starting REPL" },
+        { "names": ["--no-check"], "arg": "none", "description": "Skip type checking" }
+      ]
+    },
+    "init": {
+      "description": "Initialize a new Deno project",
+      "flags": [
+        { "names": ["--lib"], "arg": "none", "description": "Create a library project" },
+        { "names": ["--config"], "arg": "file", "description": "Config file to create" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "bundle": {
+      "description": "Bundle a module and its dependencies into a single file",
+      "flags": [
+        { "names": ["-o", "--output"], "arg": "file", "description": "Output bundle file" },
+        { "names": ["--format"], "arg": "string", "description": "Output module format" },
+        { "names": ["--minify"], "arg": "none", "description": "Minify the bundled output" }
+      ],
+      "args": [{ "type": "file", "description": "Entry module to bundle" }]
+    },
+    "compile": {
+      "description": "Compile a script into a standalone executable",
+      "flags": [
+        { "names": ["-o", "--output"], "arg": "file", "description": "Output executable path" },
+        { "names": ["-A", "--allow-all"], "arg": "none", "description": "Allow all permissions" },
+        { "names": ["--target"], "arg": "string", "description": "Compilation target triple" },
+        { "names": ["--no-check"], "arg": "none", "description": "Skip type checking" },
+        { "names": ["--include"], "arg": "file", "description": "Additional files to include" },
+        { "names": ["--icon"], "arg": "file", "description": "Icon file for the executable" },
+        { "names": ["--chown"], "arg": "string", "description": "Owner user and group for the executable" }
+      ],
+      "args": [{ "type": "file", "description": "Entry script to compile" }]
+    },
+    "cache": {
+      "description": "Cache remote modules and dependencies",
+      "flags": [
+        { "names": ["--reload"], "arg": "string", "description": "Reload modules from source" }
+      ],
+      "args": [{ "type": "file", "description": "Module files or URLs to cache" }]
+    },
+    "clean": {
+      "description": "Remove cached remote modules",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Print what would be removed without deleting" }
+      ],
+      "args": [{ "type": "file", "description": "Module files or URLs to clean" }]
+    },
+    "coverage": {
+      "description": "Collect or display coverage profiles",
+      "flags": [
+        { "names": ["--detailed"], "arg": "none", "description": "Show detailed per-file coverage" },
+        { "names": ["--json"], "arg": "none", "description": "Output coverage as JSON" },
+        { "names": ["--lcov"], "arg": "file", "description": "Write coverage report in LCOV format" },
+        { "names": ["--include"], "arg": "string", "description": "Include files matching a pattern" }
+      ],
+      "args": [{ "type": "directory", "description": "Coverage profile directory" }]
+    },
+    "eval": {
+      "description": "Evaluate JavaScript or TypeScript snippets",
+      "flags": [
+        { "names": ["--allow-all", "-A"], "arg": "none", "description": "Allow all permissions" },
+        { "names": ["--ext"], "arg": "string", "description": "Media type of the code" },
+        { "names": ["--print"], "arg": "none", "description": "Print the result of evaluation" },
+        { "names": ["--json"], "arg": "none", "description": "Output result as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Code to evaluate" }]
+    },
+    "task": {
+      "description": "Run a task defined in deno.json",
+      "flags": [
+        { "names": ["--cwd"], "arg": "directory", "description": "Run task from a different directory" },
+        { "names": ["--recursive"], "arg": "none", "description": "Run task in all workspace members" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter workspace members" },
+        { "names": ["--watch"], "arg": "none", "description": "Restart task on file changes" }
+      ],
+      "args": [
+        { "type": "string", "description": "Task name" },
+        { "type": "string", "description": "Arguments passed to the task" }
+      ]
+    },
+    "vendor": {
+      "description": "Vendor remote modules into a local directory",
+      "flags": [
+        { "names": ["--output"], "arg": "directory", "description": "Directory to store vendored modules" },
+        { "names": ["--force"], "arg": "none", "description": "Overwrite existing vendored modules" }
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade Deno to the latest version",
+      "flags": [
+        { "names": ["--version"], "arg": "string", "description": "Version to upgrade to" },
+        { "names": ["--canary"], "arg": "none", "description": "Upgrade to the canary release" },
+        { "names": ["--output"], "arg": "file", "description": "Write the upgraded binary to a path" },
+        { "names": ["--force"], "arg": "none", "description": "Force upgrade even if already up to date" }
+      ]
+    },
+    "lsp": {
+      "description": "Start the Deno language server",
+      "flags": [
+        { "names": ["--log-level"], "arg": "string", "description": "Language server log level" }
+      ]
+    },
+    "jupyter": {
+      "description": "Run a Jupyter kernel for Deno",
+      "args": [{ "type": "file", "description": "Kernel connection file" }]
+    },
+    "types": {
+      "description": "Generate TypeScript type declarations"
+    },
+    "outdated": {
+      "description": "Check dependencies for outdated versions",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ]
+    },
+    "completions": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" },
+        { "value": "powershell", "description": "PowerShell completion" },
+        { "value": "elvish", "description": "Elvish completion" }
+      ] }]
+    },
+    "help": {
+      "description": "Show help for a subcommand",
+      "args": [{ "type": "string", "description": "Subcommand name" }]
+    }
+  },
+  "args": [{ "type": "file", "description": "Script file or URL to run implicitly" }]
+}

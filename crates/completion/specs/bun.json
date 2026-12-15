@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "command": "bun",
+  "description": "Fast all-in-one JavaScript runtime, bundler, test runner, and package manager",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Print Bun version" },
+    { "names": ["-c", "--config"], "arg": "file", "description": "Path to bunfig.toml configuration file" },
+    { "names": ["--cwd"], "arg": "directory", "description": "Run as if Bun was started in the given directory" },
+    { "names": ["--smol"], "arg": "none", "description": "Use reduced memory mode" },
+    { "names": ["--silent"], "arg": "none", "description": "Suppress output" },
+    { "names": ["--verbose"], "arg": "none", "description": "Enable verbose logging" },
+    { "names": ["--env-file"], "arg": "file", "description": "Load environment variables from a file" }
+  ],
+  "subcommands": {
+    "run": {
+      "description": "Run a JavaScript/TypeScript file or package.json script",
+      "flags": [
+        { "names": ["-b", "--bun"], "arg": "none", "description": "Force running with Bun runtime" },
+        { "names": ["--watch"], "arg": "none", "description": "Restart on file changes" },
+        { "names": ["--hot"], "arg": "none", "description": "Enable hot reloading" },
+        { "names": ["--smol"], "arg": "none", "description": "Use reduced memory mode" },
+        { "names": ["--inspect"], "arg": "string", "description": "Activate inspector on host:port" },
+        { "names": ["--inspect-brk"], "arg": "string", "description": "Break before user code and activate inspector" },
+        { "names": ["--inspect-wait"], "arg": "string", "description": "Wait for debugger attachment" },
+        { "names": ["-r", "--preload"], "arg": "string", "description": "Import a module before executing the script" },
+        { "names": ["-d", "--define"], "arg": "string", "description": "Replace global identifiers with constants" },
+        { "names": ["--env-file"], "arg": "file", "description": "Load environment variables from a file" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" },
+        { "names": ["--config"], "arg": "file", "description": "Path to bunfig.toml" },
+        { "names": ["--no-install"], "arg": "none", "description": "Disable auto-install of dependencies" },
+        { "names": ["--elide-lines"], "arg": "string", "description": "Number of lines to elide from output" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter workspace packages for scripts" },
+        { "names": ["--silent"], "arg": "none", "description": "Suppress script output" }
+      ],
+      "args": [
+        { "type": "string", "description": "Script name or file to run" },
+        { "type": "string", "description": "Arguments passed to the script" }
+      ]
+    },
+    "x": {
+      "description": "Execute a package binary without installing it locally",
+      "flags": [
+        { "names": ["--bun"], "arg": "none", "description": "Run the binary with Bun" },
+        { "names": ["--package"], "arg": "string", "description": "Package to fetch and execute" }
+      ],
+      "args": [
+        { "type": "executable", "description": "Package or executable to run" },
+        { "type": "string", "description": "Arguments passed to the executable" }
+      ]
+    },
+    "install": {
+      "description": "Install dependencies from package.json and bun.lock",
+      "flags": [
+        { "names": ["-f", "--frozen-lockfile"], "arg": "none", "description": "Fail if lockfile needs updating" },
+        { "names": ["--production"], "arg": "none", "description": "Install only production dependencies" },
+        { "names": ["--omit"], "arg": "choice", "description": "Omit dependency groups", "choices": [
+          { "value": "dev", "description": "Omit dev dependencies" },
+          { "value": "optional", "description": "Omit optional dependencies" },
+          { "value": "peer", "description": "Omit peer dependencies" }
+        ] },
+        { "names": ["--dev"], "arg": "none", "description": "Add dependencies as devDependencies" },
+        { "names": ["--optional"], "arg": "none", "description": "Add dependencies as optionalDependencies" },
+        { "names": ["--peer"], "arg": "none", "description": "Add dependencies as peerDependencies" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate install without installing" },
+        { "names": ["--force"], "arg": "none", "description": "Force reinstall dependencies" },
+        { "names": ["--no-save"], "arg": "none", "description": "Do not update package.json" },
+        { "names": ["--save-text-lockfile"], "arg": "none", "description": "Generate a text lockfile" },
+        { "names": ["--lockfile-only"], "arg": "none", "description": "Only update the lockfile" },
+        { "names": ["--cache-dir"], "arg": "directory", "description": "Cache directory location" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL to use" },
+        { "names": ["--backend"], "arg": "choice", "description": "Installation backend", "choices": [
+          { "value": "auto", "description": "Automatically choose backend" },
+          { "value": "clonefile", "description": "Use clonefile backend" },
+          { "value": "hardlink", "description": "Use hardlink backend" },
+          { "value": "symlink", "description": "Use symlink backend" },
+          { "value": "copyfile", "description": "Use copyfile backend" }
+        ] },
+        { "names": ["--concurrent-scripts"], "arg": "string", "description": "Maximum concurrent lifecycle scripts" },
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Skip lifecycle scripts" },
+        { "names": ["--trust"], "arg": "none", "description": "Trust all lifecycle scripts" },
+        { "names": ["-g", "--global"], "arg": "none", "description": "Install globally" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter workspace packages" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--silent"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Optional packages to install" }]
+    },
+    "add": {
+      "description": "Add packages to package.json and install them",
+      "flags": [
+        { "names": ["-d", "--dev"], "arg": "none", "description": "Add to devDependencies" },
+        { "names": ["--optional"], "arg": "none", "description": "Add to optionalDependencies" },
+        { "names": ["--peer"], "arg": "none", "description": "Add to peerDependencies" },
+        { "names": ["--exact"], "arg": "none", "description": "Save exact version instead of range" },
+        { "names": ["-g", "--global"], "arg": "none", "description": "Add globally" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate without modifying files" },
+        { "names": ["--no-save"], "arg": "none", "description": "Do not save to package.json" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter workspace packages" }
+      ],
+      "args": [{ "type": "string", "description": "Packages to add, optionally with versions" }]
+    },
+    "remove": {
+      "description": "Remove packages from package.json and node_modules",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Remove globally installed packages" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate without removing" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to remove" }]
+    },
+    "update": {
+      "description": "Update dependencies to their latest allowed versions",
+      "flags": [
+        { "names": ["-i", "--interactive"], "arg": "none", "description": "Choose updates interactively" },
+        { "names": ["-L", "--latest"], "arg": "none", "description": "Update to latest versions ignoring ranges" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show updates without applying them" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to update" }]
+    },
+    "outdated": {
+      "description": "List outdated dependencies",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package name filter" }]
+    },
+    "link": {
+      "description": "Link a local package for development",
+      "args": [{ "type": "directory", "description": "Package directory to link" }]
+    },
+    "unlink": {
+      "description": "Unlink a previously linked package",
+      "args": [{ "type": "string", "description": "Package name to unlink" }]
+    },
+    "build": {
+      "description": "Bundle JavaScript and TypeScript files for production",
+      "flags": [
+        { "names": ["--outdir"], "arg": "directory", "description": "Output directory for bundled files" },
+        { "names": ["--outfile"], "arg": "file", "description": "Output file for the bundle" },
+        { "names": ["--target"], "arg": "choice", "description": "Bundle target environment", "choices": [
+          { "value": "browser", "description": "Browser target" },
+          { "value": "bun", "description": "Bun runtime target" },
+          { "value": "node", "description": "Node.js target" }
+        ] },
+        { "names": ["--format"], "arg": "choice", "description": "Output module format", "choices": [
+          { "value": "esm", "description": "ES modules" },
+          { "value": "cjs", "description": "CommonJS modules" },
+          { "value": "iife", "description": "Immediately invoked function expression" }
+        ] },
+        { "names": ["--minify"], "arg": "none", "description": "Minify the bundled output" },
+        { "names": ["--sourcemap"], "arg": "choice", "description": "Source map generation mode", "choices": [
+          { "value": "none", "description": "No source map" },
+          { "value": "inline", "description": "Inline source map" },
+          { "value": "external", "description": "External source map" },
+          { "value": "linked", "description": "Linked source map" }
+        ] },
+        { "names": ["--splitting"], "arg": "none", "description": "Enable code splitting" },
+        { "names": ["--external"], "arg": "string", "description": "Mark a package as external" },
+        { "names": ["--define"], "arg": "string", "description": "Replace global identifiers with constants" },
+        { "names": ["--loader"], "arg": "string", "description": "Loader for a file extension" },
+        { "names": ["--packages"], "arg": "choice", "description": "Package handling mode", "choices": [
+          { "value": "bundle", "description": "Bundle packages" },
+          { "value": "external", "description": "Keep packages external" }
+        ] },
+        { "names": ["--entry-naming"], "arg": "string", "description": "Naming pattern for entry chunks" },
+        { "names": ["--chunk-naming"], "arg": "string", "description": "Naming pattern for shared chunks" },
+        { "names": ["--asset-naming"], "arg": "string", "description": "Naming pattern for assets" },
+        { "names": ["--public-path"], "arg": "string", "description": "Public path prefix for assets" },
+        { "names": ["--root"], "arg": "directory", "description": "Root directory of the project" },
+        { "names": ["--banner"], "arg": "string", "description": "Banner text added to the bundle" },
+        { "names": ["--footer"], "arg": "string", "description": "Footer text added to the bundle" },
+        { "names": ["--drop"], "arg": "string", "description": "Drop calls or identifiers from output" },
+        { "names": ["--bytecode"], "arg": "none", "description": "Compile to JavaScript bytecode" },
+        { "names": ["--compile"], "arg": "none", "description": "Compile to a standalone executable" },
+        { "names": ["--executable"], "arg": "none", "description": "Build an executable bundle" },
+        { "names": ["--production"], "arg": "none", "description": "Build with production settings" },
+        { "names": ["--watch"], "arg": "none", "description": "Rebuild on file changes" },
+        { "names": ["--env"], "arg": "string", "description": "Inline environment variable value" },
+        { "names": ["--no-bundle"], "arg": "none", "description": "Transpile without bundling" },
+        { "names": ["--metafile"], "arg": "file", "description": "Write build metadata to a JSON file" },
+        { "names": ["--metafile-md"], "arg": "file", "description": "Write build metadata as Markdown" },
+        { "names": ["--react-fast-refresh"], "arg": "none", "description": "Enable React fast refresh" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" }
+      ],
+      "args": [
+        { "type": "file", "description": "Entry point files to bundle" },
+        { "type": "string", "description": "Additional build options" }
+      ]
+    },
+    "test": {
+      "description": "Run tests with Bun's built-in test runner",
+      "flags": [
+        { "names": ["-t", "--test-name-pattern"], "arg": "string", "description": "Run tests matching a pattern" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter test files by pattern" },
+        { "names": ["--bail"], "arg": "string", "description": "Stop after a number of test failures" },
+        { "names": ["--timeout"], "arg": "string", "description": "Per-test timeout in milliseconds" },
+        { "names": ["--rerun-each"], "arg": "string", "description": "Run each test a number of times" },
+        { "names": ["--only"], "arg": "none", "description": "Run only tests marked with only" },
+        { "names": ["--todo"], "arg": "none", "description": "Run only tests marked as todo" },
+        { "names": ["--preload"], "arg": "string", "description": "Import a module before tests run" },
+        { "names": ["--coverage"], "arg": "none", "description": "Collect test coverage" },
+        { "names": ["--coverage-reporter"], "arg": "choice", "description": "Coverage reporter format", "choices": [
+          { "value": "text", "description": "Text coverage reporter" },
+          { "value": "lcov", "description": "LCOV coverage reporter" },
+          { "value": "json", "description": "JSON coverage reporter" }
+        ] },
+        { "names": ["--coverage-dir"], "arg": "directory", "description": "Directory for coverage output" },
+        { "names": ["-u", "--update-snapshots"], "arg": "none", "description": "Update test snapshots" },
+        { "names": ["--randomize"], "arg": "none", "description": "Run tests in random order" },
+        { "names": ["--seed"], "arg": "string", "description": "Seed for randomized test order" },
+        { "names": ["--watch"], "arg": "none", "description": "Rerun tests on file changes" },
+        { "names": ["--reporter"], "arg": "string", "description": "Test reporter to use" },
+        { "names": ["--junit"], "arg": "file", "description": "Write JUnit XML test report" },
+        { "names": ["--max-concurrency"], "arg": "string", "description": "Maximum concurrent tests" },
+        { "names": ["--smol"], "arg": "none", "description": "Use reduced memory mode" },
+        { "names": ["--env-file"], "arg": "file", "description": "Load environment variables from a file" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" },
+        { "names": ["--config"], "arg": "file", "description": "Path to bunfig.toml" }
+      ],
+      "args": [
+        { "type": "file", "description": "Test file or directory to run" },
+        { "type": "string", "description": "Test filter arguments" }
+      ]
+    },
+    "repl": {
+      "description": "Start an interactive JavaScript/TypeScript REPL",
+      "flags": [
+        { "names": ["--smol"], "arg": "none", "description": "Use reduced memory mode" },
+        { "names": ["--preload"], "arg": "string", "description": "Import a module before starting REPL" }
+      ]
+    },
+    "init": {
+      "description": "Initialize a new Bun project",
+      "flags": [
+        { "names": ["-y", "--yes"], "arg": "none", "description": "Accept all default options" },
+        { "names": ["--template"], "arg": "string", "description": "Starter template to use" }
+      ],
+      "args": [{ "type": "string", "description": "Project name or template" }]
+    },
+    "create": {
+      "description": "Create a project from a template or package",
+      "flags": [
+        { "names": ["--template"], "arg": "string", "description": "Template to scaffold" },
+        { "names": ["--help"], "arg": "none", "description": "Show help for the template" }
+      ],
+      "args": [
+        { "type": "string", "description": "Template or package name" },
+        { "type": "string", "description": "Project name or arguments" }
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade Bun to the latest version",
+      "flags": [
+        { "names": ["--canary"], "arg": "none", "description": "Upgrade to the canary build" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show upgrade without applying it" }
+      ]
+    },
+    "publish": {
+      "description": "Publish a package to the npm registry",
+      "flags": [
+        { "names": ["--tag"], "arg": "string", "description": "Publish under the given dist-tag" },
+        { "names": ["--access"], "arg": "choice", "description": "Package access level", "choices": [
+          { "value": "public", "description": "Public package" },
+          { "value": "restricted", "description": "Restricted package" }
+        ] },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate publishing without uploading" },
+        { "names": ["--otp"], "arg": "string", "description": "One-time password for publishing" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL to publish to" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Change working directory" }
+      ],
+      "args": [{ "type": "directory", "description": "Package directory or tarball to publish" }]
+    },
+    "patch": {
+      "description": "Prepare a package for patching",
+      "flags": [
+        { "names": ["--commit"], "arg": "none", "description": "Create a patch commit from changes" }
+      ],
+      "args": [{ "type": "string", "description": "Package name and version to patch" }]
+    },
+    "patch-commit": {
+      "description": "Create a patch from an edited package directory",
+      "args": [{ "type": "directory", "description": "Edited package directory" }]
+    },
+    "pm": {
+      "description": "Manage package manager artifacts and caches",
+      "subcommands": {
+        "bin": {
+          "description": "Print or manage installed package binaries"
+        },
+        "cache": {
+          "description": "Manage the Bun package cache",
+          "flags": [
+            { "names": ["--rm"], "arg": "none", "description": "Remove the cache directory" }
+          ]
+        },
+        "ls": {
+          "description": "List installed packages",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "List all installed packages" }
+          ]
+        },
+        "trustedDependencies": {
+          "description": "List dependencies trusted to run lifecycle scripts"
+        },
+        "untrustedDependencies": {
+          "description": "List dependencies not yet trusted to run scripts"
+        }
+      }
+    },
+    "completions": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" }
+      ] }]
+    },
+    "help": {
+      "description": "Show help for a subcommand",
+      "args": [{ "type": "string", "description": "Subcommand name" }]
+    }
+  },
+  "args": [
+    { "type": "file", "description": "File to execute implicitly" },
+    { "type": "string", "description": "Arguments passed to the file" }
+  ]
+}

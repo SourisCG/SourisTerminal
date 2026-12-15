@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "command": "unalias",
+  "description": "Remove shell command alias definitions",
+  "kind": "builtin",
+  "shells": ["bash", "zsh", "wsl-bash", "wsl-zsh"],
+  "flags": [
+    {"names": ["-a"], "arg": "none", "description": "Remove all alias definitions"}
+  ],
+  "args": [
+    {"type": "string", "description": "Alias names to remove"}
+  ]
+}

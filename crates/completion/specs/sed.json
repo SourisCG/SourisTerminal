@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "command": "sed",
+  "description": "Stream editor for filtering and transforming text",
+  "kind": "command",
+  "flags": [
+    {"names": ["-n", "--quiet", "--silent"], "arg": "none", "description": "Suppress automatic printing of pattern space"},
+    {"names": ["-e", "--expression"], "arg": "string", "description": "Add script to commands to be executed"},
+    {"names": ["-f", "--file"], "arg": "file", "description": "Add contents of script file to commands"},
+    {"names": ["-i", "--in-place"], "arg": "none", "description": "Edit files in place"},
+    {"names": ["-E", "-r", "--regexp-extended"], "arg": "none", "description": "Use extended regular expressions"},
+    {"names": ["-s", "--separate"], "arg": "none", "description": "Consider files as separate rather than one stream"},
+    {"names": ["-z", "--null-data"], "arg": "none", "description": "Separate lines by NUL characters"},
+    {"names": ["-u", "--unbuffered"], "arg": "none", "description": "Load minimal amounts of data and flush output often"},
+    {"names": ["--posix"], "arg": "none", "description": "Disable all GNU extensions"},
+    {"names": ["-l"], "arg": "string", "description": "Specify desired line-wrap length"},
+    {"names": ["--sandbox"], "arg": "none", "description": "Operate in sandbox mode disabling e and w commands"},
+    {"names": ["--follow-symlinks"], "arg": "none", "description": "Follow symlinks when editing in place"},
+    {"names": ["-c", "--debug"], "arg": "none", "description": "Annotate program execution with debug output"},
+    {"names": ["-b", "--binary"], "arg": "none", "description": "Operate in binary mode"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Sed script of commands to execute"},
+    {"type": "file", "description": "Input file to process"}
+  ]
+}

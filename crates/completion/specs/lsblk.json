@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "command": "lsblk",
+  "description": "List information about block devices",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-a", "--all"], "arg": "none", "description": "Show all devices including empty ones"},
+    {"names": ["-b", "--bytes"], "arg": "none", "description": "Print sizes in bytes"},
+    {"names": ["-d", "--nodeps"], "arg": "none", "description": "Do not print holder devices or slaves"},
+    {"names": ["-D", "--discard"], "arg": "none", "description": "Print discard capabilities"},
+    {"names": ["-e", "--exclude"], "arg": "string", "description": "Exclude devices by major number"},
+    {"names": ["-f", "--fs"], "arg": "none", "description": "Show filesystem information"},
+    {"names": ["-i", "--ascii"], "arg": "none", "description": "Use ASCII characters for tree formatting"},
+    {"names": ["-I", "--include"], "arg": "string", "description": "Include devices by major number"},
+    {"names": ["-J", "--json"], "arg": "none", "description": "Use JSON output format"},
+    {"names": ["-l", "--list"], "arg": "none", "description": "Produce list output format"},
+    {"names": ["-m", "--perms"], "arg": "none", "description": "Show device permissions"},
+    {"names": ["-M", "--merge"], "arg": "none", "description": "Merge duplicate devices"},
+    {"names": ["-n", "--noheadings"], "arg": "none", "description": "Do not print headings"},
+    {"names": ["-o", "--output"], "arg": "string", "description": "Specify output columns"},
+    {"names": ["-O", "--output-all"], "arg": "none", "description": "Output all available columns"},
+    {"names": ["-p", "--paths"], "arg": "none", "description": "Print full device paths"},
+    {"names": ["-P", "--pairs"], "arg": "none", "description": "Use key=value output format"},
+    {"names": ["-r", "--raw"], "arg": "none", "description": "Use raw output format"},
+    {"names": ["-s", "--inverse"], "arg": "none", "description": "Print dependencies in reverse order"},
+    {"names": ["-S", "--scsi"], "arg": "none", "description": "Output SCSI information"},
+    {"names": ["-t", "--topology"], "arg": "none", "description": "Output topology information"},
+    {"names": ["-T", "--tree"], "arg": "none", "description": "Output tree format"},
+    {"names": ["-x", "--sort"], "arg": "string", "description": "Sort output by column"},
+    {"names": ["-z", "--zoned"], "arg": "none", "description": "Print zoning model information"},
+    {"names": ["-w", "--width"], "arg": "string", "description": "Set output width"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Block device to inspect"}
+  ]
+}

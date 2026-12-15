@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "command": "yq",
+  "description": "Command-line YAML, JSON, XML, CSV, and TOML processor",
+  "kind": "command",
+  "flags": [
+    {"names": ["-e", "--exit-status"], "arg": "none", "description": "Set exit status based on last output"},
+    {"names": ["-r", "--unwrapScalar"], "arg": "none", "description": "Output scalar values without quotes"},
+    {"names": ["-P", "--prettyPrint"], "arg": "none", "description": "Pretty print output"},
+    {"names": ["-I", "--indent"], "arg": "string", "description": "Set number of spaces for indentation"},
+    {"names": ["-o", "--output-format"], "arg": "choice", "description": "Output format", "choices": [
+      {"value": "auto", "description": "Detect from file extension"},
+      {"value": "yaml", "description": "YAML output"},
+      {"value": "json", "description": "JSON output"},
+      {"value": "props", "description": "Java properties output"},
+      {"value": "xml", "description": "XML output"},
+      {"value": "csv", "description": "CSV output"},
+      {"value": "tsv", "description": "TSV output"},
+      {"value": "toml", "description": "TOML output"}
+    ]},
+    {"names": ["-p", "--input-format"], "arg": "choice", "description": "Input format", "choices": [
+      {"value": "auto", "description": "Detect from file extension"},
+      {"value": "yaml", "description": "YAML input"},
+      {"value": "json", "description": "JSON input"},
+      {"value": "props", "description": "Java properties input"},
+      {"value": "xml", "description": "XML input"},
+      {"value": "csv", "description": "CSV input"},
+      {"value": "tsv", "description": "TSV input"},
+      {"value": "toml", "description": "TOML input"}
+    ]},
+    {"names": ["-n", "--null-input"], "arg": "none", "description": "Do not read input; run expression with null"},
+    {"names": ["-i", "--inplace"], "arg": "none", "description": "Update file in place"},
+    {"names": ["-N", "--no-doc"], "arg": "none", "description": "Do not print document separators"},
+    {"names": ["-s", "--split-exp"], "arg": "string", "description": "Print separate documents by expression"},
+    {"names": ["--arg"], "arg": "string", "description": "Set string variable from argument"},
+    {"names": ["--argjson"], "arg": "string", "description": "Set JSON variable from argument"},
+    {"names": ["--args"], "arg": "none", "description": "Remaining arguments are string arguments"},
+    {"names": ["--from-file"], "arg": "file", "description": "Read expression from file"},
+    {"names": ["--front-matter"], "arg": "choice", "description": "Process front matter in files", "choices": [
+      {"value": "extract", "description": "Extract front matter"},
+      {"value": "process", "description": "Process front matter"},
+      {"value": "first", "description": "Process first document as front matter"}
+    ]},
+    {"names": ["--header-preprocess"], "arg": "none", "description": "Preprocess header row in CSV"},
+    {"names": ["--csv-auto-parse"], "arg": "none", "description": "Auto parse CSV values"},
+    {"names": ["--csv-separator"], "arg": "string", "description": "Set CSV separator character"},
+    {"names": ["-C", "--colors"], "arg": "none", "description": "Force color output"},
+    {"names": ["-M", "--no-colors"], "arg": "none", "description": "Disable color output"},
+    {"names": ["-0", "--nul-output"], "arg": "none", "description": "Separate output with NUL characters"},
+    {"names": ["--exit-status"], "arg": "none", "description": "Set exit status based on output"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "YAML expression"},
+    {"type": "file", "description": "Input file"}
+  ]
+}

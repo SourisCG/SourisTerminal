@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "command": "ping",
+  "description": "Send ICMP ECHO_REQUEST to network hosts",
+  "kind": "command",
+  "flags": [
+    {"names": ["-c", "--count"], "arg": "string", "description": "Stop after sending count packets"},
+    {"names": ["-i", "--interval"], "arg": "string", "description": "Wait interval seconds between sending packets"},
+    {"names": ["-I", "--interface"], "arg": "string", "description": "Bind to source interface or address"},
+    {"names": ["-s", "--size"], "arg": "string", "description": "Send specified number of data bytes"},
+    {"names": ["-t", "--ttl"], "arg": "string", "description": "Set IP time-to-live"},
+    {"names": ["-W", "--timeout"], "arg": "string", "description": "Time to wait for response"},
+    {"names": ["-w", "--deadline"], "arg": "string", "description": "Specify timeout in seconds before exit"},
+    {"names": ["-q", "--quiet"], "arg": "none", "description": "Quiet output"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Verbose output"},
+    {"names": ["-n", "--numeric"], "arg": "none", "description": "Numeric output only"},
+    {"names": ["-D", "--timestamp"], "arg": "none", "description": "Print timestamp before each line"},
+    {"names": ["-f", "--flood"], "arg": "none", "description": "Flood ping"},
+    {"names": ["-l", "--preload"], "arg": "string", "description": "Send preload packets without waiting for reply"},
+    {"names": ["-p", "--pattern"], "arg": "string", "description": "Fill packet contents with specified bytes"},
+    {"names": ["-M", "--pmtudisc"], "arg": "choice", "description": "Path MTU discovery strategy", "choices": [
+      {"value": "do", "description": "Set DF flag"},
+      {"value": "dont", "description": "Do not set DF flag"},
+      {"value": "want", "description": "Do PMTU discovery"}
+    ]},
+    {"names": ["-4"], "arg": "none", "description": "Use IPv4"},
+    {"names": ["-6"], "arg": "none", "description": "Use IPv6"},
+    {"names": ["-A", "--adaptive-ping"], "arg": "none", "description": "Adaptive ping"},
+    {"names": ["-B", "--bind"], "arg": "string", "description": "Bind source address"},
+    {"names": ["-O", "--outstanding"], "arg": "none", "description": "Report outstanding replies before sending"},
+    {"names": ["-Q", "--tos"], "arg": "string", "description": "Set Type of Service bits"},
+    {"names": ["-R", "--record-route"], "arg": "none", "description": "Record route"},
+    {"names": ["-b", "--broadcast"], "arg": "none", "description": "Allow pinging broadcast address"},
+    {"names": ["-d", "--debug"], "arg": "none", "description": "Enable socket debugging"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Destination host name or address"}
+  ]
+}

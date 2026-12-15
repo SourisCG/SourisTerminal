@@ -1,0 +1,785 @@
+{
+  "version": 1,
+  "command": "flatpak",
+  "description": "Application sandboxing and distribution framework for Linux",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+    {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+    {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+    {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+    {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+    {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+    {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+    {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+    {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install applications or runtimes",
+      "flags": [
+        {"names": ["--from"], "arg": "string", "description": "Install from a URI or file"},
+        {"names": ["--reinstall"], "arg": "none", "description": "Reinstall the application or runtime"},
+        {"names": ["--commit"], "arg": "string", "description": "Install a specific commit"},
+        {"names": ["--bundle"], "arg": "file", "description": "Install from a bundle file"},
+        {"names": ["--sideload-repo"], "arg": "directory", "description": "Use sideload repository"},
+        {"names": ["--or-update"], "arg": "none", "description": "Update if already installed"},
+        {"names": ["--no-deploy"], "arg": "none", "description": "Do not deploy after fetching"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application or runtime to install"}
+      ]
+    },
+    "remove": {
+      "description": "Remove applications or runtimes",
+      "flags": [
+        {"names": ["--unused"], "arg": "none", "description": "Remove unused runtimes"},
+        {"names": ["--all"], "arg": "none", "description": "Remove all applications or runtimes"},
+        {"names": ["--force-remove"], "arg": "none", "description": "Remove even if dependent"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Applications or runtimes to remove"}
+      ]
+    },
+    "uninstall": {
+      "description": "Uninstall applications or runtimes",
+      "flags": [
+        {"names": ["--unused"], "arg": "none", "description": "Remove unused runtimes"},
+        {"names": ["--all"], "arg": "none", "description": "Remove all applications or runtimes"},
+        {"names": ["--force-remove"], "arg": "none", "description": "Remove even if dependent"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Applications or runtimes to remove"}
+      ]
+    },
+    "update": {
+      "description": "Update applications or runtimes",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Update all applications and runtimes"},
+        {"names": ["--reinstall"], "arg": "none", "description": "Reinstall the application or runtime"},
+        {"names": ["--commit"], "arg": "string", "description": "Update to a specific commit"},
+        {"names": ["--sideload-repo"], "arg": "directory", "description": "Use sideload repository"},
+        {"names": ["--allow-downgrade"], "arg": "none", "description": "Allow downgrading to an older commit"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Applications or runtimes to update"}
+      ]
+    },
+    "upgrade": {
+      "description": "Update applications or runtimes",
+      "args": [
+        {"type": "string", "description": "Applications or runtimes"}
+      ]
+    },
+    "list": {
+      "description": "List installed applications and runtimes",
+      "flags": [
+        {"names": ["--both"], "arg": "none", "description": "List both applications and runtimes"},
+        {"names": ["--all"], "arg": "none", "description": "List all versions"},
+        {"names": ["--all-versions"], "arg": "none", "description": "List all versions"},
+        {"names": ["--show-details"], "arg": "none", "description": "Show details"},
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Applications or runtimes"}
+      ]
+    },
+    "info": {
+      "description": "Show information about an application or runtime",
+      "flags": [
+        {"names": ["--show-commit"], "arg": "none", "description": "Show the commit"},
+        {"names": ["--show-runtime"], "arg": "none", "description": "Show the runtime"},
+        {"names": ["--show-sdk"], "arg": "none", "description": "Show the SDK"},
+        {"names": ["--show-permissions"], "arg": "none", "description": "Show permissions"},
+        {"names": ["--metadata"], "arg": "none", "description": "Show metadata"},
+        {"names": ["--file-access"], "arg": "choice", "description": "Show file access", "choices": [{"value": "none", "description": "No access"}, {"value": "read", "description": "Read access"}, {"value": "read-write", "description": "Read-write access"}]},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application or runtime"}
+      ]
+    },
+    "search": {
+      "description": "Search for applications or runtimes",
+      "flags": [
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Search query"}
+      ]
+    },
+    "run": {
+      "description": "Run an application",
+      "flags": [
+        {"names": ["--command"], "arg": "executable", "description": "Command to run inside the sandbox"},
+        {"names": ["--file-forwarding"], "arg": "none", "description": "Enable file forwarding"},
+        {"names": ["--env"], "arg": "string", "description": "Set an environment variable"},
+        {"names": ["--unset-env"], "arg": "string", "description": "Unset an environment variable"},
+        {"names": ["--socket"], "arg": "string", "description": "Allow access to a socket"},
+        {"names": ["--nosocket"], "arg": "string", "description": "Deny access to a socket"},
+        {"names": ["--share"], "arg": "string", "description": "Share a subsystem"},
+        {"names": ["--unshare"], "arg": "string", "description": "Unshare a subsystem"},
+        {"names": ["--filesystem"], "arg": "string", "description": "Allow filesystem access"},
+        {"names": ["--device"], "arg": "string", "description": "Allow device access"},
+        {"names": ["--nodevice"], "arg": "string", "description": "Deny device access"},
+        {"names": ["--allow"], "arg": "string", "description": "Allow a feature"},
+        {"names": ["--disallow"], "arg": "string", "description": "Disallow a feature"},
+        {"names": ["--own-name"], "arg": "string", "description": "Own a D-Bus name"},
+        {"names": ["--talk-name"], "arg": "string", "description": "Talk to a D-Bus name"},
+        {"names": ["--system-talk-name"], "arg": "string", "description": "Talk to a system D-Bus name"},
+        {"names": ["--session-bus"], "arg": "none", "description": "Allow session bus access"},
+        {"names": ["--system-bus"], "arg": "none", "description": "Allow system bus access"},
+        {"names": ["--no-a11y-bus"], "arg": "none", "description": "Do not allow accessibility bus access"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application to run"},
+        {"type": "string", "description": "Arguments"}
+      ]
+    },
+    "remote-add": {
+      "description": "Add a remote repository",
+      "flags": [
+        {"names": ["--from"], "arg": "file", "description": "Load remote configuration from file"},
+        {"names": ["--if-not-exists"], "arg": "none", "description": "Do not fail if remote exists"},
+        {"names": ["--no-gpg-verify"], "arg": "none", "description": "Disable GPG verification"},
+        {"names": ["--gpg-import"], "arg": "file", "description": "Import GPG keys from file"},
+        {"names": ["--disable"], "arg": "none", "description": "Add remote in disabled state"},
+        {"names": ["--subset"], "arg": "string", "description": "Set subset of refs to fetch"},
+        {"names": ["--title"], "arg": "string", "description": "Set remote title"},
+        {"names": ["--comment"], "arg": "string", "description": "Set remote comment"},
+        {"names": ["--description"], "arg": "string", "description": "Set remote description"},
+        {"names": ["--homepage"], "arg": "string", "description": "Set remote homepage"},
+        {"names": ["--icon"], "arg": "string", "description": "Set remote icon"},
+        {"names": ["--default-branch"], "arg": "string", "description": "Set default branch"},
+        {"names": ["--prio"], "arg": "string", "description": "Set remote priority"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote name"},
+        {"type": "string", "description": "Repository location"}
+      ]
+    },
+    "remote-delete": {
+      "description": "Delete a remote repository",
+      "flags": [
+        {"names": ["--force"], "arg": "none", "description": "Delete even if in use"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote name"}
+      ]
+    },
+    "remote-list": {
+      "description": "List remote repositories",
+      "flags": [
+        {"names": ["--show-disabled"], "arg": "none", "description": "Show disabled remotes"},
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote names"}
+      ]
+    },
+    "remotes": {
+      "description": "List remote repositories",
+      "flags": [
+        {"names": ["--show-disabled"], "arg": "none", "description": "Show disabled remotes"},
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote names"}
+      ]
+    },
+    "remote-info": {
+      "description": "Show information about a remote",
+      "flags": [
+        {"names": ["--show-commit"], "arg": "none", "description": "Show commit"},
+        {"names": ["--show-runtime"], "arg": "none", "description": "Show runtime"},
+        {"names": ["--show-sdk"], "arg": "none", "description": "Show SDK"},
+        {"names": ["--show-permissions"], "arg": "none", "description": "Show permissions"},
+        {"names": ["--log"], "arg": "none", "description": "Show commit log"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote and application"}
+      ]
+    },
+    "remote-modify": {
+      "description": "Modify a remote",
+      "flags": [
+        {"names": ["--url"], "arg": "string", "description": "Set remote URL"},
+        {"names": ["--title"], "arg": "string", "description": "Set remote title"},
+        {"names": ["--comment"], "arg": "string", "description": "Set remote comment"},
+        {"names": ["--description"], "arg": "string", "description": "Set remote description"},
+        {"names": ["--homepage"], "arg": "string", "description": "Set remote homepage"},
+        {"names": ["--icon"], "arg": "string", "description": "Set remote icon"},
+        {"names": ["--default-branch"], "arg": "string", "description": "Set default branch"},
+        {"names": ["--gpg-import"], "arg": "file", "description": "Import GPG keys"},
+        {"names": ["--no-gpg-verify"], "arg": "none", "description": "Disable GPG verification"},
+        {"names": ["--gpg-verify"], "arg": "none", "description": "Enable GPG verification"},
+        {"names": ["--enabled"], "arg": "none", "description": "Enable the remote"},
+        {"names": ["--disabled"], "arg": "none", "description": "Disable the remote"},
+        {"names": ["--prio"], "arg": "string", "description": "Set remote priority"},
+        {"names": ["--subset"], "arg": "string", "description": "Set subset of refs"},
+        {"names": ["--if-not-exists"], "arg": "none", "description": "Do not fail if remote does not exist"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Remote name"}
+      ]
+    },
+    "repair": {
+      "description": "Repair an installation",
+      "flags": [
+        {"names": ["--dry-run"], "arg": "none", "description": "Show what would be repaired"},
+        {"names": ["--reinstall"], "arg": "none", "description": "Reinstall all refs"},
+        {"names": ["--appstream"], "arg": "none", "description": "Repair appstream data only"},
+        {"names": ["--quick"], "arg": "none", "description": "Skip unnecessary checks"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ]
+    },
+    "make-current": {
+      "description": "Make a specific version current",
+      "args": [
+        {"type": "string", "description": "Application or runtime"},
+        {"type": "string", "description": "Version"}
+      ]
+    },
+    "override": {
+      "description": "Override application permissions",
+      "flags": [
+        {"names": ["--show"], "arg": "none", "description": "Show current overrides"},
+        {"names": ["--reset"], "arg": "none", "description": "Reset overrides"},
+        {"names": ["--user"], "arg": "none", "description": "Use per-user overrides"},
+        {"names": ["--system"], "arg": "none", "description": "Use system-wide overrides"},
+        {"names": ["--installation"], "arg": "string", "description": "Use specific installation"},
+        {"names": ["--allow"], "arg": "string", "description": "Allow a feature"},
+        {"names": ["--disallow"], "arg": "string", "description": "Disallow a feature"},
+        {"names": ["--share"], "arg": "string", "description": "Share a subsystem"},
+        {"names": ["--unshare"], "arg": "string", "description": "Unshare a subsystem"},
+        {"names": ["--socket"], "arg": "string", "description": "Allow a socket"},
+        {"names": ["--nosocket"], "arg": "string", "description": "Deny a socket"},
+        {"names": ["--filesystem"], "arg": "string", "description": "Allow filesystem access"},
+        {"names": ["--device"], "arg": "string", "description": "Allow device access"},
+        {"names": ["--nodevice"], "arg": "string", "description": "Deny device access"},
+        {"names": ["--own-name"], "arg": "string", "description": "Own a D-Bus name"},
+        {"names": ["--talk-name"], "arg": "string", "description": "Talk to a D-Bus name"},
+        {"names": ["--system-talk-name"], "arg": "string", "description": "Talk to a system D-Bus name"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "permission-show": {
+      "description": "Show application permissions",
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "permission-reset": {
+      "description": "Reset application permissions",
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "permission-set": {
+      "description": "Set application permissions",
+      "args": [
+        {"type": "string", "description": "Application"},
+        {"type": "string", "description": "Permission"}
+      ]
+    },
+    "permission-list": {
+      "description": "List permission stores",
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "document-export": {
+      "description": "Export a document to a sandboxed application",
+      "flags": [
+        {"names": ["--allow"], "arg": "string", "description": "Allow permission"},
+        {"names": ["--forbid"], "arg": "string", "description": "Forbid permission"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "file", "description": "Document file"}
+      ]
+    },
+    "document-unexport": {
+      "description": "Unexport a document",
+      "args": [
+        {"type": "file", "description": "Document file"}
+      ]
+    },
+    "document-info": {
+      "description": "Show document portal information",
+      "args": [
+        {"type": "file", "description": "Document file"}
+      ]
+    },
+    "document-list": {
+      "description": "List exported documents",
+      "flags": [
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "history": {
+      "description": "Show installation history",
+      "flags": [
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "ps": {
+      "description": "List running sandboxed applications",
+      "flags": [
+        {"names": ["--columns"], "arg": "string", "description": "Columns to show"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ]
+    },
+    "kill": {
+      "description": "Stop a running sandboxed application",
+      "flags": [
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application"},
+        {"type": "string", "description": "Signal"}
+      ]
+    },
+    "enter": {
+      "description": "Enter a running sandbox",
+      "flags": [
+        {"names": ["--command"], "arg": "executable", "description": "Command to run"},
+        {"names": ["--user"], "arg": "none", "description": "Work on the per-user installation"},
+        {"names": ["--system"], "arg": "none", "description": "Work on the system-wide installation"},
+        {"names": ["--installation"], "arg": "string", "description": "Work on a specific installation"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture to use"},
+        {"names": ["--branch"], "arg": "string", "description": "Branch to use"},
+        {"names": ["--app"], "arg": "none", "description": "Filter or operate on applications"},
+        {"names": ["--runtime"], "arg": "none", "description": "Filter or operate on runtimes"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show debug information"},
+        {"names": ["--ostree-verbose"], "arg": "none", "description": "Show OSTree debug information"},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show flatpak version"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application"},
+        {"type": "string", "description": "Arguments"}
+      ]
+    },
+    "logs": {
+      "description": "Show logs from an application",
+      "flags": [
+        {"names": ["--follow"], "arg": "none", "description": "Follow log output"},
+        {"names": ["--since"], "arg": "string", "description": "Show logs since time"},
+        {"names": ["--until"], "arg": "string", "description": "Show logs until time"},
+        {"names": ["--lines"], "arg": "string", "description": "Number of lines to show"},
+        {"names": ["--user"], "arg": "none", "description": "Show user journal logs"},
+        {"names": ["--system"], "arg": "none", "description": "Show system journal logs"}
+      ],
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    },
+    "config": {
+      "description": "Configure flatpak",
+      "flags": [
+        {"names": ["--show"], "arg": "none", "description": "Show configuration"},
+        {"names": ["--set"], "arg": "string", "description": "Set configuration value"},
+        {"names": ["--unset"], "arg": "string", "description": "Unset configuration value"},
+        {"names": ["--user"], "arg": "none", "description": "Use per-user configuration"},
+        {"names": ["--system"], "arg": "none", "description": "Use system-wide configuration"}
+      ]
+    },
+    "repo": {
+      "description": "Manage OSTree repositories",
+      "args": [
+        {"type": "string", "description": "Repository"}
+      ]
+    },
+    "create-usb": {
+      "description": "Create a USB installation repository",
+      "flags": [
+        {"names": ["--app"], "arg": "none", "description": "Include application"},
+        {"names": ["--runtime"], "arg": "none", "description": "Include runtime"},
+        {"names": ["--allow-partial"], "arg": "none", "description": "Allow partial usb"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Mount point"},
+        {"type": "string", "description": "Applications or runtimes"}
+      ]
+    },
+    "build-init": {
+      "description": "Initialize a build directory",
+      "flags": [
+        {"names": ["--writable"], "arg": "none", "description": "Use writable SDK"},
+        {"names": ["--sdk"], "arg": "string", "description": "SDK to use"},
+        {"names": ["--runtime"], "arg": "string", "description": "Runtime to use"},
+        {"names": ["--var"], "arg": "directory", "description": "Var directory"},
+        {"names": ["--metadata"], "arg": "file", "description": "Metadata file"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Build directory"},
+        {"type": "string", "description": "App ID"},
+        {"type": "string", "description": "Command"}
+      ]
+    },
+    "build": {
+      "description": "Build an application",
+      "flags": [
+        {"names": ["--arch"], "arg": "string", "description": "Architecture"},
+        {"names": ["--sdk"], "arg": "string", "description": "SDK to use"},
+        {"names": ["--runtime"], "arg": "string", "description": "Runtime to use"},
+        {"names": ["--build-dir"], "arg": "directory", "description": "Build directory"},
+        {"names": ["--verbose"], "arg": "none", "description": "Be verbose"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Build directory"},
+        {"type": "executable", "description": "Command"},
+        {"type": "string", "description": "Arguments"}
+      ]
+    },
+    "build-finish": {
+      "description": "Finish a build directory",
+      "flags": [
+        {"names": ["--command"], "arg": "executable", "description": "Command to run"},
+        {"names": ["--socket"], "arg": "string", "description": "Allow socket"},
+        {"names": ["--nosocket"], "arg": "string", "description": "Deny socket"},
+        {"names": ["--filesystem"], "arg": "string", "description": "Allow filesystem access"},
+        {"names": ["--share"], "arg": "string", "description": "Share subsystem"},
+        {"names": ["--unshare"], "arg": "string", "description": "Unshare subsystem"},
+        {"names": ["--own-name"], "arg": "string", "description": "Own D-Bus name"},
+        {"names": ["--talk-name"], "arg": "string", "description": "Talk to D-Bus name"},
+        {"names": ["--system-talk-name"], "arg": "string", "description": "Talk to system D-Bus name"},
+        {"names": ["--metadata"], "arg": "file", "description": "Metadata file"},
+        {"names": ["--runtime"], "arg": "string", "description": "Runtime to use"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Build directory"}
+      ]
+    },
+    "build-export": {
+      "description": "Export a build directory",
+      "flags": [
+        {"names": ["--arch"], "arg": "string", "description": "Architecture"},
+        {"names": ["--subject"], "arg": "string", "description": "Commit subject"},
+        {"names": ["--body"], "arg": "string", "description": "Commit body"},
+        {"names": ["--timestamp"], "arg": "string", "description": "Commit timestamp"},
+        {"names": ["--disable-fsync"], "arg": "none", "description": "Disable fsync"},
+        {"names": ["--end-of-life"], "arg": "string", "description": "Mark as end of life"},
+        {"names": ["--end-of-life-rebase"], "arg": "string", "description": "Rebase end of life"},
+        {"names": ["--subset"], "arg": "string", "description": "Add to subset"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Repository"},
+        {"type": "directory", "description": "Build directory"},
+        {"type": "string", "description": "Branch"}
+      ]
+    },
+    "build-import-bundle": {
+      "description": "Import a bundle into a repository",
+      "flags": [
+        {"names": ["--ref"], "arg": "string", "description": "Ref to import"},
+        {"names": ["--update-appstream"], "arg": "none", "description": "Update appstream"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Repository"},
+        {"type": "file", "description": "Bundle file"}
+      ]
+    },
+    "build-bundle": {
+      "description": "Create a bundle from a repository",
+      "flags": [
+        {"names": ["--runtime"], "arg": "none", "description": "Create a runtime bundle"},
+        {"names": ["--arch"], "arg": "string", "description": "Architecture"},
+        {"names": ["--repo-url"], "arg": "string", "description": "Repository URL"},
+        {"names": ["--runtime-repo"], "arg": "string", "description": "Runtime repository URL"},
+        {"names": ["--metadata"], "arg": "file", "description": "Metadata file"},
+        {"names": ["--gpg-keys"], "arg": "file", "description": "GPG keys file"},
+        {"names": ["--gpg-homedir"], "arg": "directory", "description": "GPG home directory"},
+        {"names": ["--disable-fsync"], "arg": "none", "description": "Disable fsync"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Repository"},
+        {"type": "string", "description": "Ref"},
+        {"type": "file", "description": "Bundle file"}
+      ]
+    },
+    "build-commit-from": {
+      "description": "Create a new commit from existing commits",
+      "flags": [
+        {"names": ["--src-repo"], "arg": "string", "description": "Source repository"},
+        {"names": ["--src-ref"], "arg": "string", "description": "Source ref"},
+        {"names": ["--subject"], "arg": "string", "description": "Commit subject"},
+        {"names": ["--body"], "arg": "string", "description": "Commit body"},
+        {"names": ["--timestamp"], "arg": "string", "description": "Commit timestamp"},
+        {"names": ["--disable-fsync"], "arg": "none", "description": "Disable fsync"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Repository"},
+        {"type": "string", "description": "Ref"}
+      ]
+    },
+    "build-sign": {
+      "description": "Sign a commit in a repository",
+      "flags": [
+        {"names": ["--gpg-sign"], "arg": "string", "description": "GPG key to sign with"},
+        {"names": ["--gpg-homedir"], "arg": "directory", "description": "GPG home directory"},
+        {"names": ["--append"], "arg": "none", "description": "Append signature"},
+        {"names": ["--re-sign"], "arg": "none", "description": "Replace existing signature"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Repository"},
+        {"type": "string", "description": "Ref"}
+      ]
+    },
+    "build-update-repo": {
+      "description": "Update repository metadata",
+      "flags": [
+        {"names": ["--title"], "arg": "string", "description": "Repository title"},
+        {"names": ["--comment"], "arg": "string", "description": "Repository comment"},
+        {"names": ["--description"], "arg": "string", "description": "Repository description"},
+        {"names": ["--homepage"], "arg": "string", "description": "Repository homepage"},
+        {"names": ["--icon"], "arg": "string", "description": "Repository icon"},
+        {"names": ["--default-branch"], "arg": "string", "description": "Default branch"},
+        {"names": ["--gpg-sign"], "arg": "string", "description": "GPG key to sign with"},
+        {"names": ["--gpg-sign-files"], "arg": "string", "description": "GPG key to sign files with"},
+        {"names": ["--gpg-homedir"], "arg": "directory", "description": "GPG home directory"},
+        {"names": ["--generate-static-deltas"], "arg": "none", "description": "Generate static deltas"},
+        {"names": ["--disable-fsync"], "arg": "none", "description": "Disable fsync"},
+        {"names": ["--prune"], "arg": "none", "description": "Prune unreferenced objects"},
+        {"names": ["--prune-depth"], "arg": "string", "description": "Prune depth"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Repository"}
+      ]
+    },
+    "metainfo": {
+      "description": "Show application metadata",
+      "args": [
+        {"type": "string", "description": "Application"}
+      ]
+    }
+  }
+}

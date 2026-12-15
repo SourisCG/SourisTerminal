@@ -1,0 +1,490 @@
+{
+  "version": 1,
+  "command": "mvn",
+  "description": "Apache Maven project management and build automation tool",
+  "kind": "command",
+  "flags": [
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-v", "--version"], "arg": "none", "description": "Show Maven version"},
+    {"names": ["-V", "--show-version"], "arg": "none", "description": "Show version and continue"},
+    {"names": ["-B", "--batch-mode"], "arg": "none", "description": "Run in non-interactive batch mode"},
+    {"names": ["-b", "--builder"], "arg": "choice", "description": "Select the build builder", "choices": [{"value": "singlethreaded", "description": "Single-threaded builder"}, {"value": "multithreaded", "description": "Multithreaded builder"}, {"value": "mvnd", "description": "Maven daemon builder"}, {"value": "smart", "description": "Smart builder"}]},
+    {"names": ["-T", "--threads"], "arg": "string", "description": "Number of threads or thread expression"},
+    {"names": ["-D", "--define"], "arg": "string", "description": "Define a user property"},
+    {"names": ["-q", "--quiet"], "arg": "none", "description": "Only show errors"},
+    {"names": ["-X", "--debug"], "arg": "none", "description": "Show debug output"},
+    {"names": ["-e", "--errors"], "arg": "none", "description": "Show error messages"},
+    {"names": ["-N", "--non-recursive"], "arg": "none", "description": "Do not recurse into sub-projects"},
+    {"names": ["-U", "--update-snapshots"], "arg": "none", "description": "Force check for updated snapshots"},
+    {"names": ["-nsu", "--no-snapshot-updates"], "arg": "none", "description": "Suppress snapshot updates"},
+    {"names": ["-o", "--offline"], "arg": "none", "description": "Work offline"},
+    {"names": ["-f", "--file"], "arg": "file", "description": "Use an alternate POM file"},
+    {"names": ["-gs", "--global-settings"], "arg": "file", "description": "Use an alternate global settings file"},
+    {"names": ["-s", "--settings"], "arg": "file", "description": "Use an alternate user settings file"},
+    {"names": ["-t", "--toolchains"], "arg": "file", "description": "Use an alternate toolchains file"},
+    {"names": ["-gt", "--global-toolchains"], "arg": "file", "description": "Use an alternate global toolchains file"},
+    {"names": ["-l", "--log-file"], "arg": "file", "description": "Log build output to a file"},
+    {"names": ["-P", "--activate-profiles"], "arg": "string", "description": "Activate profiles"},
+    {"names": ["-pl", "--projects"], "arg": "string", "description": "Build specified reactor projects"},
+    {"names": ["-rf", "--resume-from"], "arg": "string", "description": "Resume reactor from specified project"},
+    {"names": ["-am", "--also-make"], "arg": "none", "description": "Also build projects required by the selected projects"},
+    {"names": ["-amd", "--also-make-dependents"], "arg": "none", "description": "Also build projects depending on selected projects"},
+    {"names": ["-C", "--strict-checksums"], "arg": "none", "description": "Fail if checksum validation fails"},
+    {"names": ["-c", "--lax-checksums"], "arg": "none", "description": "Warn if checksum validation fails"},
+    {"names": ["-fae", "--fail-at-end"], "arg": "none", "description": "Fail at end of build"},
+    {"names": ["-ff", "--fail-fast"], "arg": "none", "description": "Fail fast on first error"},
+    {"names": ["-fn", "--fail-never"], "arg": "none", "description": "Never fail the build"},
+    {"names": ["--color"], "arg": "choice", "description": "Control color output", "choices": [{"value": "auto", "description": "Use color when appropriate"}, {"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}]},
+    {"names": ["-ntp", "--no-transfer-progress"], "arg": "none", "description": "Do not display transfer progress"},
+    {"names": ["--legacy-local-repository"], "arg": "none", "description": "Use legacy local repository behavior"},
+    {"names": ["--fail-on-severity"], "arg": "choice", "description": "Minimum severity that causes failure", "choices": [{"value": "WARN", "description": "Fail on warnings"}, {"value": "ERROR", "description": "Fail on errors"}, {"value": "FAILURE", "description": "Fail on failures"}]},
+    {"names": ["-emp", "--encrypt-master-password"], "arg": "string", "description": "Encrypt a master password"},
+    {"names": ["-ep", "--encrypt-password"], "arg": "string", "description": "Encrypt a server password"}
+  ],
+  "subcommands": {
+    "validate": {
+      "description": "Validate the project structure and configuration",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "initialize": {
+      "description": "Initialize build state",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "generate-sources": {
+      "description": "Generate source code for compilation",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "process-sources": {
+      "description": "Process source resources",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "generate-resources": {
+      "description": "Generate resources for packaging",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "process-resources": {
+      "description": "Copy and process resources to the output directory",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "compile": {
+      "description": "Compile project source code",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-Dmaven.compiler.source"], "arg": "string", "description": "Source Java version"},
+        {"names": ["-Dmaven.compiler.target"], "arg": "string", "description": "Target Java version"},
+        {"names": ["-Dmaven.compiler.release"], "arg": "string", "description": "Target Java release"}
+      ]
+    },
+    "process-classes": {
+      "description": "Post-process compiled class files",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "generate-test-sources": {
+      "description": "Generate test source code",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "process-test-sources": {
+      "description": "Process test source resources",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "generate-test-resources": {
+      "description": "Generate test resources",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "process-test-resources": {
+      "description": "Copy and process test resources",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "test-compile": {
+      "description": "Compile project test source code",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "process-test-classes": {
+      "description": "Post-process compiled test class files",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "test": {
+      "description": "Run tests using a suitable testing framework",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-Dtest"], "arg": "string", "description": "Specify tests to run"},
+        {"names": ["-DfailIfNoTests"], "arg": "string", "description": "Fail if no tests are found"},
+        {"names": ["-Dsurefire.failIfNoSpecifiedTests"], "arg": "string", "description": "Fail if specified tests are missing"}
+      ]
+    },
+    "prepare-package": {
+      "description": "Prepare package before packaging",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "package": {
+      "description": "Package compiled code into a distributable format",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-Djar.finalName"], "arg": "string", "description": "Set JAR final name"}
+      ]
+    },
+    "pre-integration-test": {
+      "description": "Perform actions before integration tests",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "integration-test": {
+      "description": "Run integration tests",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-Dit.test"], "arg": "string", "description": "Specify integration tests to run"},
+        {"names": ["-Dfailsafe.failIfNoSpecifiedTests"], "arg": "string", "description": "Fail if specified tests are missing"}
+      ]
+    },
+    "post-integration-test": {
+      "description": "Perform actions after integration tests",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "verify": {
+      "description": "Verify quality of integration test results",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "install": {
+      "description": "Install the package into the local repository",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-Dmaven.install.skip"], "arg": "none", "description": "Skip installation"}
+      ]
+    },
+    "deploy": {
+      "description": "Deploy the package to a remote repository",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-DaltDeploymentRepository"], "arg": "string", "description": "Alternate deployment repository"},
+        {"names": ["-DdeployAtEnd"], "arg": "none", "description": "Deploy artifacts at end of build"},
+        {"names": ["-Dmaven.deploy.skip"], "arg": "none", "description": "Skip deployment"}
+      ]
+    },
+    "clean": {
+      "description": "Clean the build output directory",
+      "flags": [
+        {"names": ["-Dmaven.clean.failOnError"], "arg": "none", "description": "Fail clean on errors"},
+        {"names": ["-Dmaven.clean.skip"], "arg": "none", "description": "Skip cleaning"}
+      ]
+    },
+    "site": {
+      "description": "Generate the project site documentation",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"},
+        {"names": ["-Dmaven.site.skip"], "arg": "none", "description": "Skip site generation"},
+        {"names": ["-DgenerateReports"], "arg": "none", "description": "Generate reports"}
+      ]
+    },
+    "site-deploy": {
+      "description": "Deploy the project site documentation",
+      "flags": [
+        {"names": ["-DskipTests"], "arg": "none", "description": "Compile tests but do not run them"},
+        {"names": ["-Dmaven.test.skip"], "arg": "none", "description": "Skip compiling and running tests"},
+        {"names": ["-Dmaven.test.failure.ignore"], "arg": "none", "description": "Ignore test failures"}
+      ]
+    },
+    "archetype:generate": {
+      "description": "Generate a project from an archetype",
+      "flags": [
+        {"names": ["-DgroupId"], "arg": "string", "description": "Project group ID"},
+        {"names": ["-DartifactId"], "arg": "string", "description": "Project artifact ID"},
+        {"names": ["-Dversion"], "arg": "string", "description": "Project version"},
+        {"names": ["-Dpackage"], "arg": "string", "description": "Java package name"},
+        {"names": ["-DarchetypeGroupId"], "arg": "string", "description": "Archetype group ID"},
+        {"names": ["-DarchetypeArtifactId"], "arg": "string", "description": "Archetype artifact ID"},
+        {"names": ["-DarchetypeVersion"], "arg": "string", "description": "Archetype version"},
+        {"names": ["-DinteractiveMode"], "arg": "choice", "description": "Use interactive mode", "choices": [{"value": "true", "description": "Interactive"}, {"value": "false", "description": "Batch"}]},
+        {"names": ["-Dfilter"], "arg": "string", "description": "Filter files"}
+      ]
+    },
+    "archetype:create": {
+      "description": "Create a project from an archetype",
+      "flags": [
+        {"names": ["-DgroupId"], "arg": "string", "description": "Project group ID"},
+        {"names": ["-DartifactId"], "arg": "string", "description": "Project artifact ID"},
+        {"names": ["-Dversion"], "arg": "string", "description": "Project version"},
+        {"names": ["-Dpackage"], "arg": "string", "description": "Java package name"}
+      ]
+    },
+    "dependency:tree": {
+      "description": "Display the dependency tree",
+      "flags": [
+        {"names": ["-Dincludes"], "arg": "string", "description": "Include artifacts matching pattern"},
+        {"names": ["-Dexcludes"], "arg": "string", "description": "Exclude artifacts matching pattern"},
+        {"names": ["-DoutputFile"], "arg": "file", "description": "Write output to a file"},
+        {"names": ["-DoutputType"], "arg": "choice", "description": "Output format", "choices": [{"value": "text", "description": "Text output"}, {"value": "dot", "description": "DOT graph"}, {"value": "graphml", "description": "GraphML output"}, {"value": "tgf", "description": "Trivial graph format"}]},
+        {"names": ["-Dverbose"], "arg": "none", "description": "Show verbose tree"}
+      ]
+    },
+    "dependency:list": {
+      "description": "List project dependencies",
+      "flags": [
+        {"names": ["-DoutputFile"], "arg": "file", "description": "Write output to a file"},
+        {"names": ["-DincludeScope"], "arg": "choice", "description": "Scope to include", "choices": [{"value": "compile", "description": "Compile scope"}, {"value": "runtime", "description": "Runtime scope"}, {"value": "test", "description": "Test scope"}, {"value": "provided", "description": "Provided scope"}, {"value": "system", "description": "System scope"}]}
+      ]
+    },
+    "dependency:analyze": {
+      "description": "Analyze project dependencies",
+      "flags": [
+        {"names": ["-DignoreNonCompile"], "arg": "none", "description": "Ignore non-compile dependencies"},
+        {"names": ["-DfailOnWarning"], "arg": "none", "description": "Fail on analysis warnings"}
+      ]
+    },
+    "dependency:copy-dependencies": {
+      "description": "Copy project dependencies to a directory",
+      "flags": [
+        {"names": ["-DoutputDirectory"], "arg": "directory", "description": "Output directory"},
+        {"names": ["-DincludeScope"], "arg": "choice", "description": "Scope to include", "choices": [{"value": "compile", "description": "Compile scope"}, {"value": "runtime", "description": "Runtime scope"}, {"value": "test", "description": "Test scope"}]},
+        {"names": ["-DexcludeGroupIds"], "arg": "string", "description": "Group IDs to exclude"},
+        {"names": ["-DincludeGroupIds"], "arg": "string", "description": "Group IDs to include"}
+      ]
+    },
+    "dependency:resolve": {
+      "description": "Resolve project dependencies",
+      "flags": [
+        {"names": ["-DincludeScope"], "arg": "choice", "description": "Scope to resolve", "choices": [{"value": "compile", "description": "Compile scope"}, {"value": "runtime", "description": "Runtime scope"}, {"value": "test", "description": "Test scope"}]}
+      ]
+    },
+    "help:effective-pom": {
+      "description": "Display the effective POM",
+      "flags": [
+        {"names": ["-Doutput"], "arg": "file", "description": "Write effective POM to file"}
+      ]
+    },
+    "help:system": {
+      "description": "Display system information"
+    },
+    "help:describe": {
+      "description": "Describe a plugin or goal",
+      "args": [
+        {"type": "string", "description": "Plugin or goal"}
+      ]
+    },
+    "versions:display-dependency-updates": {
+      "description": "Display dependency updates"
+    },
+    "versions:display-plugin-updates": {
+      "description": "Display plugin updates"
+    },
+    "versions:set": {
+      "description": "Set the project version",
+      "flags": [
+        {"names": ["-DnewVersion"], "arg": "string", "description": "New version"},
+        {"names": ["-DnextSnapshot"], "arg": "none", "description": "Set next snapshot version"},
+        {"names": ["-DprocessAllModules"], "arg": "none", "description": "Process all modules"},
+        {"names": ["-DgenerateBackupPoms"], "arg": "none", "description": "Generate backup POM files"},
+        {"names": ["-DallowSnapshots"], "arg": "none", "description": "Allow snapshots"}
+      ]
+    },
+    "versions:commit": {
+      "description": "Commit version changes"
+    },
+    "versions:use-latest-releases": {
+      "description": "Update versions to latest releases"
+    },
+    "surefire:test": {
+      "description": "Run tests with Surefire",
+      "flags": [
+        {"names": ["-Dtest"], "arg": "string", "description": "Specify tests to run"},
+        {"names": ["-DskipTests"], "arg": "none", "description": "Skip tests"},
+        {"names": ["-DfailIfNoTests"], "arg": "string", "description": "Fail if no tests are found"}
+      ]
+    },
+    "compiler:compile": {
+      "description": "Compile main sources with the compiler plugin",
+      "flags": [
+        {"names": ["-Dmaven.compiler.source"], "arg": "string", "description": "Source Java version"},
+        {"names": ["-Dmaven.compiler.target"], "arg": "string", "description": "Target Java version"},
+        {"names": ["-Dmaven.compiler.release"], "arg": "string", "description": "Target Java release"}
+      ]
+    },
+    "compiler:testCompile": {
+      "description": "Compile test sources with the compiler plugin",
+      "flags": [
+        {"names": ["-Dmaven.compiler.source"], "arg": "string", "description": "Source Java version"},
+        {"names": ["-Dmaven.compiler.target"], "arg": "string", "description": "Target Java version"}
+      ]
+    },
+    "resources:resources": {
+      "description": "Copy main resources"
+    },
+    "jar:jar": {
+      "description": "Build a JAR archive",
+      "flags": [
+        {"names": ["-Djar.finalName"], "arg": "string", "description": "Set JAR final name"}
+      ]
+    },
+    "war:war": {
+      "description": "Build a WAR archive",
+      "flags": [
+        {"names": ["-DwarName"], "arg": "string", "description": "Set WAR name"}
+      ]
+    },
+    "install:install": {
+      "description": "Install artifacts to the local repository"
+    },
+    "deploy:deploy": {
+      "description": "Deploy artifacts to a remote repository",
+      "flags": [
+        {"names": ["-DaltDeploymentRepository"], "arg": "string", "description": "Alternate deployment repository"}
+      ]
+    },
+    "spring-boot:run": {
+      "description": "Run a Spring Boot application",
+      "flags": [
+        {"names": ["-Dspring-boot.run.profiles"], "arg": "string", "description": "Active Spring profiles"},
+        {"names": ["-Dspring-boot.run.arguments"], "arg": "string", "description": "Application arguments"},
+        {"names": ["-Dspring-boot.run.jvmArguments"], "arg": "string", "description": "JVM arguments"},
+        {"names": ["-Dspring-boot.run.main-class"], "arg": "string", "description": "Main class"}
+      ]
+    },
+    "spring-boot:repackage": {
+      "description": "Repackage a Spring Boot archive"
+    },
+    "exec:java": {
+      "description": "Run a Java class in the current project",
+      "flags": [
+        {"names": ["-Dexec.mainClass"], "arg": "string", "description": "Main class to run"},
+        {"names": ["-Dexec.args"], "arg": "string", "description": "Arguments for the main class"},
+        {"names": ["-Dexec.classpathScope"], "arg": "choice", "description": "Classpath scope", "choices": [{"value": "compile", "description": "Compile scope"}, {"value": "runtime", "description": "Runtime scope"}, {"value": "test", "description": "Test scope"}, {"value": "provided", "description": "Provided scope"}]}
+      ]
+    },
+    "exec:exec": {
+      "description": "Run an external command in the current project",
+      "flags": [
+        {"names": ["-Dexec.executable"], "arg": "executable", "description": "Executable to run"},
+        {"names": ["-Dexec.args"], "arg": "string", "description": "Arguments for the executable"}
+      ]
+    },
+    "spotless:apply": {
+      "description": "Apply code formatting with Spotless"
+    },
+    "spotless:check": {
+      "description": "Check code formatting with Spotless"
+    },
+    "checkstyle:check": {
+      "description": "Run Checkstyle checks",
+      "flags": [
+        {"names": ["-Dcheckstyle.failOnViolation"], "arg": "none", "description": "Fail on violations"}
+      ]
+    },
+    "jacoco:report": {
+      "description": "Generate a JaCoCo coverage report"
+    },
+    "failsafe:integration-test": {
+      "description": "Run integration tests with Failsafe",
+      "flags": [
+        {"names": ["-Dit.test"], "arg": "string", "description": "Specify integration tests to run"},
+        {"names": ["-DskipITs"], "arg": "none", "description": "Skip integration tests"}
+      ]
+    },
+    "failsafe:verify": {
+      "description": "Verify Failsafe integration test results"
+    },
+    "release:prepare": {
+      "description": "Prepare a release",
+      "flags": [
+        {"names": ["-DreleaseVersion"], "arg": "string", "description": "Release version"},
+        {"names": ["-DdevelopmentVersion"], "arg": "string", "description": "Next development version"},
+        {"names": ["-Dtag"], "arg": "string", "description": "Release tag"},
+        {"names": ["-DdryRun"], "arg": "none", "description": "Dry run only"},
+        {"names": ["-DpushChanges"], "arg": "none", "description": "Push tags and commits"},
+        {"names": ["-DlocalCheckout"], "arg": "none", "description": "Use local checkout"}
+      ]
+    },
+    "release:perform": {
+      "description": "Perform a release from a prepared tag"
+    },
+    "wrapper:wrapper": {
+      "description": "Generate the Maven wrapper files",
+      "flags": [
+        {"names": ["-Dmaven"], "arg": "string", "description": "Maven version for wrapper"},
+        {"names": ["-Dtype"], "arg": "choice", "description": "Wrapper type", "choices": [{"value": "script", "description": "Script only"}, {"value": "bin", "description": "Binary"}]}
+      ]
+    }
+  },
+  "args": [
+    {"type": "string", "description": "Goals, phases, and properties"}
+  ]
+}

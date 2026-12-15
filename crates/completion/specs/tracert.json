@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "command": "tracert",
+  "description": "Trace the route taken to a destination host",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-d"], "arg": "none", "description": "Do not resolve addresses to host names"},
+    {"names": ["-h"], "arg": "string", "description": "Set maximum number of hops to search"},
+    {"names": ["-j"], "arg": "string", "description": "Use loose source route along host list"},
+    {"names": ["-w"], "arg": "string", "description": "Set timeout in milliseconds for each reply"},
+    {"names": ["-4"], "arg": "none", "description": "Force use of IPv4"},
+    {"names": ["-6"], "arg": "none", "description": "Force use of IPv6"},
+    {"names": ["-r"], "arg": "none", "description": "Use IPv6 routing extension header"},
+    {"names": ["-s"], "arg": "string", "description": "Set source address to use"},
+    {"names": ["-?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Destination host name or IP address"}
+  ]
+}

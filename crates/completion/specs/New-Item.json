@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "command": "New-Item",
+  "description": "Create a new file, directory, registry key, or other item",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Path"], "arg": "file", "description": "Path where new item is created"},
+    {"names": ["-Name"], "arg": "string", "description": "Name of new item"},
+    {"names": ["-ItemType"], "arg": "choice", "description": "Type of item to create", "choices": [
+      {"value": "File", "description": "New file"},
+      {"value": "Directory", "description": "New directory"},
+      {"value": "SymbolicLink", "description": "Symbolic link"},
+      {"value": "Junction", "description": "Directory junction"},
+      {"value": "HardLink", "description": "Hard link"}
+    ]},
+    {"names": ["-Value"], "arg": "string", "description": "Initial value for new item"},
+    {"names": ["-Target"], "arg": "string", "description": "Target path for symbolic link or junction"},
+    {"names": ["-Force"], "arg": "none", "description": "Create item even if it already exists"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for creating item"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without executing"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before execution"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Path or name of item to create"}
+  ]
+}

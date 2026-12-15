@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "command": "free",
+  "description": "Display amount of free and used memory in the system",
+  "kind": "command",
+  "flags": [
+    {"names": ["-b", "--bytes"], "arg": "none", "description": "Show output in bytes"},
+    {"names": ["-k", "--kibi"], "arg": "none", "description": "Show output in kibibytes"},
+    {"names": ["-m", "--mebi"], "arg": "none", "description": "Show output in mebibytes"},
+    {"names": ["-g", "--gibi"], "arg": "none", "description": "Show output in gibibytes"},
+    {"names": ["-h", "--human"], "arg": "none", "description": "Show human-readable output"},
+    {"names": ["-w", "--wide"], "arg": "none", "description": "Wide output format"},
+    {"names": ["-l", "--lohi"], "arg": "none", "description": "Show low and high memory statistics"},
+    {"names": ["-t", "--total"], "arg": "none", "description": "Show total for RAM and swap"},
+    {"names": ["-s", "--seconds"], "arg": "string", "description": "Repeat printing every specified seconds"},
+    {"names": ["-c", "--count"], "arg": "string", "description": "Repeat printing specified count times"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": []
+}

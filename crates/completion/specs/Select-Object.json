@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "command": "Select-Object",
+  "description": "Select specified properties of an object or set of objects",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Property"], "arg": "string", "description": "Properties to select"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Objects to select from"},
+    {"names": ["-ExcludeProperty"], "arg": "string", "description": "Properties to exclude"},
+    {"names": ["-ExpandProperty"], "arg": "string", "description": "Property to expand"},
+    {"names": ["-Unique"], "arg": "none", "description": "Select only unique objects"},
+    {"names": ["-First"], "arg": "string", "description": "Select specified number of initial objects"},
+    {"names": ["-Last"], "arg": "string", "description": "Select specified number of final objects"},
+    {"names": ["-Skip"], "arg": "string", "description": "Skip specified number of objects"},
+    {"names": ["-SkipLast"], "arg": "string", "description": "Skip specified number of final objects"},
+    {"names": ["-Index"], "arg": "string", "description": "Select objects at specified indices"},
+    {"names": ["-Wait"], "arg": "none", "description": "Continue processing pipeline input"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Property names to select"}
+  ]
+}

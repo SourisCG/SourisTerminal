@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "command": "poetry",
+  "description": "Python dependency management and packaging tool",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Poetry version and exit" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity; may be repeated" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Decrease verbosity" },
+    { "names": ["-n", "--no-interaction"], "arg": "none", "description": "Do not ask interactive questions" },
+    { "names": ["--ansi"], "arg": "none", "description": "Force ANSI output" },
+    { "names": ["--no-ansi"], "arg": "none", "description": "Disable ANSI output" },
+    { "names": ["-C", "--directory"], "arg": "directory", "description": "Change to the given directory before executing" },
+    { "names": ["--no-cache"], "arg": "none", "description": "Disable the Poetry cache" }
+  ],
+  "subcommands": {
+    "new": {
+      "description": "Create a new Poetry project",
+      "flags": [
+        { "names": ["--name"], "arg": "string", "description": "Set the package name" },
+        { "names": ["--src"], "arg": "none", "description": "Use the src layout for the package" },
+        { "names": ["--readme"], "arg": "choice", "description": "Specify the readme format", "choices": [
+          { "value": "md", "description": "Markdown readme" },
+          { "value": "rst", "description": "reStructuredText readme" },
+          { "value": "none", "description": "No readme file" }
+        ] },
+        { "names": ["--python"], "arg": "string", "description": "Python version constraint" },
+        { "names": ["--license"], "arg": "string", "description": "License identifier" },
+        { "names": ["--dependency"], "arg": "string", "description": "Add a dependency in package@version format" },
+        { "names": ["--dev-dependency"], "arg": "string", "description": "Add a development dependency" }
+      ],
+      "args": [{ "type": "string", "description": "Project path and name" }]
+    },
+    "init": {
+      "description": "Interactively create a pyproject.toml file",
+      "flags": [
+        { "names": ["--name"], "arg": "string", "description": "Set the package name" },
+        { "names": ["--description"], "arg": "string", "description": "Set the package description" },
+        { "names": ["--author"], "arg": "string", "description": "Set the package author" },
+        { "names": ["--python"], "arg": "string", "description": "Python version constraint" },
+        { "names": ["--license"], "arg": "string", "description": "License identifier" },
+        { "names": ["--dependency"], "arg": "string", "description": "Add a dependency" },
+        { "names": ["--dev-dependency"], "arg": "string", "description": "Add a development dependency" }
+      ]
+    },
+    "add": {
+      "description": "Add dependencies to pyproject.toml and install them",
+      "flags": [
+        { "names": ["-D", "--dev"], "arg": "none", "description": "Add as a development dependency" },
+        { "names": ["--group"], "arg": "string", "description": "Add to the specified dependency group" },
+        { "names": ["--optional"], "arg": "none", "description": "Add as an optional dependency" },
+        { "names": ["--extras"], "arg": "string", "description": "Extras to activate for the dependency" },
+        { "names": ["--python"], "arg": "string", "description": "Python version constraint" },
+        { "names": ["--platform"], "arg": "string", "description": "Platform requirement for the dependency" },
+        { "names": ["--source"], "arg": "string", "description": "Configure the dependency source" },
+        { "names": ["--allow-prereleases"], "arg": "none", "description": "Accept prerelease versions" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Output operations without performing them" },
+        { "names": ["--lock"], "arg": "none", "description": "Only update the lock file" }
+      ],
+      "args": [{ "type": "string", "description": "Package to add, optionally with version constraint" }]
+    },
+    "remove": {
+      "description": "Remove dependencies from pyproject.toml",
+      "flags": [
+        { "names": ["-D", "--dev"], "arg": "none", "description": "Remove from development dependencies" },
+        { "names": ["--group"], "arg": "string", "description": "Remove from the specified dependency group" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Output operations without performing them" },
+        { "names": ["--lock"], "arg": "none", "description": "Only update the lock file" }
+      ],
+      "args": [{ "type": "string", "description": "Dependency to remove" }]
+    },
+    "install": {
+      "description": "Install project dependencies from poetry.lock",
+      "flags": [
+        { "names": ["-E", "--extras"], "arg": "string", "description": "Extras to install" },
+        { "names": ["--all-extras"], "arg": "none", "description": "Install all extras" },
+        { "names": ["--with"], "arg": "string", "description": "Optional dependency groups to include" },
+        { "names": ["--without"], "arg": "string", "description": "Dependency groups to exclude" },
+        { "names": ["--only"], "arg": "string", "description": "Only install the specified dependency groups" },
+        { "names": ["--sync"], "arg": "none", "description": "Synchronize the environment with the lock file" },
+        { "names": ["--no-root"], "arg": "none", "description": "Do not install the project package itself" },
+        { "names": ["--no-directory"], "arg": "none", "description": "Skip installing path dependencies" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Output operations without installing" },
+        { "names": ["--compile"], "arg": "none", "description": "Compile bytecode for installed packages" }
+      ]
+    },
+    "update": {
+      "description": "Update dependencies to their latest allowed versions",
+      "flags": [
+        { "names": ["--with"], "arg": "string", "description": "Optional dependency groups to include" },
+        { "names": ["--without"], "arg": "string", "description": "Dependency groups to exclude" },
+        { "names": ["--only"], "arg": "string", "description": "Only update the specified dependency groups" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Output operations without installing" },
+        { "names": ["--lock"], "arg": "none", "description": "Only update the lock file" }
+      ],
+      "args": [{ "type": "string", "description": "Packages to update" }]
+    },
+    "lock": {
+      "description": "Lock project dependencies in poetry.lock",
+      "flags": [
+        { "names": ["--no-update"], "arg": "none", "description": "Do not update locked versions" },
+        { "names": ["--check"], "arg": "none", "description": "Check that the lock file is up to date" },
+        { "names": ["--regenerate"], "arg": "none", "description": "Regenerate the lock file from scratch" },
+        { "names": ["--with"], "arg": "string", "description": "Optional dependency groups to include" },
+        { "names": ["--without"], "arg": "string", "description": "Dependency groups to exclude" }
+      ]
+    },
+    "show": {
+      "description": "Show information about project packages",
+      "flags": [
+        { "names": ["-a", "--all"], "arg": "none", "description": "Show all packages" },
+        { "names": ["-l", "--latest"], "arg": "none", "description": "Show latest available versions" },
+        { "names": ["--outdated"], "arg": "none", "description": "Show only outdated packages" },
+        { "names": ["-t", "--tree"], "arg": "none", "description": "Show dependency tree" },
+        { "names": ["--why"], "arg": "none", "description": "Explain why a package is required" },
+        { "names": ["-n", "--name-only"], "arg": "none", "description": "List package names only" },
+        { "names": ["--with-transitive"], "arg": "none", "description": "Include transitive dependencies in tree" },
+        { "names": ["--without-transitive"], "arg": "none", "description": "Exclude transitive dependencies from tree" }
+      ],
+      "args": [{ "type": "string", "description": "Package name to show" }]
+    },
+    "run": {
+      "description": "Run a command in the project virtual environment",
+      "flags": [
+        { "names": ["-E", "--extras"], "arg": "string", "description": "Extras to install for the command" },
+        { "names": ["--all-extras"], "arg": "none", "description": "Install all extras for the command" },
+        { "names": ["--with"], "arg": "string", "description": "Optional dependency groups to include" },
+        { "names": ["--without"], "arg": "string", "description": "Dependency groups to exclude" },
+        { "names": ["--no-project"], "arg": "none", "description": "Do not require a project directory" }
+      ],
+      "args": [{ "type": "executable", "description": "Command to run" }]
+    },
+    "shell": {
+      "description": "Spawn a shell within the project virtual environment",
+      "flags": [
+        { "names": ["-E", "--extras"], "arg": "string", "description": "Extras to activate" },
+        { "names": ["--with"], "arg": "string", "description": "Optional dependency groups to include" }
+      ]
+    },
+    "check": {
+      "description": "Validate pyproject.toml and the lock file",
+      "flags": [
+        { "names": ["--lock"], "arg": "none", "description": "Verify that poetry.lock is consistent" }
+      ]
+    },
+    "build": {
+      "description": "Build source and wheel packages",
+      "flags": [
+        { "names": ["-f", "--format"], "arg": "choice", "description": "Package format to build", "choices": [
+          { "value": "sdist", "description": "Source distribution" },
+          { "value": "wheel", "description": "Wheel distribution" }
+        ] },
+        { "names": ["-o", "--output"], "arg": "directory", "description": "Directory to write built packages to" },
+        { "names": ["--clean"], "arg": "none", "description": "Clean the output directory before building" }
+      ]
+    },
+    "publish": {
+      "description": "Publish a package to a package repository",
+      "flags": [
+        { "names": ["-r", "--repository"], "arg": "string", "description": "Repository to publish to" },
+        { "names": ["-u", "--username"], "arg": "string", "description": "Repository username" },
+        { "names": ["-p", "--password"], "arg": "string", "description": "Repository password" },
+        { "names": ["--cert"], "arg": "file", "description": "Certificate authority bundle path" },
+        { "names": ["--client-cert"], "arg": "file", "description": "Client certificate path" },
+        { "names": ["--build"], "arg": "none", "description": "Build the package before publishing" },
+        { "names": ["--skip-existing"], "arg": "none", "description": "Skip files that already exist on the repository" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Perform all actions except uploading" }
+      ]
+    },
+    "version": {
+      "description": "Show or bump the project version",
+      "flags": [
+        { "names": ["-s", "--short"], "arg": "none", "description": "Show only the version number" },
+        { "names": ["--next"], "arg": "choice", "description": "Bump to the next semantic version", "choices": [
+          { "value": "patch", "description": "Increment patch version" },
+          { "value": "minor", "description": "Increment minor version" },
+          { "value": "major", "description": "Increment major version" },
+          { "value": "prepatch", "description": "Increment prepatch version" },
+          { "value": "preminor", "description": "Increment preminor version" },
+          { "value": "premajor", "description": "Increment premajor version" },
+          { "value": "prerelease", "description": "Increment prerelease version" }
+        ] },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show the new version without changing files" }
+      ],
+      "args": [{ "type": "string", "description": "Explicit version number to set" }]
+    },
+    "export": {
+      "description": "Export the lock file to another format",
+      "flags": [
+        { "names": ["-f", "--format"], "arg": "choice", "description": "Export format", "choices": [
+          { "value": "requirements.txt", "description": "Requirements file format" },
+          { "value": "constraints.txt", "description": "Constraints file format" },
+          { "value": "pylock.toml", "description": "PEP 751 lock file format" }
+        ] },
+        { "names": ["-o", "--output"], "arg": "file", "description": "Write exported output to the given file" },
+        { "names": ["-E", "--extras"], "arg": "string", "description": "Extras to include" },
+        { "names": ["--all-extras"], "arg": "none", "description": "Include all extras" },
+        { "names": ["--with"], "arg": "string", "description": "Optional dependency groups to include" },
+        { "names": ["--without"], "arg": "string", "description": "Dependency groups to exclude" },
+        { "names": ["--only"], "arg": "string", "description": "Only include the specified dependency groups" },
+        { "names": ["--without-hashes"], "arg": "none", "description": "Exclude hashes from the export" },
+        { "names": ["--with-credentials"], "arg": "none", "description": "Include credentials in repository URLs" }
+      ]
+    },
+    "env": {
+      "description": "Interact with Poetry virtual environments",
+      "subcommands": {
+        "info": {
+          "description": "Show information about the current environment",
+          "flags": [
+            { "names": ["--path"], "arg": "none", "description": "Show only the environment path" },
+            { "names": ["--executable"], "arg": "none", "description": "Show only the Python executable path" },
+            { "names": ["--version"], "arg": "none", "description": "Show only the Python version" }
+          ]
+        },
+        "list": {
+          "description": "List all virtual environments associated with the project",
+          "flags": [
+            { "names": ["--full-path"], "arg": "none", "description": "Show full paths" }
+          ]
+        },
+        "remove": {
+          "description": "Remove a virtual environment",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Remove all virtual environments" }
+          ],
+          "args": [{ "type": "string", "description": "Environment to remove" }]
+        },
+        "use": {
+          "description": "Activate or create a virtual environment",
+          "args": [{ "type": "executable", "description": "Python executable or environment name" }]
+        }
+      }
+    },
+    "config": {
+      "description": "Read or modify Poetry configuration",
+      "flags": [
+        { "names": ["--global"], "arg": "none", "description": "Use the global configuration file" },
+        { "names": ["--local"], "arg": "none", "description": "Use the project configuration file" },
+        { "names": ["--unset"], "arg": "none", "description": "Remove the configuration key" },
+        { "names": ["--list"], "arg": "none", "description": "List configuration values" }
+      ],
+      "args": [{ "type": "string", "description": "Configuration key and optional value" }]
+    },
+    "cache": {
+      "description": "Manage the Poetry cache",
+      "subcommands": {
+        "list": {
+          "description": "List cached artifacts"
+        },
+        "clear": {
+          "description": "Clear cached artifacts",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Clear all cache entries" }
+          ],
+          "args": [{ "type": "string", "description": "Cache name to clear" }]
+        }
+      }
+    },
+    "debug": {
+      "description": "Debug Poetry internals",
+      "subcommands": {
+        "info": {
+          "description": "Show Poetry and environment information"
+        },
+        "resolve": {
+          "description": "Resolve dependencies for debugging",
+          "flags": [
+            { "names": ["-E", "--extras"], "arg": "string", "description": "Extras to include" },
+            { "names": ["--python"], "arg": "string", "description": "Python version constraint" }
+          ],
+          "args": [{ "type": "string", "description": "Package to resolve" }]
+        },
+        "tags": {
+          "description": "Show compatible platform tags",
+          "flags": [
+            { "names": ["--python"], "arg": "string", "description": "Python version constraint" }
+          ],
+          "args": [{ "type": "string", "description": "Package whose tags are shown" }]
+        }
+      }
+    },
+    "source": {
+      "description": "Manage repository sources",
+      "subcommands": {
+        "add": {
+          "description": "Add a repository source",
+          "flags": [
+            { "names": ["--priority"], "arg": "choice", "description": "Source priority", "choices": [
+              { "value": "primary", "description": "Primary source" },
+              { "value": "supplemental", "description": "Supplemental source" },
+              { "value": "explicit", "description": "Explicitly referenced source" },
+              { "value": "default", "description": "Default priority" }
+            ] }
+          ],
+          "args": [
+            { "type": "string", "description": "Source name" },
+            { "type": "string", "description": "Source URL" }
+          ]
+        },
+        "show": {
+          "description": "Show configured repository sources",
+          "args": [{ "type": "string", "description": "Source name" }]
+        },
+        "remove": {
+          "description": "Remove a repository source",
+          "args": [{ "type": "string", "description": "Source name" }]
+        }
+      }
+    },
+    "about": {
+      "description": "Show information about Poetry"
+    },
+    "self": {
+      "description": "Manage the Poetry installation and its plugins",
+      "subcommands": {
+        "add": {
+          "description": "Install a Poetry plugin",
+          "args": [{ "type": "string", "description": "Plugin package to install" }]
+        },
+        "remove": {
+          "description": "Remove a Poetry plugin",
+          "args": [{ "type": "string", "description": "Plugin package to remove" }]
+        },
+        "update": {
+          "description": "Update Poetry to the latest version",
+          "flags": [
+            { "names": ["--preview"], "arg": "none", "description": "Allow preview releases" },
+            { "names": ["--dry-run"], "arg": "none", "description": "Report changes without applying them" }
+          ]
+        },
+        "show": {
+          "description": "Show Poetry installation and plugin information",
+          "flags": [
+            { "names": ["--plugins"], "arg": "none", "description": "Show installed plugins" },
+            { "names": ["--addons"], "arg": "none", "description": "Show installed plugins and addons" }
+          ]
+        }
+      }
+    },
+    "list": {
+      "description": "List available Poetry commands"
+    },
+    "search": {
+      "description": "Search for packages on a repository",
+      "args": [{ "type": "string", "description": "Search query" }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  }
+}

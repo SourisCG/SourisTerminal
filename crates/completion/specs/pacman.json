@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "command": "pacman",
+  "description": "Package manager for Arch Linux and derivatives",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["--config"], "arg": "file", "description": "Use an alternate configuration file"},
+    {"names": ["--dbpath"], "arg": "directory", "description": "Use an alternate database location"},
+    {"names": ["--root"], "arg": "directory", "description": "Use an alternate installation root"},
+    {"names": ["--sysroot"], "arg": "directory", "description": "Use an alternate system root"},
+    {"names": ["--cachedir"], "arg": "directory", "description": "Use an alternate package cache location"},
+    {"names": ["--gpgdir"], "arg": "directory", "description": "Use an alternate GPG directory"},
+    {"names": ["--hookdir"], "arg": "directory", "description": "Use alternate hook directories"},
+    {"names": ["--arch"], "arg": "string", "description": "Set the architecture"},
+    {"names": ["--color"], "arg": "choice", "description": "Control color output", "choices": [{"value": "auto", "description": "Use color when appropriate"}, {"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}]},
+    {"names": ["--confirm"], "arg": "none", "description": "Ask for confirmation"},
+    {"names": ["--noconfirm"], "arg": "none", "description": "Do not ask for confirmation"},
+    {"names": ["--verbose"], "arg": "none", "description": "Be verbose"},
+    {"names": ["--debug"], "arg": "none", "description": "Display debug messages"},
+    {"names": ["--noprogressbar"], "arg": "none", "description": "Do not show a progress bar"},
+    {"names": ["--noscriptlet"], "arg": "none", "description": "Do not execute install scriptlets"},
+    {"names": ["--print"], "arg": "none", "description": "Print targets instead of executing"},
+    {"names": ["--print-format"], "arg": "string", "description": "Print targets using the given format"},
+    {"names": ["--disable-download-timeout"], "arg": "none", "description": "Disable download timeout"},
+    {"names": ["-S", "--sync"], "arg": "none", "description": "Synchronize packages"},
+    {"names": ["-Q", "--query"], "arg": "none", "description": "Query the package database"},
+    {"names": ["-R", "--remove"], "arg": "none", "description": "Remove packages"},
+    {"names": ["-U", "--upgrade"], "arg": "none", "description": "Upgrade or add packages"},
+    {"names": ["-D", "--database"], "arg": "none", "description": "Modify the package database"},
+    {"names": ["-F", "--files"], "arg": "none", "description": "Query files in package databases"},
+    {"names": ["-T", "--deptest"], "arg": "none", "description": "Check dependencies"},
+    {"names": ["-H"], "arg": "none", "description": "Display help information"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "subcommands": {
+    "query": {
+      "description": "Query the package database",
+      "flags": [
+        {"names": ["-i", "--info"], "arg": "none", "description": "View package information"},
+        {"names": ["-s", "--search"], "arg": "none", "description": "Search repositories for packages"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List files owned by a package"},
+        {"names": ["-o", "--owns"], "arg": "file", "description": "Query package owning a file"},
+        {"names": ["-p", "--file"], "arg": "file", "description": "Query a package file"},
+        {"names": ["-g", "--groups"], "arg": "none", "description": "View members of a package group"},
+        {"names": ["-c", "--changelog"], "arg": "none", "description": "View package changelog"},
+        {"names": ["-d", "--deps"], "arg": "none", "description": "List package dependencies"},
+        {"names": ["-k", "--check"], "arg": "none", "description": "Check package file integrity"},
+        {"names": ["-e", "--explicit"], "arg": "none", "description": "List explicitly installed packages"},
+        {"names": ["-m", "--foreign"], "arg": "none", "description": "List foreign packages"},
+        {"names": ["-n", "--native"], "arg": "none", "description": "List native packages"},
+        {"names": ["-t", "--unrequired"], "arg": "none", "description": "List packages not required by others"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Show less information"},
+        {"names": ["-u", "--upgrades"], "arg": "none", "description": "List upgradable packages"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "remove": {
+      "description": "Remove packages",
+      "flags": [
+        {"names": ["-c", "--cascade"], "arg": "none", "description": "Remove packages and all dependents"},
+        {"names": ["-n", "--nosave"], "arg": "none", "description": "Do not save configuration files"},
+        {"names": ["-s", "--recursive"], "arg": "none", "description": "Remove dependencies not needed"},
+        {"names": ["-u", "--unneeded"], "arg": "none", "description": "Remove targets not required by others"},
+        {"names": ["-d", "--nodeps"], "arg": "none", "description": "Skip dependency checks"},
+        {"names": ["--dbonly"], "arg": "none", "description": "Only modify the database"},
+        {"names": ["--noscriptlet"], "arg": "none", "description": "Do not execute install scriptlets"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "sync": {
+      "description": "Synchronize packages",
+      "flags": [
+        {"names": ["-y", "--refresh"], "arg": "none", "description": "Download fresh package databases"},
+        {"names": ["-u", "--sysupgrade"], "arg": "none", "description": "Upgrade installed packages"},
+        {"names": ["-s", "--search"], "arg": "none", "description": "Search repositories for packages"},
+        {"names": ["-i", "--info"], "arg": "none", "description": "View package information"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List packages in a repository"},
+        {"names": ["-g", "--groups"], "arg": "none", "description": "View members of a package group"},
+        {"names": ["-c", "--clean"], "arg": "none", "description": "Remove old packages from cache"},
+        {"names": ["-p", "--print"], "arg": "none", "description": "Print targets"},
+        {"names": ["--needed"], "arg": "none", "description": "Do not reinstall up-to-date packages"},
+        {"names": ["--asdeps"], "arg": "none", "description": "Install as a dependency"},
+        {"names": ["--asexplicit"], "arg": "none", "description": "Install as explicitly installed"},
+        {"names": ["--overwrite"], "arg": "string", "description": "Overwrite conflicting files"},
+        {"names": ["--ignore"], "arg": "string", "description": "Ignore package upgrades"},
+        {"names": ["--ignoregroup"], "arg": "string", "description": "Ignore package group upgrades"},
+        {"names": ["-d", "--nodeps"], "arg": "none", "description": "Skip dependency checks"},
+        {"names": ["--dbonly"], "arg": "none", "description": "Only modify the database"},
+        {"names": ["--downloadonly"], "arg": "none", "description": "Download packages without installing"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade or add packages",
+      "flags": [
+        {"names": ["--needed"], "arg": "none", "description": "Do not reinstall up-to-date packages"},
+        {"names": ["--asdeps"], "arg": "none", "description": "Install as a dependency"},
+        {"names": ["--asexplicit"], "arg": "none", "description": "Install as explicitly installed"},
+        {"names": ["--overwrite"], "arg": "string", "description": "Overwrite conflicting files"},
+        {"names": ["-d", "--nodeps"], "arg": "none", "description": "Skip dependency checks"},
+        {"names": ["--dbonly"], "arg": "none", "description": "Only modify the database"},
+        {"names": ["--noscriptlet"], "arg": "none", "description": "Do not execute install scriptlets"}
+      ],
+      "args": [
+        {"type": "file", "description": "Package files"}
+      ]
+    },
+    "database": {
+      "description": "Modify the package database",
+      "flags": [
+        {"names": ["--asdeps"], "arg": "none", "description": "Mark packages as dependencies"},
+        {"names": ["--asexplicit"], "arg": "none", "description": "Mark packages as explicitly installed"},
+        {"names": ["-k", "--check"], "arg": "none", "description": "Check whether packages are installed"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "files": {
+      "description": "Query files in package databases",
+      "flags": [
+        {"names": ["-l", "--list"], "arg": "none", "description": "List files owned by packages"},
+        {"names": ["-x", "--regex"], "arg": "none", "description": "Treat patterns as regular expressions"},
+        {"names": ["-y", "--refresh"], "arg": "none", "description": "Download fresh files databases"},
+        {"names": ["--machinereadable"], "arg": "none", "description": "Use machine-readable output"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "file", "description": "File names or patterns"}
+      ]
+    },
+    "deptest": {
+      "description": "Check dependencies",
+      "flags": [
+        {"names": ["-d", "--nodeps"], "arg": "none", "description": "Skip dependency checks"}
+      ],
+      "args": [
+        {"type": "string", "description": "Dependencies"}
+      ]
+    },
+    "version": {
+      "description": "Display version information"
+    },
+    "help": {
+      "description": "Display help information",
+      "args": [
+        {"type": "string", "description": "Topic"}
+      ]
+    },
+    "-Q": {
+      "description": "Query the package database",
+      "flags": [
+        {"names": ["-i", "--info"], "arg": "none", "description": "View package information"},
+        {"names": ["-s", "--search"], "arg": "none", "description": "Search repositories for packages"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List files owned by a package"},
+        {"names": ["-o", "--owns"], "arg": "file", "description": "Query package owning a file"},
+        {"names": ["-p", "--file"], "arg": "file", "description": "Query a package file"},
+        {"names": ["-g", "--groups"], "arg": "none", "description": "View members of a package group"},
+        {"names": ["-c", "--changelog"], "arg": "none", "description": "View package changelog"},
+        {"names": ["-d", "--deps"], "arg": "none", "description": "List package dependencies"},
+        {"names": ["-k", "--check"], "arg": "none", "description": "Check package file integrity"},
+        {"names": ["-e", "--explicit"], "arg": "none", "description": "List explicitly installed packages"},
+        {"names": ["-m", "--foreign"], "arg": "none", "description": "List foreign packages"},
+        {"names": ["-n", "--native"], "arg": "none", "description": "List native packages"},
+        {"names": ["-t", "--unrequired"], "arg": "none", "description": "List packages not required by others"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Show less information"},
+        {"names": ["-u", "--upgrades"], "arg": "none", "description": "List upgradable packages"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "-R": {
+      "description": "Remove packages",
+      "flags": [
+        {"names": ["-c", "--cascade"], "arg": "none", "description": "Remove packages and all dependents"},
+        {"names": ["-n", "--nosave"], "arg": "none", "description": "Do not save configuration files"},
+        {"names": ["-s", "--recursive"], "arg": "none", "description": "Remove dependencies not needed"},
+        {"names": ["-u", "--unneeded"], "arg": "none", "description": "Remove targets not required by others"},
+        {"names": ["-d", "--nodeps"], "arg": "none", "description": "Skip dependency checks"},
+        {"names": ["--dbonly"], "arg": "none", "description": "Only modify the database"},
+        {"names": ["--noscriptlet"], "arg": "none", "description": "Do not execute install scriptlets"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "-S": {
+      "description": "Synchronize packages",
+      "flags": [
+        {"names": ["-y", "--refresh"], "arg": "none", "description": "Download fresh package databases"},
+        {"names": ["-u", "--sysupgrade"], "arg": "none", "description": "Upgrade installed packages"},
+        {"names": ["-s", "--search"], "arg": "none", "description": "Search repositories for packages"},
+        {"names": ["-i", "--info"], "arg": "none", "description": "View package information"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List packages in a repository"},
+        {"names": ["-g", "--groups"], "arg": "none", "description": "View members of a package group"},
+        {"names": ["-c", "--clean"], "arg": "none", "description": "Remove old packages from cache"},
+        {"names": ["-p", "--print"], "arg": "none", "description": "Print targets"},
+        {"names": ["--needed"], "arg": "none", "description": "Do not reinstall up-to-date packages"},
+        {"names": ["--asdeps"], "arg": "none", "description": "Install as a dependency"},
+        {"names": ["--asexplicit"], "arg": "none", "description": "Install as explicitly installed"},
+        {"names": ["--overwrite"], "arg": "string", "description": "Overwrite conflicting files"},
+        {"names": ["--ignore"], "arg": "string", "description": "Ignore package upgrades"},
+        {"names": ["--ignoregroup"], "arg": "string", "description": "Ignore package group upgrades"},
+        {"names": ["-d", "--nodeps"], "arg": "none", "description": "Skip dependency checks"},
+        {"names": ["--dbonly"], "arg": "none", "description": "Only modify the database"},
+        {"names": ["--downloadonly"], "arg": "none", "description": "Download packages without installing"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "-U": {
+      "description": "Upgrade or add packages",
+      "args": [
+        {"type": "file", "description": "Package files"}
+      ]
+    },
+    "-D": {
+      "description": "Modify the package database",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "-F": {
+      "description": "Query files in package databases",
+      "args": [
+        {"type": "file", "description": "File names"}
+      ]
+    },
+    "-T": {
+      "description": "Check dependencies",
+      "args": [
+        {"type": "string", "description": "Dependencies"}
+      ]
+    },
+    "-V": {
+      "description": "Display version information"
+    },
+    "-H": {
+      "description": "Display help information",
+      "args": [
+        {"type": "string", "description": "Topic"}
+      ]
+    }
+  }
+}

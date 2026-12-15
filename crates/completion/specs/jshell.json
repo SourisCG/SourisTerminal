@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "command": "jshell",
+  "description": "Interactive tool for learning the Java language and prototyping",
+  "kind": "command",
+  "flags": [
+    {"names": ["-h", "-help", "--help", "-?"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show jshell version"},
+    {"names": ["-cp", "--class-path"], "arg": "string", "description": "Set search path for user classes"},
+    {"names": ["-p", "--module-path"], "arg": "directory", "description": "Set module path"},
+    {"names": ["--upgrade-module-path"], "arg": "directory", "description": "Set upgrade module path"},
+    {"names": ["--system"], "arg": "directory", "description": "Use alternate system modules"},
+    {"names": ["--add-modules"], "arg": "string", "description": "Add modules to root set"},
+    {"names": ["--limit-modules"], "arg": "string", "description": "Limit observable module graph"},
+    {"names": ["--add-exports"], "arg": "string", "description": "Export a package to modules"},
+    {"names": ["--add-opens"], "arg": "string", "description": "Open a package to modules"},
+    {"names": ["--add-reads"], "arg": "string", "description": "Add readability edge between modules"},
+    {"names": ["--patch-module"], "arg": "string", "description": "Patch a module with additional content"},
+    {"names": ["--enable-preview"], "arg": "none", "description": "Enable preview language features"},
+    {"names": ["--startup"], "arg": "file", "description": "Run startup script before interactive session"},
+    {"names": ["--no-startup"], "arg": "none", "description": "Do not run default startup scripts"},
+    {"names": ["--history"], "arg": "file", "description": "Load or save history using the given file"},
+    {"names": ["--execution"], "arg": "choice", "description": "Select execution engine", "choices": [{"value": "local", "description": "Execute in the local process"}, {"value": "remote", "description": "Execute in a remote process"}]},
+    {"names": ["--feedback"], "arg": "choice", "description": "Set feedback mode", "choices": [{"value": "concise", "description": "Concise feedback"}, {"value": "normal", "description": "Normal feedback"}, {"value": "silent", "description": "Silent feedback"}, {"value": "verbose", "description": "Verbose feedback"}]},
+    {"names": ["-q", "--quiet"], "arg": "none", "description": "Use concise feedback mode"},
+    {"names": ["-s"], "arg": "none", "description": "Use silent feedback mode"},
+    {"names": ["--prompt"], "arg": "string", "description": "Set the command prompt"},
+    {"names": ["-R"], "arg": "string", "description": "Pass a runtime option to the remote runtime"},
+    {"names": ["-C"], "arg": "string", "description": "Pass a compiler option"},
+    {"names": ["-J"], "arg": "string", "description": "Pass a JVM option"}
+  ],
+  "args": [
+    {"type": "file", "description": "Startup script files"},
+    {"type": "string", "description": "Arguments passed to the application"}
+  ]
+}

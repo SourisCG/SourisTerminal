@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "command": "vim",
+  "description": "Vi IMproved text editor",
+  "kind": "command",
+  "flags": [
+    {"names": ["-c", "--cmd"], "arg": "string", "description": "Execute command after loading first file"},
+    {"names": ["-u", "--use"], "arg": "file", "description": "Use specified vimrc file"},
+    {"names": ["-U", "--gvimrc"], "arg": "file", "description": "Use specified gvimrc file"},
+    {"names": ["-i", "--viminfo"], "arg": "file", "description": "Use specified viminfo file"},
+    {"names": ["-n"], "arg": "none", "description": "Do not use swap files"},
+    {"names": ["-N"], "arg": "none", "description": "Do not use compatible mode"},
+    {"names": ["-V", "--verbose"], "arg": "string", "description": "Verbose level"},
+    {"names": ["-o"], "arg": "none", "description": "Open files in horizontal windows"},
+    {"names": ["-O"], "arg": "none", "description": "Open files in vertical windows"},
+    {"names": ["-p"], "arg": "none", "description": "Open files in tabs"},
+    {"names": ["-d"], "arg": "none", "description": "Start in diff mode"},
+    {"names": ["-R"], "arg": "none", "description": "Read-only mode"},
+    {"names": ["-r"], "arg": "none", "description": "Recover files after crash"},
+    {"names": ["-m"], "arg": "none", "description": "Files cannot be written"},
+    {"names": ["-M"], "arg": "none", "description": "Files cannot be modified"},
+    {"names": ["-e", "--edit"], "arg": "none", "description": "Start in Ex mode"},
+    {"names": ["-E"], "arg": "none", "description": "Start in improved Ex mode"},
+    {"names": ["-s"], "arg": "none", "description": "Silent or Ex script mode"},
+    {"names": ["-S"], "arg": "file", "description": "Source session file after first file"},
+    {"names": ["-w"], "arg": "file", "description": "Write command script to file"},
+    {"names": ["-W"], "arg": "file", "description": "Append command script to file"},
+    {"names": ["-T"], "arg": "string", "description": "Set terminal type"},
+    {"names": ["-t"], "arg": "string", "description": "Edit file containing tag"},
+    {"names": ["-q"], "arg": "none", "description": "Start in quickfix mode"},
+    {"names": ["-f"], "arg": "none", "description": "Do not detach from terminal"},
+    {"names": ["-b"], "arg": "none", "description": "Binary mode"},
+    {"names": ["-l"], "arg": "none", "description": "Lisp mode"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["--clean"], "arg": "none", "description": "Start with defaults and no plugins"},
+    {"names": ["--noplugin"], "arg": "none", "description": "Do not load plugins"},
+    {"names": ["--startuptime"], "arg": "file", "description": "Write startup timing messages to file"}
+  ],
+  "args": [
+    {"type": "file", "description": "File to edit"}
+  ]
+}

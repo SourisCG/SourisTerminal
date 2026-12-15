@@ -2,17 +2,444 @@
   "version": 1,
   "command": "systemctl",
   "description": "Control the systemd system and service manager",
+  "kind": "command",
+  "platforms": ["linux"],
   "flags": [
-    { "names": ["--user"], "arg": "none", "description": "Talk to the service manager of the calling user" },
-    { "names": ["--no-pager"], "arg": "none", "description": "Do not pipe output into a pager" }
+    {"names": ["--system"], "arg": "none", "description": "Operate on the system service manager"},
+    {"names": ["--user"], "arg": "none", "description": "Operate on the user service manager"},
+    {"names": ["-H", "--host"], "arg": "string", "description": "Operate on a remote host"},
+    {"names": ["-M", "--machine"], "arg": "string", "description": "Operate on a local container"},
+    {"names": ["-t", "--type"], "arg": "choice", "description": "Filter units by type", "choices": [{"value": "service", "description": "Service unit"}, {"value": "socket", "description": "Socket unit"}, {"value": "target", "description": "Target unit"}, {"value": "mount", "description": "Mount unit"}, {"value": "automount", "description": "Automount unit"}, {"value": "swap", "description": "Swap unit"}, {"value": "timer", "description": "Timer unit"}, {"value": "path", "description": "Path unit"}, {"value": "slice", "description": "Slice unit"}, {"value": "scope", "description": "Scope unit"}, {"value": "device", "description": "Device unit"}, {"value": "snapshot", "description": "Snapshot unit"}]},
+    {"names": ["--state"], "arg": "choice", "description": "Filter units by state", "choices": [{"value": "active", "description": "Active units"}, {"value": "inactive", "description": "Inactive units"}, {"value": "failed", "description": "Failed units"}, {"value": "activating", "description": "Activating units"}, {"value": "deactivating", "description": "Deactivating units"}, {"value": "reloading", "description": "Reloading units"}, {"value": "plugged", "description": "Plugged units"}, {"value": "unplugged", "description": "Unplugged units"}]},
+    {"names": ["-a", "--all"], "arg": "none", "description": "Show all units including inactive"},
+    {"names": ["--failed"], "arg": "none", "description": "Show only failed units"},
+    {"names": ["--full"], "arg": "none", "description": "Do not ellipsize output"},
+    {"names": ["--no-pager"], "arg": "none", "description": "Do not pipe output into a pager"},
+    {"names": ["--no-legend"], "arg": "none", "description": "Do not print legend"},
+    {"names": ["--plain"], "arg": "none", "description": "Use plain output"},
+    {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"},
+    {"names": ["-n", "--lines"], "arg": "string", "description": "Number of journal lines to show"},
+    {"names": ["-o", "--output"], "arg": "choice", "description": "Journal output format", "choices": [{"value": "short", "description": "Short output"}, {"value": "short-full", "description": "Short full output"}, {"value": "short-iso", "description": "Short ISO output"}, {"value": "short-precise", "description": "Short precise output"}, {"value": "short-monotonic", "description": "Short monotonic output"}, {"value": "short-unix", "description": "Short Unix output"}, {"value": "verbose", "description": "Verbose output"}, {"value": "json", "description": "JSON output"}, {"value": "json-pretty", "description": "Pretty JSON output"}, {"value": "json-sse", "description": "JSON SSE output"}, {"value": "cat", "description": "Raw output"}, {"value": "with-unit", "description": "Include unit name"}]},
+    {"names": ["--now"], "arg": "none", "description": "Start or stop unit now"},
+    {"names": ["-f", "--force"], "arg": "none", "description": "Force operation"},
+    {"names": ["--runtime"], "arg": "none", "description": "Apply changes at runtime only"},
+    {"names": ["--root"], "arg": "directory", "description": "Operate on an alternate root"},
+    {"names": ["--global"], "arg": "none", "description": "Use global configuration"},
+    {"names": ["--no-ask-password"], "arg": "none", "description": "Do not query for passwords"},
+    {"names": ["--no-block"], "arg": "none", "description": "Do not wait for operation to finish"},
+    {"names": ["--wait"], "arg": "none", "description": "Wait for transaction to complete"},
+    {"names": ["--kill-who"], "arg": "choice", "description": "Select which processes to kill", "choices": [{"value": "main", "description": "Main process"}, {"value": "control", "description": "Control process"}, {"value": "all", "description": "All processes"}]},
+    {"names": ["--signal"], "arg": "string", "description": "Signal to send"},
+    {"names": ["--what"], "arg": "string", "description": "Processes to kill or clean"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show systemd version"}
   ],
   "subcommands": {
-    "status": { "description": "Show terse runtime status information about units" },
-    "start": { "description": "Start (activate) one or more units" },
-    "stop": { "description": "Stop (deactivate) one or more units" },
-    "restart": { "description": "Stop and then start one or more units" },
-    "enable": { "description": "Enable one or more units" },
-    "disable": { "description": "Disable one or more units" },
-    "daemon-reload": { "description": "Reload systemd manager configuration" }
+    "status": {
+      "description": "Show runtime status of units",
+      "flags": [
+        {"names": ["--full"], "arg": "none", "description": "Do not ellipsize output"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--lines"], "arg": "string", "description": "Number of journal lines to show"},
+        {"names": ["--all"], "arg": "none", "description": "Show all units"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "start": {
+      "description": "Start units",
+      "flags": [
+        {"names": ["--now"], "arg": "none", "description": "Also enable units"},
+        {"names": ["--no-block"], "arg": "none", "description": "Do not wait for start"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "stop": {
+      "description": "Stop units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "restart": {
+      "description": "Restart units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "reload": {
+      "description": "Reload units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "try-restart": {
+      "description": "Restart active units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "reload-or-restart": {
+      "description": "Reload or restart units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "try-reload-or-restart": {
+      "description": "Reload or restart active units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "isolate": {
+      "description": "Start a unit and stop all others",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "kill": {
+      "description": "Send a signal to processes of a unit",
+      "flags": [
+        {"names": ["--signal"], "arg": "string", "description": "Signal to send"},
+        {"names": ["--kill-who"], "arg": "choice", "description": "Select processes to kill", "choices": [{"value": "main", "description": "Main process"}, {"value": "control", "description": "Control process"}, {"value": "all", "description": "All processes"}]}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "clean": {
+      "description": "Remove runtime files of units",
+      "flags": [
+        {"names": ["--what"], "arg": "string", "description": "Files to clean"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "freeze": {
+      "description": "Freeze processes of units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "thaw": {
+      "description": "Thaw frozen units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "list-units": {
+      "description": "List loaded and active units",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all units"},
+        {"names": ["--type"], "arg": "string", "description": "Filter by unit type"},
+        {"names": ["--state"], "arg": "string", "description": "Filter by state"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit patterns"}
+      ]
+    },
+    "list-unit-files": {
+      "description": "List installed unit files",
+      "flags": [
+        {"names": ["--type"], "arg": "string", "description": "Filter by unit type"},
+        {"names": ["--state"], "arg": "string", "description": "Filter by state"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit patterns"}
+      ]
+    },
+    "list-sockets": {
+      "description": "List listening sockets",
+      "args": [
+        {"type": "string", "description": "Socket patterns"}
+      ]
+    },
+    "list-timers": {
+      "description": "List timer units",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show inactive timers"}
+      ],
+      "args": [
+        {"type": "string", "description": "Timer patterns"}
+      ]
+    },
+    "list-paths": {
+      "description": "List path units",
+      "args": [
+        {"type": "string", "description": "Path patterns"}
+      ]
+    },
+    "list-jobs": {
+      "description": "List pending jobs"
+    },
+    "list-dependencies": {
+      "description": "Show unit dependency tree",
+      "flags": [
+        {"names": ["--reverse"], "arg": "none", "description": "Show reverse dependencies"},
+        {"names": ["--all"], "arg": "none", "description": "Show all dependencies"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "list-automounts": {
+      "description": "List automount units"
+    },
+    "list-machines": {
+      "description": "List local containers and hosts"
+    },
+    "show": {
+      "description": "Show properties of units or manager",
+      "flags": [
+        {"names": ["-p", "--property"], "arg": "string", "description": "Show only the specified property"},
+        {"names": ["--value"], "arg": "none", "description": "Show only property values"},
+        {"names": ["--all"], "arg": "none", "description": "Show all properties"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "cat": {
+      "description": "Show unit file contents",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "help": {
+      "description": "Show help for command or unit",
+      "args": [
+        {"type": "string", "description": "Command or unit"}
+      ]
+    },
+    "is-active": {
+      "description": "Check whether units are active",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "is-enabled": {
+      "description": "Check whether unit files are enabled",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "is-failed": {
+      "description": "Check whether units are failed",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "is-system-running": {
+      "description": "Check whether the system is operational"
+    },
+    "enable": {
+      "description": "Enable unit files",
+      "flags": [
+        {"names": ["--now"], "arg": "none", "description": "Start units after enabling"},
+        {"names": ["--runtime"], "arg": "none", "description": "Enable at runtime only"},
+        {"names": ["--force"], "arg": "none", "description": "Force enabling"},
+        {"names": ["--global"], "arg": "none", "description": "Use global configuration"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "disable": {
+      "description": "Disable unit files",
+      "flags": [
+        {"names": ["--now"], "arg": "none", "description": "Stop units after disabling"},
+        {"names": ["--runtime"], "arg": "none", "description": "Disable at runtime only"},
+        {"names": ["--force"], "arg": "none", "description": "Force disabling"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "reenable": {
+      "description": "Reenable unit files",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "preset": {
+      "description": "Enable or disable units according to preset files",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "preset-all": {
+      "description": "Apply preset files to all units"
+    },
+    "mask": {
+      "description": "Mask unit files",
+      "flags": [
+        {"names": ["--now"], "arg": "none", "description": "Stop units before masking"},
+        {"names": ["--runtime"], "arg": "none", "description": "Mask at runtime only"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "unmask": {
+      "description": "Unmask unit files",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "link": {
+      "description": "Link unit files",
+      "flags": [
+        {"names": ["--force"], "arg": "none", "description": "Replace existing links"}
+      ],
+      "args": [
+        {"type": "file", "description": "Unit files"}
+      ]
+    },
+    "revert": {
+      "description": "Revert unit files to vendor versions",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "edit": {
+      "description": "Edit unit files",
+      "flags": [
+        {"names": ["--runtime"], "arg": "none", "description": "Edit runtime configuration"},
+        {"names": ["--full"], "arg": "none", "description": "Edit full unit file"},
+        {"names": ["--force"], "arg": "none", "description": "Force editing"}
+      ],
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "set-property": {
+      "description": "Set properties at runtime",
+      "args": [
+        {"type": "string", "description": "Unit and property"}
+      ]
+    },
+    "show-environment": {
+      "description": "Show environment variables of the manager",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all variables"}
+      ]
+    },
+    "set-environment": {
+      "description": "Set environment variables of the manager",
+      "args": [
+        {"type": "string", "description": "Variable assignments"}
+      ]
+    },
+    "unset-environment": {
+      "description": "Unset environment variables of the manager",
+      "args": [
+        {"type": "string", "description": "Variable names"}
+      ]
+    },
+    "import-environment": {
+      "description": "Import environment variables into the manager",
+      "args": [
+        {"type": "string", "description": "Variable names"}
+      ]
+    },
+    "daemon-reload": {
+      "description": "Reload the systemd manager configuration"
+    },
+    "daemon-reexec": {
+      "description": "Reexecute the systemd manager"
+    },
+    "log-level": {
+      "description": "Get or set the log level",
+      "args": [
+        {"type": "string", "description": "Log level"}
+      ]
+    },
+    "log-target": {
+      "description": "Get or set the log target",
+      "args": [
+        {"type": "string", "description": "Log target"}
+      ]
+    },
+    "service-log-level": {
+      "description": "Get or set the log level of a service",
+      "args": [
+        {"type": "string", "description": "Service and level"}
+      ]
+    },
+    "service-log-target": {
+      "description": "Get or set the log target of a service",
+      "args": [
+        {"type": "string", "description": "Service and target"}
+      ]
+    },
+    "reset-failed": {
+      "description": "Reset failed state of units",
+      "args": [
+        {"type": "string", "description": "Unit names"}
+      ]
+    },
+    "default": {
+      "description": "Enter the default target"
+    },
+    "get-default": {
+      "description": "Show the default target"
+    },
+    "set-default": {
+      "description": "Set the default target",
+      "args": [
+        {"type": "string", "description": "Target unit"}
+      ]
+    },
+    "switch-root": {
+      "description": "Switch to a new root filesystem",
+      "args": [
+        {"type": "directory", "description": "New root"}
+      ]
+    },
+    "emergency": {
+      "description": "Enter emergency mode"
+    },
+    "rescue": {
+      "description": "Enter rescue mode"
+    },
+    "halt": {
+      "description": "Halt the system"
+    },
+    "poweroff": {
+      "description": "Power off the system"
+    },
+    "reboot": {
+      "description": "Reboot the system"
+    },
+    "kexec": {
+      "description": "Reboot using kexec"
+    },
+    "suspend": {
+      "description": "Suspend the system"
+    },
+    "hibernate": {
+      "description": "Hibernate the system"
+    },
+    "hybrid-sleep": {
+      "description": "Hibernate and suspend the system"
+    },
+    "suspend-then-hibernate": {
+      "description": "Suspend then hibernate the system"
+    },
+    "exit": {
+      "description": "Exit the systemd manager"
+    }
   }
 }

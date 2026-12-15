@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use souris_command_history::{HistoryConfig, HistoryStore};
 use souris_completion::{
-    CandidateSource, CompletionEngine, CompletionRequest, DEFAULT_COMPLETION_LIMIT, SpecRegistry,
+    CandidateSource, CompletionEngine, CompletionRequest, DEFAULT_COMPLETION_LIMIT, ShellContext,
+    SpecRegistry,
 };
 
 #[test]
@@ -30,6 +31,7 @@ fn ranks_history_first_deduplicates_across_sources_and_supports_async_cancellati
         cursor_byte: 2,
         cwd: dir.path().to_path_buf(),
         limit: DEFAULT_COMPLETION_LIMIT,
+        shell: ShellContext::any(),
     });
     assert!(!resp.candidates.is_empty());
     assert_eq!(resp.candidates[0].source, CandidateSource::History);

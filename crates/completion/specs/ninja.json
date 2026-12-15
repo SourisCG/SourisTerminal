@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "command": "ninja",
+  "description": "Small build system focused on speed",
+  "kind": "command",
+  "flags": [
+    {"names": ["-f", "--file"], "arg": "file", "description": "Specify input build file"},
+    {"names": ["-t", "--tool"], "arg": "choice", "description": "Run a subtool", "choices": [
+      {"value": "browse", "description": "Browse dependency graph in browser"},
+      {"value": "clean", "description": "Clean built files"},
+      {"value": "commands", "description": "List all commands required to rebuild"},
+      {"value": "compdb", "description": "Dump JSON compilation database"},
+      {"value": "deps", "description": "Show dependencies stored in deps log"},
+      {"value": "graph", "description": "Output dependency graph in Graphviz format"},
+      {"value": "inputs", "description": "List all inputs required to rebuild targets"},
+      {"value": "list", "description": "List tools"},
+      {"value": "missingdeps", "description": "Check for missing dependencies"},
+      {"value": "query", "description": "Show inputs and outputs for target"},
+      {"value": "recompact", "description": "Recompact ninja logs"},
+      {"value": "restat", "description": "Update timestamps in build log"},
+      {"value": "rules", "description": "List all rules"},
+      {"value": "targets", "description": "List all targets"}
+    ]},
+    {"names": ["-C", "--directory"], "arg": "directory", "description": "Change to directory before doing anything"},
+    {"names": ["-j", "--jobs"], "arg": "string", "description": "Run specified number of jobs in parallel"},
+    {"names": ["-k", "--keep-going"], "arg": "string", "description": "Keep going until specified number of failures"},
+    {"names": ["-l", "--load-limit"], "arg": "string", "description": "Do not start new jobs if load exceeds limit"},
+    {"names": ["-n", "--dry-run"], "arg": "none", "description": "Dry run; do not execute commands"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Show all command lines while building"},
+    {"names": ["-d", "--debug"], "arg": "choice", "description": "Enable debugging mode", "choices": [
+      {"value": "stats", "description": "Print operation counts"},
+      {"value": "explain", "description": "Explain why command is run"},
+      {"value": "keepdepfile", "description": "Keep depfile after reading"},
+      {"value": "keeprsp", "description": "Keep response file after reading"},
+      {"value": "nostatcache", "description": "Do not use stat cache"},
+      {"value": "list", "description": "List debug modes"}
+    ]},
+    {"names": ["-w", "--warning"], "arg": "string", "description": "Adjust warnings"},
+    {"names": ["-q", "--quiet"], "arg": "none", "description": "Do not print progress status"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Targets to build"}
+  ]
+}

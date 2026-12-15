@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "command": "touch",
+  "description": "Change file access and modification times",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a"], "arg": "none", "description": "Change only the access time"},
+    {"names": ["-m"], "arg": "none", "description": "Change only the modification time"},
+    {"names": ["-c", "--no-create"], "arg": "none", "description": "Do not create files that do not exist"},
+    {"names": ["-d", "--date"], "arg": "string", "description": "Parse and use specified date string"},
+    {"names": ["-f"], "arg": "none", "description": "Ignored for BSD compatibility"},
+    {"names": ["-h", "--no-dereference"], "arg": "none", "description": "Change symlink timestamp instead of target"},
+    {"names": ["-r", "--reference"], "arg": "file", "description": "Use timestamps of reference file"},
+    {"names": ["-t"], "arg": "string", "description": "Use specified timestamp format"},
+    {"names": ["--time"], "arg": "choice", "description": "Choose which timestamp to change", "choices": [
+      {"value": "atime", "description": "Access time"},
+      {"value": "access", "description": "Access time"},
+      {"value": "mtime", "description": "Modification time"},
+      {"value": "modify", "description": "Modification time"}
+    ]},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "File to touch"}
+  ]
+}

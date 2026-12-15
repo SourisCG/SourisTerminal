@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "command": "taskkill",
+  "description": "End one or more processes or tasks",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/s"], "arg": "string", "description": "Specify remote system to connect to"},
+    {"names": ["/u"], "arg": "string", "description": "Specify user context for remote system"},
+    {"names": ["/p"], "arg": "string", "description": "Specify password for user context"},
+    {"names": ["/fi"], "arg": "string", "description": "Filter tasks matching specified criteria"},
+    {"names": ["/pid"], "arg": "string", "description": "Specify process ID to terminate"},
+    {"names": ["/im"], "arg": "string", "description": "Specify image name to terminate"},
+    {"names": ["/f"], "arg": "none", "description": "Force termination of processes"},
+    {"names": ["/t"], "arg": "none", "description": "Terminate child processes started by process"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Process ID or image name to terminate"}
+  ]
+}

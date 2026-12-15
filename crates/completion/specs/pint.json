@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "command": "pint",
+  "description": "Laravel code style fixer powered by PHP-CS-Fixer",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Pint version and exit" },
+    { "names": ["--preset"], "arg": "choice", "description": "Coding style preset to use", "choices": [
+      { "value": "laravel", "description": "Laravel preset" },
+      { "value": "per", "description": "PER Coding Style preset" },
+      { "value": "psr12", "description": "PSR-12 preset" },
+      { "value": "symfony", "description": "Symfony preset" },
+      { "value": "empty", "description": "Empty preset with no rules" }
+    ] },
+    { "names": ["-t", "--test"], "arg": "none", "description": "Check formatting without modifying files" },
+    { "names": ["--dirty"], "arg": "none", "description": "Only format files with uncommitted git changes" },
+    { "names": ["--diff"], "arg": "none", "description": "Show a diff of changes instead of applying them" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity; may be repeated" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Do not output any message" },
+    { "names": ["--config"], "arg": "file", "description": "Path to the pint.json configuration file" },
+    { "names": ["--cache-file"], "arg": "file", "description": "Path to the cache file" },
+    { "names": ["--no-cache"], "arg": "none", "description": "Disable the formatting cache" },
+    { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+      { "value": "txt", "description": "Plain text output" },
+      { "value": "json", "description": "JSON output" }
+    ] },
+    { "names": ["--ansi"], "arg": "none", "description": "Force ANSI output" },
+    { "names": ["--no-ansi"], "arg": "none", "description": "Disable ANSI output" },
+    { "names": ["--repair"], "arg": "none", "description": "Attempt to repair files after formatting" },
+    { "names": ["--parallel"], "arg": "none", "description": "Run formatting in parallel" }
+  ],
+  "args": [{ "type": "file", "description": "Files or directories to format" }]
+}

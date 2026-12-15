@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "command": "ufw",
+  "description": "Program for managing a netfilter firewall",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["--dry-run"], "arg": "none", "description": "Only print changes without applying"},
+    {"names": ["--force"], "arg": "none", "description": "Skip interactive confirmation"},
+    {"names": ["--verbose"], "arg": "none", "description": "Show verbose status output"},
+    {"names": ["--no-debug"], "arg": "none", "description": "Disable debug output"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "subcommands": {
+    "enable": {
+      "description": "Enable the firewall"
+    },
+    "disable": {
+      "description": "Disable the firewall"
+    },
+    "reload": {
+      "description": "Reload the firewall"
+    },
+    "reset": {
+      "description": "Reset all firewall rules"
+    },
+    "status": {
+      "description": "Show firewall status",
+      "flags": [
+        {"names": ["--verbose"], "arg": "none", "description": "Show verbose status"},
+        {"names": ["--numbered"], "arg": "none", "description": "Number rules"}
+      ],
+      "args": [
+        {"type": "choice", "description": "Status view mode", "choices": [
+          {"value": "verbose", "description": "Verbose status"},
+          {"value": "numbered", "description": "Numbered rules"}
+        ]}
+      ]
+    },
+    "allow": {
+      "description": "Allow traffic matching rule",
+      "args": [
+        {"type": "string", "description": "Port, service, or from/to rule specification"}
+      ]
+    },
+    "deny": {
+      "description": "Deny traffic matching rule",
+      "args": [
+        {"type": "string", "description": "Port, service, or from/to rule specification"}
+      ]
+    },
+    "reject": {
+      "description": "Reject traffic matching rule",
+      "args": [
+        {"type": "string", "description": "Port, service, or from/to rule specification"}
+      ]
+    },
+    "limit": {
+      "description": "Limit connections matching rule",
+      "args": [
+        {"type": "string", "description": "Port, service, or from/to rule specification"}
+      ]
+    },
+    "delete": {
+      "description": "Delete a firewall rule",
+      "args": [
+        {"type": "string", "description": "Rule number or rule specification"}
+      ]
+    },
+    "insert": {
+      "description": "Insert a firewall rule at specified position",
+      "args": [
+        {"type": "string", "description": "Rule number and specification"}
+      ]
+    },
+    "prepend": {
+      "description": "Prepend a firewall rule",
+      "args": [
+        {"type": "string", "description": "Rule specification"}
+      ]
+    },
+    "default": {
+      "description": "Set or show default policy",
+      "flags": [
+        {"names": ["--dry-run"], "arg": "none", "description": "Print change without applying"}
+      ],
+      "args": [
+        {"type": "choice", "description": "Default policy action", "choices": [
+          {"value": "allow", "description": "Allow by default"},
+          {"value": "deny", "description": "Deny by default"},
+          {"value": "reject", "description": "Reject by default"}
+        ]},
+        {"type": "choice", "description": "Policy direction", "choices": [
+          {"value": "incoming", "description": "Incoming traffic"},
+          {"value": "outgoing", "description": "Outgoing traffic"},
+          {"value": "routed", "description": "Routed traffic"}
+        ]}
+      ]
+    },
+    "logging": {
+      "description": "Set logging level",
+      "args": [
+        {"type": "choice", "description": "Logging level", "choices": [
+          {"value": "off", "description": "Disable logging"},
+          {"value": "low", "description": "Low logging"},
+          {"value": "medium", "description": "Medium logging"},
+          {"value": "high", "description": "High logging"},
+          {"value": "full", "description": "Full logging"}
+        ]}
+      ]
+    },
+    "app": {
+      "description": "Manage application profiles",
+      "subcommands": {
+        "list": {
+          "description": "List application profiles"
+        },
+        "info": {
+          "description": "Show application profile information",
+          "args": [{"type": "string", "description": "Application profile name"}]
+        },
+        "update": {
+          "description": "Update application profiles",
+          "args": [{"type": "string", "description": "Application profile name"}]
+        }
+      }
+    },
+    "show": {
+      "description": "Show firewall configuration",
+      "flags": [
+        {"names": ["--raw"], "arg": "none", "description": "Show raw iptables rules"}
+      ],
+      "args": [
+        {"type": "choice", "description": "Configuration section to show", "choices": [
+          {"value": "added", "description": "Show added rules"},
+          {"value": "raw", "description": "Show raw rules"},
+          {"value": "logging", "description": "Show logging configuration"},
+          {"value": "listening", "description": "Show listening ports"}
+        ]}
+      ]
+    },
+    "route": {
+      "description": "Manage routed traffic rules",
+      "subcommands": {
+        "allow": {
+          "description": "Allow routed traffic",
+          "args": [{"type": "string", "description": "Rule specification"}]
+        },
+        "deny": {
+          "description": "Deny routed traffic",
+          "args": [{"type": "string", "description": "Rule specification"}]
+        },
+        "reject": {
+          "description": "Reject routed traffic",
+          "args": [{"type": "string", "description": "Rule specification"}]
+        },
+        "limit": {
+          "description": "Limit routed traffic",
+          "args": [{"type": "string", "description": "Rule specification"}]
+        }
+      }
+    }
+  }
+}

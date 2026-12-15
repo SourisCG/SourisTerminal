@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "command": "cls",
+  "description": "Clear the terminal screen",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": []
+}

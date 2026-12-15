@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "command": "reg",
+  "description": "Read, write, delete, and manage registry keys and values",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "query": {
+      "description": "Display contents of a registry key",
+      "flags": [
+        {"names": ["/v"], "arg": "string", "description": "Query specific value name"},
+        {"names": ["/ve"], "arg": "none", "description": "Query default value"},
+        {"names": ["/s"], "arg": "none", "description": "Query all subkeys and values recursively"},
+        {"names": ["/f"], "arg": "string", "description": "Filter data matching pattern"},
+        {"names": ["/d"], "arg": "string", "description": "Query specific value data"},
+        {"names": ["/t"], "arg": "choice", "description": "Registry value type", "choices": [
+          {"value": "REG_SZ", "description": "String value"},
+          {"value": "REG_MULTI_SZ", "description": "Multi-string value"},
+          {"value": "REG_EXPAND_SZ", "description": "Expandable string value"},
+          {"value": "REG_DWORD", "description": "32-bit number"},
+          {"value": "REG_QWORD", "description": "64-bit number"},
+          {"value": "REG_BINARY", "description": "Binary value"},
+          {"value": "REG_NONE", "description": "No type"}
+        ]},
+        {"names": ["/c"], "arg": "none", "description": "Make query case-sensitive"},
+        {"names": ["/se"], "arg": "none", "description": "Query specified registry key only"}
+      ],
+      "args": [{"type": "string", "description": "Registry key path"}]
+    },
+    "add": {
+      "description": "Add a registry key or value",
+      "flags": [
+        {"names": ["/v"], "arg": "string", "description": "Value name to add"},
+        {"names": ["/ve"], "arg": "none", "description": "Add default value"},
+        {"names": ["/t"], "arg": "choice", "description": "Registry value type", "choices": [
+          {"value": "REG_SZ", "description": "String value"},
+          {"value": "REG_MULTI_SZ", "description": "Multi-string value"},
+          {"value": "REG_EXPAND_SZ", "description": "Expandable string value"},
+          {"value": "REG_DWORD", "description": "32-bit number"},
+          {"value": "REG_QWORD", "description": "64-bit number"},
+          {"value": "REG_BINARY", "description": "Binary value"},
+          {"value": "REG_NONE", "description": "No type"}
+        ]},
+        {"names": ["/s"], "arg": "string", "description": "Specify value separator for multi-string"},
+        {"names": ["/d"], "arg": "string", "description": "Data to assign to value"},
+        {"names": ["/f"], "arg": "none", "description": "Overwrite existing value without prompt"}
+      ],
+      "args": [{"type": "string", "description": "Registry key path"}]
+    },
+    "delete": {
+      "description": "Delete a registry key or value",
+      "flags": [
+        {"names": ["/v"], "arg": "string", "description": "Value name to delete"},
+        {"names": ["/ve"], "arg": "none", "description": "Delete default value"},
+        {"names": ["/f"], "arg": "none", "description": "Force deletion without prompt"},
+        {"names": ["/va"], "arg": "none", "description": "Delete all values under key"},
+        {"names": ["/?"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [{"type": "string", "description": "Registry key path"}]
+    },
+    "copy": {
+      "description": "Copy a registry key to another location",
+      "flags": [
+        {"names": ["/s"], "arg": "none", "description": "Copy all subkeys and values"},
+        {"names": ["/f"], "arg": "none", "description": "Overwrite existing key without prompt"}
+      ],
+      "args": [
+        {"type": "string", "description": "Source registry key"},
+        {"type": "string", "description": "Destination registry key"}
+      ]
+    },
+    "save": {
+      "description": "Save registry key to a hive file",
+      "args": [
+        {"type": "string", "description": "Registry key path"},
+        {"type": "file", "description": "Destination hive file"}
+      ]
+    },
+    "restore": {
+      "description": "Restore registry key from a hive file",
+      "args": [
+        {"type": "string", "description": "Registry key path"},
+        {"type": "file", "description": "Source hive file"}
+      ]
+    },
+    "load": {
+      "description": "Load a registry hive file into a key",
+      "args": [
+        {"type": "string", "description": "Registry key path"},
+        {"type": "file", "description": "Hive file to load"}
+      ]
+    },
+    "unload": {
+      "description": "Unload a registry hive from a key",
+      "args": [{"type": "string", "description": "Registry key path"}]
+    },
+    "compare": {
+      "description": "Compare two registry keys",
+      "flags": [
+        {"names": ["/v"], "arg": "string", "description": "Compare specific value"},
+        {"names": ["/ve"], "arg": "none", "description": "Compare default value"},
+        {"names": ["/s"], "arg": "none", "description": "Compare all subkeys and values"},
+        {"names": ["/f"], "arg": "none", "description": "Force comparison without prompt"}
+      ],
+      "args": [
+        {"type": "string", "description": "First registry key"},
+        {"type": "string", "description": "Second registry key"}
+      ]
+    },
+    "export": {
+      "description": "Export registry key to a regression file",
+      "flags": [
+        {"names": ["/y"], "arg": "none", "description": "Overwrite existing file without prompt"}
+      ],
+      "args": [
+        {"type": "string", "description": "Registry key path"},
+        {"type": "file", "description": "Destination export file"}
+      ]
+    },
+    "import": {
+      "description": "Import registry key from a regression file",
+      "args": [{"type": "file", "description": "Registry file to import"}]
+    },
+    "flags": {
+      "description": "Set registry key flags",
+      "args": [
+        {"type": "string", "description": "Registry key path"},
+        {"type": "string", "description": "Flag value"}
+      ]
+    },
+    "help": {
+      "description": "Show help for registry subcommands",
+      "args": [{"type": "string", "description": "Subcommand name"}]
+    }
+  }
+}

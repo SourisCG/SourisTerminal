@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "command": "cmake",
+  "description": "Cross-platform build system generator",
+  "kind": "command",
+  "flags": [
+    {"names": ["-D"], "arg": "string", "description": "Create or update cache entry"},
+    {"names": ["-G"], "arg": "string", "description": "Specify generator for build system"},
+    {"names": ["-A"], "arg": "string", "description": "Specify platform generator"},
+    {"names": ["-T"], "arg": "string", "description": "Specify toolset name"},
+    {"names": ["-S"], "arg": "directory", "description": "Specify source directory"},
+    {"names": ["-B"], "arg": "directory", "description": "Specify build directory"},
+    {"names": ["-C"], "arg": "file", "description": "Pre-load script file into cache"},
+    {"names": ["-U"], "arg": "string", "description": "Remove entries matching glob from cache"},
+    {"names": ["-L"], "arg": "none", "description": "List non-advanced cached variables"},
+    {"names": ["-N"], "arg": "none", "description": "View mode; do not configure project"},
+    {"names": ["-P"], "arg": "file", "description": "Process script file in script mode"},
+    {"names": ["--build"], "arg": "directory", "description": "Build project in directory"},
+    {"names": ["--install"], "arg": "directory", "description": "Install project in directory"},
+    {"names": ["--open"], "arg": "directory", "description": "Open project in IDE"},
+    {"names": ["--prefix"], "arg": "directory", "description": "Override installation prefix"},
+    {"names": ["--config"], "arg": "choice", "description": "Specify build configuration", "choices": [
+      {"value": "Debug", "description": "Debug configuration"},
+      {"value": "Release", "description": "Release configuration"},
+      {"value": "RelWithDebInfo", "description": "Release with debug info"},
+      {"value": "MinSizeRel", "description": "Minimum size release"}
+    ]},
+    {"names": ["--parallel"], "arg": "string", "description": "Build with specified number of parallel jobs"},
+    {"names": ["--target"], "arg": "string", "description": "Build specified target"},
+    {"names": ["--clean-first"], "arg": "none", "description": "Clean target before building"},
+    {"names": ["--fresh"], "arg": "none", "description": "Remove existing cache and files before configure"},
+    {"names": ["--verbose"], "arg": "none", "description": "Enable verbose build output"},
+    {"names": ["-W"], "arg": "string", "description": "Enable developer warnings"},
+    {"names": ["-Wdev"], "arg": "none", "description": "Enable developer warnings"},
+    {"names": ["-Wno-dev"], "arg": "none", "description": "Suppress developer warnings"},
+    {"names": ["--debug-output"], "arg": "none", "description": "Print debug information during configure"},
+    {"names": ["--trace"], "arg": "none", "description": "Print trace of all CMake commands"},
+    {"names": ["--trace-expand"], "arg": "none", "description": "Trace with expanded variables"},
+    {"names": ["--trace-source"], "arg": "file", "description": "Trace only commands in specified file"},
+    {"names": ["--trace-redirect"], "arg": "file", "description": "Redirect trace output to file"},
+    {"names": ["--warn-uninitialized"], "arg": "none", "description": "Warn about uninitialized variables"},
+    {"names": ["--warn-unused-vars"], "arg": "none", "description": "Warn about unused variables"},
+    {"names": ["--no-warn-unused-cli"], "arg": "none", "description": "Do not warn about unused command line variables"},
+    {"names": ["--check-system-vars"], "arg": "none", "description": "Warn about system variable issues"},
+    {"names": ["-E"], "arg": "string", "description": "Run CMake command-line tool mode"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "directory", "description": "Source or build directory"},
+    {"type": "string", "description": "Build target or source path"}
+  ]
+}

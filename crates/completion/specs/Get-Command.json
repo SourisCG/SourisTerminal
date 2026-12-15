@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "command": "Get-Command",
+  "description": "Get information about commands available in the session",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Name of command to find"},
+    {"names": ["-CommandType"], "arg": "choice", "description": "Filter by command type", "choices": [
+      {"value": "Alias", "description": "Command alias"},
+      {"value": "Function", "description": "PowerShell function"},
+      {"value": "Filter", "description": "PowerShell filter"},
+      {"value": "Cmdlet", "description": "PowerShell cmdlet"},
+      {"value": "ExternalScript", "description": "External script"},
+      {"value": "Application", "description": "External application"},
+      {"value": "Script", "description": "Script file"},
+      {"value": "Workflow", "description": "PowerShell workflow"},
+      {"value": "Configuration", "description": "DSC configuration"},
+      {"value": "All", "description": "All command types"}
+    ]},
+    {"names": ["-Module"], "arg": "string", "description": "Filter by module name"},
+    {"names": ["-Noun"], "arg": "string", "description": "Filter commands by noun"},
+    {"names": ["-Verb"], "arg": "string", "description": "Filter commands by verb"},
+    {"names": ["-PSSnapin"], "arg": "string", "description": "Filter by PowerShell snap-in"},
+    {"names": ["-All"], "arg": "none", "description": "Return all matching commands"},
+    {"names": ["-ListImported"], "arg": "none", "description": "List only imported commands"},
+    {"names": ["-TotalCount"], "arg": "string", "description": "Limit number of commands returned"},
+    {"names": ["-ParameterName"], "arg": "string", "description": "Find commands with specified parameter"},
+    {"names": ["-ParameterType"], "arg": "string", "description": "Find commands with parameter of type"},
+    {"names": ["-ShowCommandInfo"], "arg": "none", "description": "Return structured command information"},
+    {"names": ["-Syntax"], "arg": "none", "description": "Show command syntax"},
+    {"names": ["-ArgumentList"], "arg": "string", "description": "Arguments used to test command"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Command name to find"}
+  ]
+}

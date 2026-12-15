@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "command": "phpstan",
+  "description": "PHP static analysis tool",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show PHPStan version and exit" },
+    { "names": ["-c", "--configuration"], "arg": "file", "description": "Path to the PHPStan configuration file" },
+    { "names": ["-l", "--level"], "arg": "choice", "description": "Rule level to use", "choices": [
+      { "value": "0", "description": "Level 0 - basic checks" },
+      { "value": "1", "description": "Level 1" },
+      { "value": "2", "description": "Level 2" },
+      { "value": "3", "description": "Level 3" },
+      { "value": "4", "description": "Level 4" },
+      { "value": "5", "description": "Level 5" },
+      { "value": "6", "description": "Level 6" },
+      { "value": "7", "description": "Level 7" },
+      { "value": "8", "description": "Level 8" },
+      { "value": "9", "description": "Level 9 - strictest level" },
+      { "value": "max", "description": "Maximum level" }
+    ] },
+    { "names": ["--no-progress"], "arg": "none", "description": "Do not show progress bar" },
+    { "names": ["--debug"], "arg": "none", "description": "Display debug information" },
+    { "names": ["--autoload-file"], "arg": "file", "description": "Path to a custom autoload file" },
+    { "names": ["--error-format"], "arg": "choice", "description": "Format of error output", "choices": [
+      { "value": "table", "description": "Table output" },
+      { "value": "raw", "description": "Raw one-line-per-error output" },
+      { "value": "checkstyle", "description": "Checkstyle XML output" },
+      { "value": "json", "description": "JSON output" },
+      { "value": "junit", "description": "JUnit XML output" },
+      { "value": "github", "description": "GitHub annotation output" },
+      { "value": "gitlab", "description": "GitLab code quality output" },
+      { "value": "teamcity", "description": "TeamCity output" }
+    ] },
+    { "names": ["--memory-limit"], "arg": "string", "description": "Memory limit for the analysis process" },
+    { "names": ["--xdebug"], "arg": "none", "description": "Allow running with Xdebug enabled" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity" },
+    { "names": ["--ansi"], "arg": "none", "description": "Force ANSI output" },
+    { "names": ["--no-ansi"], "arg": "none", "description": "Disable ANSI output" },
+    { "names": ["--generate-baseline"], "arg": "string", "description": "Generate a baseline file" },
+    { "names": ["--allow-empty-baseline"], "arg": "none", "description": "Allow generating an empty baseline" },
+    { "names": ["--baseline"], "arg": "file", "description": "Path to a baseline file" },
+    { "names": ["--paths-file"], "arg": "file", "description": "Path to a file listing paths to analyse" },
+    { "names": ["--fix"], "arg": "none", "description": "Fix errors automatically when possible" },
+    { "names": ["--watch"], "arg": "none", "description": "Re-run analysis when files change" },
+    { "names": ["--pro"], "arg": "none", "description": "Enable PHPStan Pro features" }
+  ],
+  "subcommands": {
+    "analyse": {
+      "description": "Analyse PHP source files for errors",
+      "flags": [
+        { "names": ["-c", "--configuration"], "arg": "file", "description": "Path to the PHPStan configuration file" },
+        { "names": ["-l", "--level"], "arg": "choice", "description": "Rule level to use", "choices": [
+          { "value": "0", "description": "Level 0 - basic checks" },
+          { "value": "1", "description": "Level 1" },
+          { "value": "2", "description": "Level 2" },
+          { "value": "3", "description": "Level 3" },
+          { "value": "4", "description": "Level 4" },
+          { "value": "5", "description": "Level 5" },
+          { "value": "6", "description": "Level 6" },
+          { "value": "7", "description": "Level 7" },
+          { "value": "8", "description": "Level 8" },
+          { "value": "9", "description": "Level 9 - strictest level" },
+          { "value": "max", "description": "Maximum level" }
+        ] },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not show progress bar" },
+        { "names": ["--debug"], "arg": "none", "description": "Display debug information" },
+        { "names": ["--autoload-file"], "arg": "file", "description": "Path to a custom autoload file" },
+        { "names": ["--error-format"], "arg": "choice", "description": "Format of error output", "choices": [
+          { "value": "table", "description": "Table output" },
+          { "value": "raw", "description": "Raw one-line-per-error output" },
+          { "value": "checkstyle", "description": "Checkstyle XML output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "junit", "description": "JUnit XML output" },
+          { "value": "github", "description": "GitHub annotation output" },
+          { "value": "gitlab", "description": "GitLab code quality output" },
+          { "value": "teamcity", "description": "TeamCity output" }
+        ] },
+        { "names": ["--memory-limit"], "arg": "string", "description": "Memory limit for the analysis process" },
+        { "names": ["--xdebug"], "arg": "none", "description": "Allow running with Xdebug enabled" },
+        { "names": ["--generate-baseline"], "arg": "string", "description": "Generate a baseline file" },
+        { "names": ["--allow-empty-baseline"], "arg": "none", "description": "Allow generating an empty baseline" },
+        { "names": ["--baseline"], "arg": "file", "description": "Path to a baseline file" },
+        { "names": ["--paths-file"], "arg": "file", "description": "Path to a file listing paths to analyse" },
+        { "names": ["--fix"], "arg": "none", "description": "Fix errors automatically when possible" },
+        { "names": ["--watch"], "arg": "none", "description": "Re-run analysis when files change" }
+      ],
+      "args": [{ "type": "file", "description": "Files or directories to analyse" }]
+    },
+    "analyze": {
+      "description": "Alias for the analyse command",
+      "flags": [
+        { "names": ["-c", "--configuration"], "arg": "file", "description": "Path to the PHPStan configuration file" },
+        { "names": ["-l", "--level"], "arg": "string", "description": "Rule level to use" },
+        { "names": ["--no-progress"], "arg": "none", "description": "Do not show progress bar" },
+        { "names": ["--error-format"], "arg": "choice", "description": "Format of error output", "choices": [
+          { "value": "table", "description": "Table output" },
+          { "value": "raw", "description": "Raw one-line-per-error output" },
+          { "value": "checkstyle", "description": "Checkstyle XML output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "junit", "description": "JUnit XML output" },
+          { "value": "github", "description": "GitHub annotation output" },
+          { "value": "gitlab", "description": "GitLab code quality output" },
+          { "value": "teamcity", "description": "TeamCity output" }
+        ] },
+        { "names": ["--memory-limit"], "arg": "string", "description": "Memory limit for the analysis process" }
+      ],
+      "args": [{ "type": "file", "description": "Files or directories to analyse" }]
+    },
+    "clear-result-cache": {
+      "description": "Clear the PHPStan result cache",
+      "flags": [
+        { "names": ["-c", "--configuration"], "arg": "file", "description": "Path to the PHPStan configuration file" }
+      ]
+    },
+    "diagnose": {
+      "description": "Diagnose PHPStan configuration and environment",
+      "flags": [
+        { "names": ["-c", "--configuration"], "arg": "file", "description": "Path to the PHPStan configuration file" }
+      ]
+    },
+    "dump-parameters": {
+      "description": "Dump resolved configuration parameters",
+      "flags": [
+        { "names": ["-c", "--configuration"], "arg": "file", "description": "Path to the PHPStan configuration file" }
+      ]
+    },
+    "list": {
+      "description": "List available PHPStan commands",
+      "flags": [
+        { "names": ["--raw"], "arg": "none", "description": "Output raw command list" },
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "txt", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "md", "description": "Markdown output" },
+          { "value": "xml", "description": "XML output" }
+        ] }
+      ]
+    },
+    "completion": {
+      "description": "Generate shell completion script",
+      "args": [{ "type": "choice", "description": "Shell type", "choices": [
+        { "value": "bash", "description": "Bash completion script" },
+        { "value": "zsh", "description": "Zsh completion script" },
+        { "value": "fish", "description": "Fish completion script" }
+      ] }]
+    }
+  }
+}

@@ -2,25 +2,799 @@
   "version": 1,
   "command": "npm",
   "description": "Node.js package manager",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Print npm version" },
+    { "names": ["-g", "--global"], "arg": "none", "description": "Operate in global mode" },
+    { "names": ["-D", "--save-dev"], "arg": "none", "description": "Save package to devDependencies" },
+    { "names": ["--save-prod"], "arg": "none", "description": "Save package to dependencies" },
+    { "names": ["-O", "--save-optional"], "arg": "none", "description": "Save package to optionalDependencies" },
+    { "names": ["-E", "--save-exact"], "arg": "none", "description": "Save exact version instead of semver range" },
+    { "names": ["--save-peer"], "arg": "none", "description": "Save package to peerDependencies" },
+    { "names": ["--save-bundle"], "arg": "none", "description": "Save package to bundleDependencies" },
+    { "names": ["--no-save"], "arg": "none", "description": "Do not save to package.json" },
+    { "names": ["--prefix"], "arg": "directory", "description": "Directory to run npm in" },
+    { "names": ["--registry"], "arg": "string", "description": "Registry URL to use" },
+    { "names": ["-w", "--workspace"], "arg": "string", "description": "Run in a specific workspace" },
+    { "names": ["--workspaces"], "arg": "none", "description": "Run in all workspaces" },
+    { "names": ["--include-workspace-root"], "arg": "none", "description": "Include the workspace root" },
+    { "names": ["--omit"], "arg": "choice", "description": "Omit dependency types", "choices": [
+      { "value": "dev", "description": "Omit dev dependencies" },
+      { "value": "optional", "description": "Omit optional dependencies" },
+      { "value": "peer", "description": "Omit peer dependencies" }
+    ] },
+    { "names": ["--include"], "arg": "choice", "description": "Include dependency types", "choices": [
+      { "value": "dev", "description": "Include dev dependencies" },
+      { "value": "optional", "description": "Include optional dependencies" },
+      { "value": "peer", "description": "Include peer dependencies" }
+    ] },
+    { "names": ["--ignore-scripts"], "arg": "none", "description": "Do not run lifecycle scripts" },
+    { "names": ["--force"], "arg": "none", "description": "Force operation despite warnings" },
+    { "names": ["--legacy-peer-deps"], "arg": "none", "description": "Ignore peer dependency conflicts" },
+    { "names": ["--strict-peer-deps"], "arg": "none", "description": "Fail on peer dependency conflicts" },
+    { "names": ["--prefer-offline"], "arg": "none", "description": "Prefer cached data when available" },
+    { "names": ["--prefer-online"], "arg": "none", "description": "Prefer network data when available" },
+    { "names": ["--offline"], "arg": "none", "description": "Use cached data only" },
+    { "names": ["--no-audit"], "arg": "none", "description": "Skip vulnerability audit on install" },
+    { "names": ["--no-fund"], "arg": "none", "description": "Skip funding messages" },
+    { "names": ["--silent"], "arg": "none", "description": "Suppress all output" },
+    { "names": ["--verbose"], "arg": "none", "description": "Enable verbose logging" },
+    { "names": ["--loglevel"], "arg": "choice", "description": "Set logging level", "choices": [
+      { "value": "silent", "description": "No logging" },
+      { "value": "error", "description": "Errors only" },
+      { "value": "warn", "description": "Warnings and errors" },
+      { "value": "notice", "description": "Notice and above" },
+      { "value": "http", "description": "HTTP logs" },
+      { "value": "info", "description": "Informational logs" },
+      { "value": "verbose", "description": "Verbose logs" },
+      { "value": "silly", "description": "All logs" }
+    ] },
+    { "names": ["--json"], "arg": "none", "description": "Output in JSON format" },
+    { "names": ["--parseable"], "arg": "none", "description": "Output parseable text" },
+    { "names": ["--long"], "arg": "none", "description": "Show extended information" },
+    { "names": ["--depth"], "arg": "string", "description": "Dependency tree depth to display" },
+    { "names": ["--dry-run"], "arg": "none", "description": "Report changes without making them" },
+    { "names": ["--package-lock-only"], "arg": "none", "description": "Only update package-lock.json" },
+    { "names": ["--no-package-lock"], "arg": "none", "description": "Ignore package-lock.json" },
+    { "names": ["--lockfile-version"], "arg": "string", "description": "Lockfile format version" },
+    { "names": ["--cache"], "arg": "directory", "description": "Cache directory location" },
+    { "names": ["--userconfig"], "arg": "file", "description": "Path to the user npmrc file" },
+    { "names": ["--globalconfig"], "arg": "file", "description": "Path to the global npmrc file" },
+    { "names": ["--tag"], "arg": "string", "description": "Register package under a dist-tag" },
+    { "names": ["--access"], "arg": "choice", "description": "Package access level", "choices": [
+      { "value": "public", "description": "Public package" },
+      { "value": "restricted", "description": "Restricted package" }
+    ] },
+    { "names": ["--otp"], "arg": "string", "description": "One-time password for authentication" }
+  ],
   "subcommands": {
     "install": {
       "description": "Install dependencies from package.json",
       "flags": [
         { "names": ["-D", "--save-dev"], "arg": "none", "description": "Save package to devDependencies" },
-        { "names": ["-g", "--global"], "arg": "none", "description": "Install package globally" }
+        { "names": ["-g", "--global"], "arg": "none", "description": "Install package globally" },
+        { "names": ["-E", "--save-exact"], "arg": "none", "description": "Save exact version" },
+        { "names": ["--save-optional"], "arg": "none", "description": "Save to optionalDependencies" },
+        { "names": ["--save-peer"], "arg": "none", "description": "Save to peerDependencies" },
+        { "names": ["--no-save"], "arg": "none", "description": "Do not save to package.json" },
+        { "names": ["--package-lock-only"], "arg": "none", "description": "Only update package-lock.json" },
+        { "names": ["--no-package-lock"], "arg": "none", "description": "Do not create package-lock.json" },
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Skip lifecycle scripts" },
+        { "names": ["--legacy-peer-deps"], "arg": "none", "description": "Ignore peer dependency conflicts" },
+        { "names": ["--omit"], "arg": "choice", "description": "Omit dependency types", "choices": [
+          { "value": "dev", "description": "Omit dev dependencies" },
+          { "value": "optional", "description": "Omit optional dependencies" },
+          { "value": "peer", "description": "Omit peer dependencies" }
+        ] },
+        { "names": ["--production"], "arg": "none", "description": "Install production dependencies only" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate installation" },
+        { "names": ["--force"], "arg": "none", "description": "Force install" },
+        { "names": ["--prefer-offline"], "arg": "none", "description": "Prefer cached packages" },
+        { "names": ["--offline"], "arg": "none", "description": "Use cached packages only" },
+        { "names": ["--no-audit"], "arg": "none", "description": "Skip security audit" },
+        { "names": ["--no-fund"], "arg": "none", "description": "Skip funding messages" }
+      ],
+      "args": [{ "type": "string", "description": "Package names or tarball paths to install" }]
+    },
+    "ci": {
+      "description": "Clean install dependencies strictly from package-lock.json",
+      "flags": [
+        { "names": ["--omit"], "arg": "choice", "description": "Omit dependency types", "choices": [
+          { "value": "dev", "description": "Omit dev dependencies" },
+          { "value": "optional", "description": "Omit optional dependencies" },
+          { "value": "peer", "description": "Omit peer dependencies" }
+        ] },
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Skip lifecycle scripts" },
+        { "names": ["--no-audit"], "arg": "none", "description": "Skip security audit" },
+        { "names": ["--no-fund"], "arg": "none", "description": "Skip funding messages" }
+      ]
+    },
+    "install-ci-test": {
+      "description": "Run npm ci followed by npm test"
+    },
+    "install-test": {
+      "description": "Run npm install followed by npm test",
+      "args": [{ "type": "string", "description": "Packages to install before testing" }]
+    },
+    "adduser": {
+      "description": "Create or log in to a registry user account",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL" },
+        { "names": ["--scope"], "arg": "string", "description": "Scope for the user account" },
+        { "names": ["--auth-type"], "arg": "choice", "description": "Authentication type", "choices": [
+          { "value": "web", "description": "Web login" },
+          { "value": "legacy", "description": "Legacy login" }
+        ] }
+      ]
+    },
+    "login": {
+      "description": "Log in to a registry",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL" },
+        { "names": ["--scope"], "arg": "string", "description": "Scope for the login" },
+        { "names": ["--auth-type"], "arg": "choice", "description": "Authentication type", "choices": [
+          { "value": "web", "description": "Web login" },
+          { "value": "legacy", "description": "Legacy login" }
+        ] }
+      ]
+    },
+    "logout": {
+      "description": "Log out of a registry",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL" },
+        { "names": ["--scope"], "arg": "string", "description": "Scope to log out from" }
+      ]
+    },
+    "whoami": {
+      "description": "Display the npm username of the current user",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL" }
+      ]
+    },
+    "access": {
+      "description": "Manage package access and visibility",
+      "subcommands": {
+        "list": {
+          "description": "List packages under an owner or scope",
+          "args": [{ "type": "string", "description": "Owner or scope" }]
+        },
+        "get": {
+          "description": "Get access status for a package",
+          "args": [{ "type": "string", "description": "Package name" }]
+        },
+        "set": {
+          "description": "Set access status for a package",
+          "flags": [
+            { "names": ["--access"], "arg": "choice", "description": "Access level", "choices": [
+              { "value": "public", "description": "Public access" },
+              { "value": "restricted", "description": "Restricted access" }
+            ] }
+          ],
+          "args": [
+            { "type": "string", "description": "Package name" },
+            { "type": "choice", "description": "Access status", "choices": [
+              { "value": "public", "description": "Public" },
+              { "value": "restricted", "description": "Restricted" }
+            ] }
+          ]
+        },
+        "grant": {
+          "description": "Grant access permissions on a package",
+          "flags": [
+            { "names": ["--read-only"], "arg": "none", "description": "Grant read-only access" }
+          ],
+          "args": [
+            { "type": "string", "description": "Package name" },
+            { "type": "string", "description": "Team or user to grant access to" }
+          ]
+        },
+        "revoke": {
+          "description": "Revoke access permissions from a package",
+          "args": [
+            { "type": "string", "description": "Package name" },
+            { "type": "string", "description": "Team or user to revoke access from" }
+          ]
+        }
+      }
+    },
+    "audit": {
+      "description": "Check installed dependencies for known vulnerabilities",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--audit-level"], "arg": "choice", "description": "Minimum severity that fails the command", "choices": [
+          { "value": "info", "description": "Info severity" },
+          { "value": "low", "description": "Low severity" },
+          { "value": "moderate", "description": "Moderate severity" },
+          { "value": "high", "description": "High severity" },
+          { "value": "critical", "description": "Critical severity" }
+        ] },
+        { "names": ["--omit"], "arg": "choice", "description": "Omit dependency types", "choices": [
+          { "value": "dev", "description": "Omit dev dependencies" },
+          { "value": "optional", "description": "Omit optional dependencies" }
+        ] },
+        { "names": ["--production"], "arg": "none", "description": "Audit production dependencies only" },
+        { "names": ["--package-lock-only"], "arg": "none", "description": "Use package-lock.json only" }
+      ],
+      "subcommands": {
+        "fix": {
+          "description": "Apply automatic fixes for vulnerable dependencies",
+          "flags": [
+            { "names": ["--force"], "arg": "none", "description": "Force fixes that may break semver ranges" },
+            { "names": ["--dry-run"], "arg": "none", "description": "Show fixes without applying them" }
+          ]
+        }
+      }
+    },
+    "bin": {
+      "description": "Print the path to the npm executable folder"
+    },
+    "bugs": {
+      "description": "Open the bug tracker for a package",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "cache": {
+      "description": "Manage the npm cache",
+      "subcommands": {
+        "add": {
+          "description": "Add packages to the local cache",
+          "args": [{ "type": "string", "description": "Packages to cache" }]
+        },
+        "clean": {
+          "description": "Delete all data from the npm cache",
+          "flags": [
+            { "names": ["--force"], "arg": "none", "description": "Force cache cleaning" }
+          ]
+        },
+        "ls": {
+          "description": "List cached packages",
+          "flags": [
+            { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+            { "names": ["--parseable"], "arg": "none", "description": "Output parseable paths" }
+          ]
+        },
+        "verify": {
+          "description": "Verify the contents of the npm cache"
+        },
+        "rm": {
+          "description": "Remove cached packages",
+          "args": [{ "type": "string", "description": "Cache key to remove" }]
+        }
+      }
+    },
+    "completion": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" }
+      ] }]
+    },
+    "config": {
+      "description": "Manage npm configuration values",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--global"], "arg": "none", "description": "Use global configuration" },
+        { "names": ["--location"], "arg": "choice", "description": "Configuration location", "choices": [
+          { "value": "global", "description": "Global config" },
+          { "value": "user", "description": "User config" },
+          { "value": "project", "description": "Project config" }
+        ] }
+      ],
+      "subcommands": {
+        "get": {
+          "description": "Get a configuration value",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "set": {
+          "description": "Set a configuration value",
+          "args": [
+            { "type": "string", "description": "Configuration key" },
+            { "type": "string", "description": "Configuration value" }
+          ]
+        },
+        "delete": {
+          "description": "Delete a configuration key",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "list": {
+          "description": "List all configuration values"
+        },
+        "edit": {
+          "description": "Open the user config file in an editor"
+        },
+        "fix": {
+          "description": "Attempt to fix invalid configuration entries"
+        }
+      }
+    },
+    "dedupe": {
+      "description": "Reduce duplication in the dependency tree",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Show dedupe changes without applying them" },
+        { "names": ["--json"], "arg": "none", "description": "Output summary as JSON" }
+      ]
+    },
+    "deprecate": {
+      "description": "Deprecate a version or range of a package",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL" }
+      ],
+      "args": [
+        { "type": "string", "description": "Package version or range" },
+        { "type": "string", "description": "Deprecation message" }
+      ]
+    },
+    "diff": {
+      "description": "Show differences between package versions",
+      "flags": [
+        { "names": ["--diff"], "arg": "string", "description": "Diff filter to apply" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry URL" }
+      ],
+      "args": [{ "type": "string", "description": "Package name and versions to compare" }]
+    },
+    "dist-tag": {
+      "description": "Modify package distribution tags",
+      "subcommands": {
+        "add": {
+          "description": "Add a dist-tag to a package",
+          "args": [
+            { "type": "string", "description": "Package and version" },
+            { "type": "string", "description": "Tag name" }
+          ]
+        },
+        "rm": {
+          "description": "Remove a dist-tag from a package",
+          "args": [{ "type": "string", "description": "Package and tag name" }]
+        },
+        "ls": {
+          "description": "List dist-tags for a package",
+          "args": [{ "type": "string", "description": "Package name" }]
+        }
+      }
+    },
+    "docs": {
+      "description": "Open the documentation for a package",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "doctor": {
+      "description": "Check the environment for common npm issues"
+    },
+    "edit": {
+      "description": "Open a package directory in an editor",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "exec": {
+      "description": "Run a command from a local or remote package",
+      "flags": [
+        { "names": ["-c", "--call"], "arg": "string", "description": "Command string to execute" },
+        { "names": ["-w", "--workspace"], "arg": "string", "description": "Run in a specific workspace" },
+        { "names": ["--workspaces"], "arg": "none", "description": "Run in all workspaces" }
+      ],
+      "args": [
+        { "type": "executable", "description": "Command to execute" },
+        { "type": "string", "description": "Arguments passed to the command" }
+      ]
+    },
+    "explain": {
+      "description": "Explain why a package is installed",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Package name to explain" }]
+    },
+    "explore": {
+      "description": "Browse an installed package",
+      "args": [{ "type": "string", "description": "Package name to explore" }]
+    },
+    "find-dupes": {
+      "description": "Find duplicate packages in the dependency tree",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ]
+    },
+    "fund": {
+      "description": "Show funding information for dependencies",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package name filter" }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    },
+    "help-search": {
+      "description": "Search npm help documentation",
+      "args": [{ "type": "string", "description": "Search term" }]
+    },
+    "init": {
+      "description": "Create a package.json file",
+      "flags": [
+        { "names": ["-y", "--yes"], "arg": "none", "description": "Use defaults without prompting" },
+        { "names": ["--scope"], "arg": "string", "description": "Scope for the package" }
+      ]
+    },
+    "link": {
+      "description": "Symlink a package folder for local development",
+      "args": [{ "type": "directory", "description": "Package directory to link" }]
+    },
+    "ls": {
+      "description": "List installed packages",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "List all dependencies" },
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--parseable"], "arg": "none", "description": "Output parseable paths" },
+        { "names": ["--long"], "arg": "none", "description": "Show extended package details" },
+        { "names": ["--depth"], "arg": "string", "description": "Dependency tree depth" },
+        { "names": ["--omit"], "arg": "choice", "description": "Omit dependency types", "choices": [
+          { "value": "dev", "description": "Omit dev dependencies" },
+          { "value": "optional", "description": "Omit optional dependencies" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Optional package name" }]
+    },
+    "org": {
+      "description": "Manage organization members and teams",
+      "subcommands": {
+        "set": {
+          "description": "Set a user as an organization member or admin",
+          "args": [
+            { "type": "string", "description": "Organization name" },
+            { "type": "string", "description": "Username" },
+            { "type": "choice", "description": "Role to assign", "choices": [
+              { "value": "developer", "description": "Developer role" },
+              { "value": "admin", "description": "Admin role" },
+              { "value": "owner", "description": "Owner role" }
+            ] }
+          ]
+        },
+        "rm": {
+          "description": "Remove a member from an organization",
+          "args": [
+            { "type": "string", "description": "Organization name" },
+            { "type": "string", "description": "Username" }
+          ]
+        },
+        "ls": {
+          "description": "List members of an organization",
+          "args": [{ "type": "string", "description": "Organization name" }]
+        }
+      }
+    },
+    "outdated": {
+      "description": "Check for outdated installed packages",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--long"], "arg": "none", "description": "Show extended information" },
+        { "names": ["--global"], "arg": "none", "description": "Check globally installed packages" },
+        { "names": ["--all"], "arg": "none", "description": "List all packages" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package name filter" }]
+    },
+    "owner": {
+      "description": "Manage package owners",
+      "subcommands": {
+        "add": {
+          "description": "Add a new owner to a package",
+          "args": [
+            { "type": "string", "description": "Username to add" },
+            { "type": "string", "description": "Package name" }
+          ]
+        },
+        "rm": {
+          "description": "Remove an owner from a package",
+          "args": [
+            { "type": "string", "description": "Username to remove" },
+            { "type": "string", "description": "Package name" }
+          ]
+        },
+        "ls": {
+          "description": "List owners of a package",
+          "args": [{ "type": "string", "description": "Package name" }]
+        }
+      }
+    },
+    "pack": {
+      "description": "Create a tarball from a package",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Show what would be packed" },
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--pack-destination"], "arg": "directory", "description": "Directory to write the tarball" }
+      ],
+      "args": [{ "type": "string", "description": "Package directory or tarball" }]
+    },
+    "ping": {
+      "description": "Ping the configured registry"
+    },
+    "pkg": {
+      "description": "Manage package.json fields",
+      "subcommands": {
+        "get": {
+          "description": "Get a value from package.json",
+          "args": [{ "type": "string", "description": "Field path" }]
+        },
+        "set": {
+          "description": "Set a value in package.json",
+          "args": [
+            { "type": "string", "description": "Field path" },
+            { "type": "string", "description": "Value to set" }
+          ]
+        },
+        "delete": {
+          "description": "Delete a field from package.json",
+          "args": [{ "type": "string", "description": "Field path" }]
+        },
+        "fix": {
+          "description": "Attempt to fix common package.json issues"
+        }
+      }
+    },
+    "prefix": {
+      "description": "Print the npm prefix directory",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Print the global prefix" }
+      ]
+    },
+    "profile": {
+      "description": "Manage registry profile and two-factor authentication",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "subcommands": {
+        "get": {
+          "description": "Display profile information"
+        },
+        "set": {
+          "description": "Set profile properties",
+          "args": [{ "type": "string", "description": "Profile key and value" }]
+        },
+        "enable-2fa": {
+          "description": "Enable two-factor authentication",
+          "args": [{ "type": "choice", "description": "2FA mode", "choices": [
+            { "value": "auth-only", "description": "Require 2FA for authentication changes" },
+            { "value": "auth-and-writes", "description": "Require 2FA for authentication and publishing" }
+          ] }]
+        },
+        "disable-2fa": {
+          "description": "Disable two-factor authentication"
+        },
+        "ls": {
+          "description": "List profile properties"
+        },
+        "rm": {
+          "description": "Remove a profile property",
+          "args": [{ "type": "string", "description": "Profile key to remove" }]
+        }
+      }
+    },
+    "prune": {
+      "description": "Remove extraneous packages from node_modules",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Show what would be removed" },
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--omit"], "arg": "choice", "description": "Omit dependency types", "choices": [
+          { "value": "dev", "description": "Omit dev dependencies" },
+          { "value": "optional", "description": "Omit optional dependencies" }
+        ] }
+      ]
+    },
+    "publish": {
+      "description": "Publish a package to the registry",
+      "flags": [
+        { "names": ["--tag"], "arg": "string", "description": "Publish under a dist-tag" },
+        { "names": ["--access"], "arg": "choice", "description": "Package access level", "choices": [
+          { "value": "public", "description": "Public package" },
+          { "value": "restricted", "description": "Restricted package" }
+        ] },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate publishing" },
+        { "names": ["--otp"], "arg": "string", "description": "One-time password" },
+        { "names": ["--provenance"], "arg": "none", "description": "Generate provenance attestation" },
+        { "names": ["--workspaces"], "arg": "none", "description": "Publish all workspaces that changed" }
+      ],
+      "args": [{ "type": "file", "description": "Package directory or tarball to publish" }]
+    },
+    "query": {
+      "description": "Query the dependency tree with CSS-like selectors",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Query selector" }]
+    },
+    "rebuild": {
+      "description": "Rebuild native modules",
+      "flags": [
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Skip lifecycle scripts" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package names to rebuild" }]
+    },
+    "repo": {
+      "description": "Open the repository URL for a package",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "restart": {
+      "description": "Restart a package script",
+      "args": [{ "type": "string", "description": "Package or script name" }]
+    },
+    "root": {
+      "description": "Print the root directory of the current project",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Print the global root" }
       ]
     },
     "run": {
       "description": "Run an arbitrary package script",
       "flags": [
-        { "names": ["--if-present"], "arg": "none", "description": "Do not exit with error if script is missing" }
+        { "names": ["--if-present"], "arg": "none", "description": "Do not exit with error if script is missing" },
+        { "names": ["--workspaces"], "arg": "none", "description": "Run in all workspaces" },
+        { "names": ["-w", "--workspace"], "arg": "string", "description": "Run in a specific workspace" },
+        { "names": ["--silent"], "arg": "none", "description": "Suppress npm log output" }
+      ],
+      "args": [
+        { "type": "string", "description": "Script name to run" },
+        { "type": "string", "description": "Arguments passed to the script" }
       ]
     },
-    "test": {
-      "description": "Run package test script"
+    "search": {
+      "description": "Search the registry for packages",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--long"], "arg": "none", "description": "Show extended package details" },
+        { "names": ["--parseable"], "arg": "none", "description": "Output parseable lines" },
+        { "names": ["--limit"], "arg": "string", "description": "Maximum number of results" }
+      ],
+      "args": [{ "type": "string", "description": "Search terms" }]
     },
-    "ci": {
-      "description": "Clean install dependencies strictly from package-lock.json"
+    "set-script": {
+      "description": "Set a script in package.json",
+      "args": [
+        { "type": "string", "description": "Script name" },
+        { "type": "string", "description": "Script command" }
+      ]
+    },
+    "shrinkwrap": {
+      "description": "Lock down dependency versions as npm-shrinkwrap.json"
+    },
+    "star": {
+      "description": "Mark a package as a favorite",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "stars": {
+      "description": "List packages starred by a user",
+      "args": [{ "type": "string", "description": "Username" }]
+    },
+    "start": {
+      "description": "Run the package start script",
+      "args": [{ "type": "string", "description": "Arguments passed to the start script" }]
+    },
+    "stop": {
+      "description": "Run the package stop script",
+      "args": [{ "type": "string", "description": "Arguments passed to the stop script" }]
+    },
+    "team": {
+      "description": "Manage organization teams",
+      "subcommands": {
+        "create": {
+          "description": "Create a new team",
+          "args": [
+            { "type": "string", "description": "Organization and team name" }
+          ]
+        },
+        "destroy": {
+          "description": "Destroy an existing team",
+          "args": [{ "type": "string", "description": "Organization and team name" }]
+        },
+        "add": {
+          "description": "Add a user to a team",
+          "args": [
+            { "type": "string", "description": "Organization and team name" },
+            { "type": "string", "description": "Username to add" }
+          ]
+        },
+        "rm": {
+          "description": "Remove a user from a team",
+          "args": [
+            { "type": "string", "description": "Organization and team name" },
+            { "type": "string", "description": "Username to remove" }
+          ]
+        },
+        "ls": {
+          "description": "List teams or team members",
+          "args": [{ "type": "string", "description": "Organization and team name" }]
+        }
+      }
+    },
+    "test": {
+      "description": "Run package test script",
+      "flags": [
+        { "names": ["--if-present"], "arg": "none", "description": "Do not fail if test script is missing" }
+      ],
+      "args": [{ "type": "string", "description": "Arguments passed to the test script" }]
+    },
+    "token": {
+      "description": "Manage authentication tokens",
+      "flags": [
+        { "names": ["--read-only"], "arg": "none", "description": "Create a read-only token" },
+        { "names": ["--cidr"], "arg": "string", "description": "Restrict token to an IP range" }
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List authentication tokens",
+          "flags": [
+            { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+          ]
+        },
+        "create": {
+          "description": "Create a new authentication token",
+          "flags": [
+            { "names": ["--read-only"], "arg": "none", "description": "Create a read-only token" },
+            { "names": ["--cidr"], "arg": "string", "description": "Restrict token to an IP range" }
+          ]
+        },
+        "revoke": {
+          "description": "Revoke an authentication token",
+          "args": [{ "type": "string", "description": "Token key to revoke" }]
+        }
+      }
+    },
+    "uninstall": {
+      "description": "Remove installed packages",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Remove globally installed packages" },
+        { "names": ["--save-dev"], "arg": "none", "description": "Remove from devDependencies" },
+        { "names": ["--no-save"], "arg": "none", "description": "Do not update package.json" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to remove" }]
+    },
+    "unpublish": {
+      "description": "Remove a published package from the registry",
+      "flags": [
+        { "names": ["--force"], "arg": "none", "description": "Force unpublish" }
+      ],
+      "args": [{ "type": "string", "description": "Package name and version or tarball" }]
+    },
+    "unstar": {
+      "description": "Remove a package from favorites",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "update": {
+      "description": "Update installed packages",
+      "flags": [
+        { "names": ["-g", "--global"], "arg": "none", "description": "Update global packages" },
+        { "names": ["--save"], "arg": "none", "description": "Update package.json dependencies" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show updates without applying them" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to update" }]
+    },
+    "version": {
+      "description": "Bump the package version and create a git tag",
+      "flags": [
+        { "names": ["--no-git-tag-version"], "arg": "none", "description": "Do not commit or tag the release" },
+        { "names": ["--preid"], "arg": "string", "description": "Prerelease identifier" },
+        { "names": ["--allow-same-version"], "arg": "none", "description": "Allow setting the current version" },
+        { "names": ["--message", "-m"], "arg": "string", "description": "Commit message for the version bump" },
+        { "names": ["--workspaces"], "arg": "none", "description": "Bump versions in all workspaces" }
+      ],
+      "args": [{ "type": "choice", "description": "Version or bump type", "choices": [
+        { "value": "patch", "description": "Increment patch version" },
+        { "value": "minor", "description": "Increment minor version" },
+        { "value": "major", "description": "Increment major version" },
+        { "value": "prepatch", "description": "Increment prepatch version" },
+        { "value": "preminor", "description": "Increment preminor version" },
+        { "value": "premajor", "description": "Increment premajor version" },
+        { "value": "prerelease", "description": "Increment prerelease version" },
+        { "value": "from-git", "description": "Use version from the latest git tag" }
+      ] }]
+    },
+    "view": {
+      "description": "Display registry information for a package",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [
+        { "type": "string", "description": "Package name and optional version" },
+        { "type": "string", "description": "Field to display" }
+      ]
     }
-  }
+  },
+  "args": [{ "type": "string", "description": "Package or command to execute" }]
 }

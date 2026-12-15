@@ -57,3 +57,11 @@ User specs deep-merge on top of bundled specs (`git`, `cargo`, `docker`, `kubect
 - **Pure data only**: Specs never execute shell commands or scripts; unknown fields are strictly rejected (`#[serde(deny_unknown_fields)]`).
 - **Hard bounds**: Max file size `256 KiB`, max JSON nesting depth `16`, max subcommand depth `6`, max `2,000` entries per file, control/bidi characters stripped from descriptions.
 - **Fault isolation**: Invalid user spec files emit a localized warning (`error-spec-invalid`) and are skipped without crashing the terminal.
+
+
+## Shell-Aware Filtering & Bundled Command Corpus
+
+- Every completion query carries the active pane's shell context (`bash`, `zsh`, `pwsh`, `powershell`, `cmd`, WSL bash/zsh, and the host platform). Specs declare optional `shells`, `platforms`, `kind` (`command`, `builtin`, `cmdlet`, `alias`) and `aliases`.
+- PowerShell cmdlets appear only in PowerShell, cmd builtins only in cmd, and POSIX builtins only in bash/zsh/WSL; external CLI specs stay visible across shells when applicable. If the shell cannot be detected, only shell-agnostic executable/path/history suggestions are shown.
+- The bundled corpus now covers 170+ commands with complete subcommands/flags/choices: git, gh, dnf, apt, pacman/rpm/dpkg/snap, flatpak, systemctl/journalctl, Linux core/system tools, cargo, npm/pnpm/yarn/bun/deno/node, maven, gradle, tauri, godot, VS Code (`code`/`code-insiders`), opencode, Java tools, Python (`python`, pip/pipx/poetry/uv/pyenv/pytest/ruff/mypy/black/tox/flask/django-admin), PHP (php/composer/artisan/phpunit/phpstan/psalm/pint/symfony), PowerShell cmdlets and Windows cmd tools.
+- PATH executable scanning augments the process PATH with common user tool directories (`~/.local/bin`, `~/.cargo/bin`, pnpm/go/deno/bun locations, `%APPDATA%\npm`).

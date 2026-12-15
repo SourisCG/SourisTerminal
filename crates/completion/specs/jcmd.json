@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "command": "jcmd",
+  "description": "Send diagnostic command requests to a running JVM",
+  "kind": "command",
+  "flags": [
+    {"names": ["-l"], "arg": "none", "description": "List running JVM processes"},
+    {"names": ["-h", "-help", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-f", "--file"], "arg": "file", "description": "Read commands from a file"}
+  ],
+  "subcommands": {
+    "help": {
+      "description": "List available diagnostic commands",
+      "args": [
+        {"type": "string", "description": "Command name"}
+      ]
+    },
+    "VM.version": {
+      "description": "Print JVM version information",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.log": {
+      "description": "Manage JVM unified logging",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.flags": {
+      "description": "Print JVM flags",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.command_line": {
+      "description": "Print JVM command line",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.system_properties": {
+      "description": "Print system properties",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.uptime": {
+      "description": "Print JVM uptime",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.info": {
+      "description": "Print JVM information",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.set_flag": {
+      "description": "Set a manageable JVM flag",
+      "args": [
+        {"type": "string", "description": "Target JVM"},
+        {"type": "string", "description": "Flag name"},
+        {"type": "string", "description": "Flag value"}
+      ]
+    },
+    "VM.native_memory": {
+      "description": "Print native memory usage",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.metaspace": {
+      "description": "Print metaspace information",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.class_hierarchy": {
+      "description": "Print class hierarchy",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.classloader_stats": {
+      "description": "Print classloader statistics",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.symboltable": {
+      "description": "Print symbol table statistics",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.stringtable": {
+      "description": "Print string table statistics",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.dynlibs": {
+      "description": "Print loaded native libraries",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "VM.extend_heap": {
+      "description": "Extend heap capacity",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "GC.class_histogram": {
+      "description": "Print class histogram",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "GC.heap_info": {
+      "description": "Print heap information",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "GC.heap_dump": {
+      "description": "Dump heap to a file",
+      "args": [
+        {"type": "string", "description": "Target JVM"},
+        {"type": "file", "description": "Heap dump file"}
+      ]
+    },
+    "GC.run": {
+      "description": "Perform full garbage collection",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "GC.run_finalization": {
+      "description": "Run finalization",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "GC.finalizer_info": {
+      "description": "Print finalizer information",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Thread.print": {
+      "description": "Print thread stack traces",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Thread.dump_to_file": {
+      "description": "Dump thread stack traces to a file",
+      "args": [
+        {"type": "string", "description": "Target JVM"},
+        {"type": "file", "description": "Output file"}
+      ]
+    },
+    "Compiler.codecache": {
+      "description": "Print compiler code cache information",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Compiler.codelist": {
+      "description": "Print compiled methods",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Compiler.queue": {
+      "description": "Print compiler queue",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Compiler.directives_add": {
+      "description": "Add compiler directives",
+      "args": [
+        {"type": "string", "description": "Target JVM"},
+        {"type": "file", "description": "Directives file"}
+      ]
+    },
+    "Compiler.directives_clear": {
+      "description": "Clear compiler directives",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Compiler.directives_print": {
+      "description": "Print compiler directives",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "Compiler.directives_remove": {
+      "description": "Remove compiler directives",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "JFR.start": {
+      "description": "Start a JFR recording",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "JFR.stop": {
+      "description": "Stop a JFR recording",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "JFR.check": {
+      "description": "Check JFR recordings",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "JFR.dump": {
+      "description": "Dump a JFR recording",
+      "args": [
+        {"type": "string", "description": "Target JVM"},
+        {"type": "file", "description": "Dump file"}
+      ]
+    },
+    "JFR.configure": {
+      "description": "Configure JFR",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "ManagementAgent.start": {
+      "description": "Start the management agent",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "ManagementAgent.start_local": {
+      "description": "Start the local management agent",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "ManagementAgent.stop": {
+      "description": "Stop the management agent",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "ManagementAgent.status": {
+      "description": "Print management agent status",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    },
+    "PerfCounter.print": {
+      "description": "Print performance counters",
+      "args": [
+        {"type": "string", "description": "Target JVM process id or main class"},
+        {"type": "string", "description": "Diagnostic command"}
+      ]
+    }
+  },
+  "args": [
+    {"type": "string", "description": "Target JVM process id or main class"},
+    {"type": "string", "description": "Diagnostic command"}
+  ]
+}

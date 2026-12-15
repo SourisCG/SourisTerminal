@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "command": "Invoke-RestMethod",
+  "description": "Send HTTP or HTTPS requests and parse response data",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Uri"], "arg": "string", "description": "Uniform resource identifier of request target"},
+    {"names": ["-Method"], "arg": "choice", "description": "HTTP method for request", "choices": [
+      {"value": "Get", "description": "HTTP GET"},
+      {"value": "Post", "description": "HTTP POST"},
+      {"value": "Put", "description": "HTTP PUT"},
+      {"value": "Delete", "description": "HTTP DELETE"},
+      {"value": "Head", "description": "HTTP HEAD"},
+      {"value": "Options", "description": "HTTP OPTIONS"},
+      {"value": "Patch", "description": "HTTP PATCH"},
+      {"value": "Trace", "description": "HTTP TRACE"},
+      {"value": "Merge", "description": "HTTP MERGE"}
+    ]},
+    {"names": ["-Headers"], "arg": "string", "description": "HTTP request headers"},
+    {"names": ["-Body"], "arg": "string", "description": "Body of HTTP request"},
+    {"names": ["-InFile"], "arg": "file", "description": "File containing request body"},
+    {"names": ["-OutFile"], "arg": "file", "description": "Save response body to file"},
+    {"names": ["-ContentType"], "arg": "string", "description": "Content type of request body"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for request"},
+    {"names": ["-UseBasicParsing"], "arg": "none", "description": "Use basic parsing without DOM"},
+    {"names": ["-UserAgent"], "arg": "string", "description": "User agent string for request"},
+    {"names": ["-TimeoutSec"], "arg": "string", "description": "Request timeout in seconds"},
+    {"names": ["-MaximumRedirection"], "arg": "string", "description": "Maximum number of redirections"},
+    {"names": ["-Proxy"], "arg": "string", "description": "Proxy server for request"},
+    {"names": ["-NoProxy"], "arg": "none", "description": "Do not use proxy for request"},
+    {"names": ["-SessionVariable"], "arg": "string", "description": "Store web session in variable"},
+    {"names": ["-WebSession"], "arg": "string", "description": "Use existing web session"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return response object to pipeline"},
+    {"names": ["-SkipCertificateCheck"], "arg": "none", "description": "Skip certificate validation checks"},
+    {"names": ["-Authentication"], "arg": "choice", "description": "Authentication type", "choices": [
+      {"value": "None", "description": "No authentication"},
+      {"value": "Basic", "description": "Basic authentication"},
+      {"value": "Bearer", "description": "Bearer token authentication"},
+      {"value": "Digest", "description": "Digest authentication"},
+      {"value": "Negotiate", "description": "Negotiate authentication"},
+      {"value": "OAuth", "description": "OAuth authentication"},
+      {"value": "NTLM", "description": "NTLM authentication"}
+    ]},
+    {"names": ["-Token"], "arg": "string", "description": "Bearer token for authentication"},
+    {"names": ["-Form"], "arg": "string", "description": "Multipart form data fields"},
+    {"names": ["-FollowRelLink"], "arg": "none", "description": "Follow relation links in response"},
+    {"names": ["-MaximumFollowRelLink"], "arg": "string", "description": "Maximum relation links to follow"},
+    {"names": ["-ResponseHeadersVariable"], "arg": "string", "description": "Store response headers in variable"},
+    {"names": ["-StatusCodeVariable"], "arg": "string", "description": "Store response status code in variable"},
+    {"names": ["-UseDefaultCredentials"], "arg": "none", "description": "Use current user credentials"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "URI of request target"}
+  ]
+}

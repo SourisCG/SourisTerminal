@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "command": "psalm",
+  "description": "Static analysis tool for finding type errors in PHP",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show Psalm version and exit" },
+    { "names": ["--init"], "arg": "none", "description": "Initialize a Psalm configuration file" },
+    { "names": ["-c", "--config"], "arg": "file", "description": "Path to the Psalm configuration file" },
+    { "names": ["--root"], "arg": "directory", "description": "Set the project root directory" },
+    { "names": ["--no-cache"], "arg": "none", "description": "Disable the Psalm cache" },
+    { "names": ["--cache"], "arg": "directory", "description": "Set the Psalm cache directory" },
+    { "names": ["--clear-cache"], "arg": "none", "description": "Clear the Psalm cache before running" },
+    { "names": ["-j", "--threads"], "arg": "string", "description": "Number of threads to use for analysis" },
+    { "names": ["--memory-limit"], "arg": "string", "description": "Memory limit for the analysis process" },
+    { "names": ["--monochrome"], "arg": "none", "description": "Disable colored output" },
+    { "names": ["--no-progress"], "arg": "none", "description": "Disable progress output" },
+    { "names": ["--output-format"], "arg": "choice", "description": "Format of error output", "choices": [
+      { "value": "compact", "description": "Compact one-line output" },
+      { "value": "text", "description": "Plain text output" },
+      { "value": "console", "description": "Console-formatted output" },
+      { "value": "emacs", "description": "Emacs-compatible output" },
+      { "value": "pylint", "description": "Pylint-compatible output" },
+      { "value": "checkstyle", "description": "Checkstyle XML output" },
+      { "value": "json", "description": "JSON output" },
+      { "value": "junit", "description": "JUnit XML output" },
+      { "value": "xml", "description": "XML output" },
+      { "value": "github", "description": "GitHub annotation output" },
+      { "value": "gitlab", "description": "GitLab code quality output" },
+      { "value": "table", "description": "Table output" }
+    ] },
+    { "names": ["--report"], "arg": "file", "description": "Write a report to the given file" },
+    { "names": ["--stats"], "arg": "none", "description": "Show analysis statistics" },
+    { "names": ["--debug"], "arg": "none", "description": "Enable debug output" },
+    { "names": ["--debug-by-line"], "arg": "none", "description": "Show debug information per line" },
+    { "names": ["--php-version"], "arg": "string", "description": "PHP version to target for analysis" },
+    { "names": ["--no-diff"], "arg": "none", "description": "Do not show a diff with git" },
+    { "names": ["--show-info"], "arg": "choice", "description": "Control display of info-level issues", "choices": [
+      { "value": "true", "description": "Show info-level issues" },
+      { "value": "false", "description": "Hide info-level issues" }
+    ] },
+    { "names": ["--error-level"], "arg": "string", "description": "Minimum error level to report" },
+    { "names": ["--no-suggestions"], "arg": "none", "description": "Do not show improvement suggestions" },
+    { "names": ["--find-dead-code"], "arg": "none", "description": "Look for unused code" },
+    { "names": ["--find-unused-code"], "arg": "none", "description": "Find unused code across the project" },
+    { "names": ["--find-unused-variables"], "arg": "none", "description": "Report unused variables" },
+    { "names": ["--language-server"], "arg": "none", "description": "Run the Psalm language server" },
+    { "names": ["--alter"], "arg": "none", "description": "Attempt to fix issues automatically" },
+    { "names": ["--issues"], "arg": "string", "description": "Only report issues with the given types" }
+  ],
+  "args": [{ "type": "file", "description": "Files or directories to analyse" }]
+}

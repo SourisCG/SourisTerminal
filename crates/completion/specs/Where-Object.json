@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "command": "Where-Object",
+  "description": "Select objects from pipeline based on their property values",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-FilterScript"], "arg": "string", "description": "Script block used to filter input"},
+    {"names": ["-Property"], "arg": "string", "description": "Property name to test"},
+    {"names": ["-Value"], "arg": "string", "description": "Value to compare property against"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Objects to filter"},
+    {"names": ["-EQ"], "arg": "none", "description": "Property equals value"},
+    {"names": ["-NE"], "arg": "none", "description": "Property not equal to value"},
+    {"names": ["-GT"], "arg": "none", "description": "Property greater than value"},
+    {"names": ["-GE"], "arg": "none", "description": "Property greater than or equal to value"},
+    {"names": ["-LT"], "arg": "none", "description": "Property less than value"},
+    {"names": ["-LE"], "arg": "none", "description": "Property less than or equal to value"},
+    {"names": ["-Like"], "arg": "none", "description": "Property matches wildcard pattern"},
+    {"names": ["-NotLike"], "arg": "none", "description": "Property does not match wildcard pattern"},
+    {"names": ["-Match"], "arg": "none", "description": "Property matches regular expression"},
+    {"names": ["-NotMatch"], "arg": "none", "description": "Property does not match regular expression"},
+    {"names": ["-Contains"], "arg": "none", "description": "Property contains value"},
+    {"names": ["-NotContains"], "arg": "none", "description": "Property does not contain value"},
+    {"names": ["-In"], "arg": "none", "description": "Property is in value collection"},
+    {"names": ["-NotIn"], "arg": "none", "description": "Property is not in value collection"},
+    {"names": ["-And"], "arg": "none", "description": "Combine conditions with logical AND"},
+    {"names": ["-Or"], "arg": "none", "description": "Combine conditions with logical OR"},
+    {"names": ["-Not"], "arg": "none", "description": "Negate condition"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Filter script block or condition"}
+  ]
+}

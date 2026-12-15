@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "command": "move",
+  "description": "Move one or more files from one directory to another",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/y"], "arg": "none", "description": "Suppress prompt before overwriting existing file"},
+    {"names": ["/-y"], "arg": "none", "description": "Prompt before overwriting existing file"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source file or directory"},
+    {"type": "directory", "description": "Destination directory or path"}
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "command": "Move-Item",
+  "description": "Move files and directories by changing their location or name",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Path"], "arg": "file", "description": "Path to items to move"},
+    {"names": ["-LiteralPath"], "arg": "string", "description": "Path used literally without wildcard expansion"},
+    {"names": ["-Destination"], "arg": "string", "description": "Path where items are moved"},
+    {"names": ["-Force"], "arg": "none", "description": "Move read-only or hidden items"},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter path with provider syntax"},
+    {"names": ["-Include"], "arg": "string", "description": "Include only items matching pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude items matching pattern"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return moved items to pipeline"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for moving"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without executing"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before execution"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source file or directory"},
+    {"type": "file", "description": "Destination path"}
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "command": "make",
+  "description": "Build tool that controls generation of targets from Makefiles",
+  "kind": "command",
+  "flags": [
+    {"names": ["-B", "--always-make"], "arg": "none", "description": "Unconditionally make all targets"},
+    {"names": ["-C", "--directory"], "arg": "directory", "description": "Change to directory before reading makefiles"},
+    {"names": ["-d"], "arg": "none", "description": "Print debugging information"},
+    {"names": ["--debug"], "arg": "choice", "description": "Select debug information level", "choices": [
+      {"value": "a", "description": "All debug"},
+      {"value": "b", "description": "Basic debug"},
+      {"value": "v", "description": "Verbose debug"},
+      {"value": "i", "description": "Implicit rules debug"},
+      {"value": "j", "description": "Jobs debug"},
+      {"value": "m", "description": "Makefile remaking debug"},
+      {"value": "n", "description": "No execution debug"},
+      {"value": "p", "description": "Print debug"},
+      {"value": "q", "description": "Basic debug without messages"},
+      {"value": "w", "description": "Why targets rebuild"},
+      {"value": "all", "description": "All debug information"}
+    ]},
+    {"names": ["-e", "--environment-overrides"], "arg": "none", "description": "Environment variables override makefile variables"},
+    {"names": ["-f", "--file"], "arg": "file", "description": "Read Makefile from specified file"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-i", "--ignore-errors"], "arg": "none", "description": "Ignore errors from recipes"},
+    {"names": ["-I", "--include-dir"], "arg": "directory", "description": "Search directory for included makefiles"},
+    {"names": ["-j", "--jobs"], "arg": "string", "description": "Run specified number of jobs simultaneously"},
+    {"names": ["-k", "--keep-going"], "arg": "none", "description": "Keep going when some targets fail"},
+    {"names": ["-l", "--load-average"], "arg": "string", "description": "Do not start new jobs if load exceeds limit"},
+    {"names": ["-L", "--check-symlink-times"], "arg": "none", "description": "Use latest timestamp among symlink and target"},
+    {"names": ["-n", "--just-print", "--dry-run", "--recon"], "arg": "none", "description": "Print recipes without executing them"},
+    {"names": ["-o", "--old-file", "--assume-old"], "arg": "string", "description": "Consider file very old and do not remake"},
+    {"names": ["-O", "--output-sync"], "arg": "choice", "description": "Synchronize output of parallel jobs", "choices": [
+      {"value": "none", "description": "No output synchronization"},
+      {"value": "line", "description": "Synchronize lines"},
+      {"value": "target", "description": "Synchronize per target"},
+      {"value": "recurse", "description": "Synchronize recursive make output"}
+    ]},
+    {"names": ["-p", "--print-data-base"], "arg": "none", "description": "Print database of rules and variables"},
+    {"names": ["-q", "--question"], "arg": "none", "description": "Do not run recipes; set exit status"},
+    {"names": ["-r", "--no-builtin-rules"], "arg": "none", "description": "Eliminate built-in implicit rules"},
+    {"names": ["-R", "--no-builtin-variables"], "arg": "none", "description": "Eliminate built-in variables"},
+    {"names": ["-s", "--silent", "--quiet"], "arg": "none", "description": "Do not print recipes"},
+    {"names": ["-S", "--no-keep-going", "--stop"], "arg": "none", "description": "Stop on first error"},
+    {"names": ["-t", "--touch"], "arg": "none", "description": "Touch targets instead of running recipes"},
+    {"names": ["-v", "--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["-w", "--print-directory"], "arg": "none", "description": "Print directory before and after make"},
+    {"names": ["--no-print-directory"], "arg": "none", "description": "Disable printing of directory"},
+    {"names": ["-W", "--what-if", "--new-file"], "arg": "string", "description": "Pretend file is newly modified"},
+    {"names": ["--warn-undefined-variables"], "arg": "none", "description": "Warn when undefined variable is referenced"}
+  ],
+  "args": [
+    {"type": "string", "description": "Target or variable assignment to build"}
+  ]
+}

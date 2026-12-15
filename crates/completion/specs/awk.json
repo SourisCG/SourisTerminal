@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "command": "awk",
+  "description": "Pattern scanning and processing language",
+  "kind": "command",
+  "flags": [
+    {"names": ["-F", "--field-separator"], "arg": "string", "description": "Use specified field separator"},
+    {"names": ["-f", "--file"], "arg": "file", "description": "Read program text from file"},
+    {"names": ["-v", "--assign"], "arg": "string", "description": "Assign value to variable before execution"},
+    {"names": ["-e", "--source"], "arg": "string", "description": "Use program text from argument"},
+    {"names": ["-E", "--exec"], "arg": "file", "description": "Read program text from file and execute directly"},
+    {"names": ["--csv"], "arg": "none", "description": "Enable CSV input mode"},
+    {"names": ["-b", "--characters-as-bytes"], "arg": "none", "description": "Treat input data as single-byte characters"},
+    {"names": ["-c", "--traditional"], "arg": "none", "description": "Run in compatibility mode"},
+    {"names": ["-C", "--copyright"], "arg": "none", "description": "Print copyright information"},
+    {"names": ["-d", "--dump-variables"], "arg": "string", "description": "Dump global variables to file"},
+    {"names": ["-D", "--debug"], "arg": "string", "description": "Enable debug mode and write to file"},
+    {"names": ["-g", "--gen-pot"], "arg": "none", "description": "Parse program and generate po file"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-i", "--include"], "arg": "file", "description": "Load awk library file"},
+    {"names": ["-I", "--trace"], "arg": "string", "description": "Print debug trace of program execution"},
+    {"names": ["-l", "--load"], "arg": "string", "description": "Load extension or library"},
+    {"names": ["-L", "--lint", "--lint-old"], "arg": "none", "description": "Enable lint warnings"},
+    {"names": ["-M", "--bignum"], "arg": "none", "description": "Use arbitrary precision arithmetic"},
+    {"names": ["-N", "--use-lc-numeric"], "arg": "none", "description": "Force use of locale decimal point"},
+    {"names": ["-n", "--non-decimal-data"], "arg": "none", "description": "Recognize octal and hex values in input data"},
+    {"names": ["-o", "--pretty-print"], "arg": "file", "description": "Pretty-print program to file"},
+    {"names": ["-p", "--profile"], "arg": "file", "description": "Profile program execution to file"},
+    {"names": ["-P", "--posix"], "arg": "none", "description": "Run in strict POSIX mode"},
+    {"names": ["-r", "--re-interval"], "arg": "none", "description": "Enable interval expressions in regular expressions"},
+    {"names": ["-s", "--sandbox"], "arg": "none", "description": "Disable file redirections and system calls"},
+    {"names": ["-S", "--optimize"], "arg": "none", "description": "Optimize program bytecode"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "AWK program text"},
+    {"type": "file", "description": "Input file to process"}
+  ]
+}

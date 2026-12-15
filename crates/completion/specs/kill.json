@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "command": "kill",
+  "description": "Send a signal to processes",
+  "kind": "command",
+  "flags": [
+    {"names": ["-s", "--signal"], "arg": "choice", "description": "Specify signal to send", "choices": [
+      {"value": "HUP", "description": "Hangup"},
+      {"value": "INT", "description": "Interrupt"},
+      {"value": "QUIT", "description": "Quit"},
+      {"value": "ILL", "description": "Illegal instruction"},
+      {"value": "TRAP", "description": "Trace trap"},
+      {"value": "ABRT", "description": "Abort"},
+      {"value": "BUS", "description": "Bus error"},
+      {"value": "FPE", "description": "Floating point exception"},
+      {"value": "KILL", "description": "Kill"},
+      {"value": "USR1", "description": "User-defined signal 1"},
+      {"value": "SEGV", "description": "Segmentation fault"},
+      {"value": "USR2", "description": "User-defined signal 2"},
+      {"value": "PIPE", "description": "Broken pipe"},
+      {"value": "ALRM", "description": "Alarm clock"},
+      {"value": "TERM", "description": "Terminate"},
+      {"value": "CHLD", "description": "Child status changed"},
+      {"value": "CONT", "description": "Continue"},
+      {"value": "STOP", "description": "Stop"},
+      {"value": "TSTP", "description": "Terminal stop"},
+      {"value": "TTIN", "description": "Background read from tty"},
+      {"value": "TTOU", "description": "Background write to tty"},
+      {"value": "WINCH", "description": "Window size change"},
+      {"value": "0", "description": "Check process existence"}
+    ]},
+    {"names": ["-n"], "arg": "string", "description": "Specify signal number to send"},
+    {"names": ["-l", "--list"], "arg": "string", "description": "List signal names or convert signal number"},
+    {"names": ["-L", "--table"], "arg": "none", "description": "List signal names in a table"},
+    {"names": ["--timeout"], "arg": "string", "description": "Wait for process to terminate for specified milliseconds"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Process IDs or process names"}
+  ]
+}

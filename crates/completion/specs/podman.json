@@ -1,0 +1,616 @@
+{
+  "version": 1,
+  "command": "podman",
+  "description": "Daemonless container engine for managing containers, pods, and images",
+  "kind": "command",
+  "flags": [
+    {"names": ["--root"], "arg": "directory", "description": "Storage root directory for container data"},
+    {"names": ["--runroot"], "arg": "directory", "description": "Storage state directory for runtime data"},
+    {"names": ["--log-level"], "arg": "choice", "description": "Set log level", "choices": [
+      {"value": "debug", "description": "Debug messages"},
+      {"value": "info", "description": "Informational messages"},
+      {"value": "warn", "description": "Warning messages"},
+      {"value": "error", "description": "Error messages"},
+      {"value": "fatal", "description": "Fatal messages"},
+      {"value": "panic", "description": "Panic messages"}
+    ]},
+    {"names": ["--cgroup-manager"], "arg": "choice", "description": "Select cgroup manager", "choices": [
+      {"value": "cgroupfs", "description": "Use cgroupfs manager"},
+      {"value": "systemd", "description": "Use systemd manager"}
+    ]},
+    {"names": ["--storage-driver"], "arg": "string", "description": "Select storage driver"},
+    {"names": ["--events-backend"], "arg": "choice", "description": "Select events backend", "choices": [
+      {"value": "file", "description": "Store events in file"},
+      {"value": "journald", "description": "Send events to journald"},
+      {"value": "none", "description": "Disable events"}
+    ]},
+    {"names": ["--remote"], "arg": "none", "description": "Access remote Podman service"},
+    {"names": ["--connection"], "arg": "string", "description": "Remote connection name"},
+    {"names": ["--url"], "arg": "string", "description": "URL to access Podman service"},
+    {"names": ["--identity"], "arg": "file", "description": "SSH identity file"},
+    {"names": ["--namespace"], "arg": "string", "description": "Set libpod namespace"},
+    {"names": ["--runtime"], "arg": "string", "description": "Path to OCI runtime binary"},
+    {"names": ["--runtime-flag"], "arg": "string", "description": "Add runtime flag"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "subcommands": {
+    "run": {
+      "description": "Run a command in a new container",
+      "flags": [
+        {"names": ["-d", "--detach"], "arg": "none", "description": "Run container in background"},
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Keep STDIN open"},
+        {"names": ["-t", "--tty"], "arg": "none", "description": "Allocate a pseudo-TTY"},
+        {"names": ["--rm"], "arg": "none", "description": "Remove container when it exits"},
+        {"names": ["--name"], "arg": "string", "description": "Assign a name to the container"},
+        {"names": ["-p", "--publish"], "arg": "string", "description": "Publish container port to host"},
+        {"names": ["-v", "--volume"], "arg": "string", "description": "Bind mount a volume"},
+        {"names": ["-e", "--env"], "arg": "string", "description": "Set environment variable"},
+        {"names": ["--env-file"], "arg": "file", "description": "Read environment variables from file"},
+        {"names": ["-w", "--workdir"], "arg": "directory", "description": "Working directory inside container"},
+        {"names": ["--entrypoint"], "arg": "string", "description": "Override image entrypoint"},
+        {"names": ["-u", "--user"], "arg": "string", "description": "Username or UID to run as"},
+        {"names": ["--network"], "arg": "string", "description": "Connect container to a network"},
+        {"names": ["--restart"], "arg": "choice", "description": "Restart policy", "choices": [
+          {"value": "no", "description": "Do not restart"},
+          {"value": "on-failure", "description": "Restart on failure"},
+          {"value": "always", "description": "Always restart"},
+          {"value": "unless-stopped", "description": "Restart unless stopped"}
+        ]},
+        {"names": ["--privileged"], "arg": "none", "description": "Give extended privileges"},
+        {"names": ["--read-only"], "arg": "none", "description": "Mount container root filesystem read-only"},
+        {"names": ["--memory"], "arg": "string", "description": "Memory limit"},
+        {"names": ["--cpus"], "arg": "string", "description": "Number of CPUs"},
+        {"names": ["--cap-add"], "arg": "string", "description": "Add Linux capabilities"},
+        {"names": ["--cap-drop"], "arg": "string", "description": "Drop Linux capabilities"},
+        {"names": ["--label"], "arg": "string", "description": "Set metadata label"},
+        {"names": ["--pull"], "arg": "choice", "description": "Pull image policy", "choices": [
+          {"value": "always", "description": "Always pull image"},
+          {"value": "missing", "description": "Pull only when missing"},
+          {"value": "never", "description": "Never pull image"},
+          {"value": "newer", "description": "Pull if newer available"}
+        ]},
+        {"names": ["--pod"], "arg": "string", "description": "Run container in existing pod"},
+        {"names": ["--hostname"], "arg": "string", "description": "Set container hostname"},
+        {"names": ["--add-host"], "arg": "string", "description": "Add custom host-to-IP mapping"},
+        {"names": ["--security-opt"], "arg": "string", "description": "Specify security options"},
+        {"names": ["--rootfs"], "arg": "none", "description": "Treat first argument as root filesystem"}
+      ],
+      "args": [
+        {"type": "string", "description": "Image name"},
+        {"type": "string", "description": "Command and arguments to run"}
+      ]
+    },
+    "create": {
+      "description": "Create but do not start a container",
+      "flags": [
+        {"names": ["--name"], "arg": "string", "description": "Assign a name to the container"},
+        {"names": ["-p", "--publish"], "arg": "string", "description": "Publish container port to host"},
+        {"names": ["-v", "--volume"], "arg": "string", "description": "Bind mount a volume"},
+        {"names": ["-e", "--env"], "arg": "string", "description": "Set environment variable"},
+        {"names": ["--env-file"], "arg": "file", "description": "Read environment variables from file"},
+        {"names": ["-w", "--workdir"], "arg": "directory", "description": "Working directory inside container"},
+        {"names": ["-u", "--user"], "arg": "string", "description": "Username or UID to run as"},
+        {"names": ["--network"], "arg": "string", "description": "Connect container to a network"},
+        {"names": ["--restart"], "arg": "choice", "description": "Restart policy", "choices": [
+          {"value": "no", "description": "Do not restart"},
+          {"value": "on-failure", "description": "Restart on failure"},
+          {"value": "always", "description": "Always restart"},
+          {"value": "unless-stopped", "description": "Restart unless stopped"}
+        ]},
+        {"names": ["--privileged"], "arg": "none", "description": "Give extended privileges"},
+        {"names": ["--memory"], "arg": "string", "description": "Memory limit"},
+        {"names": ["--cpus"], "arg": "string", "description": "Number of CPUs"},
+        {"names": ["--label"], "arg": "string", "description": "Set metadata label"},
+        {"names": ["--pull"], "arg": "choice", "description": "Pull image policy", "choices": [
+          {"value": "always", "description": "Always pull image"},
+          {"value": "missing", "description": "Pull only when missing"},
+          {"value": "never", "description": "Never pull image"},
+          {"value": "newer", "description": "Pull if newer available"}
+        ]}
+      ],
+      "args": [
+        {"type": "string", "description": "Image name"},
+        {"type": "string", "description": "Command and arguments to run"}
+      ]
+    },
+    "start": {
+      "description": "Start one or more containers",
+      "flags": [
+        {"names": ["-a", "--attach"], "arg": "none", "description": "Attach container stdout and stderr"},
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Attach container stdin"},
+        {"names": ["--all"], "arg": "none", "description": "Start all containers"},
+        {"names": ["--filter"], "arg": "string", "description": "Filter containers"},
+        {"names": ["--latest"], "arg": "none", "description": "Start the latest container"}
+      ],
+      "args": [
+        {"type": "string", "description": "Container names or IDs"}
+      ]
+    },
+    "stop": {
+      "description": "Stop one or more running containers",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Stop all containers"},
+        {"names": ["-t", "--time"], "arg": "string", "description": "Seconds to wait before killing"},
+        {"names": ["--ignore"], "arg": "none", "description": "Ignore errors when stopping containers"},
+        {"names": ["--cidfile"], "arg": "file", "description": "Read container ID from file"}
+      ],
+      "args": [
+        {"type": "string", "description": "Container names or IDs"}
+      ]
+    },
+    "restart": {
+      "description": "Restart one or more containers",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Restart all containers"},
+        {"names": ["-t", "--time"], "arg": "string", "description": "Seconds to wait before restarting"},
+        {"names": ["--running"], "arg": "none", "description": "Restart only running containers"}
+      ],
+      "args": [
+        {"type": "string", "description": "Container names or IDs"}
+      ]
+    },
+    "rm": {
+      "description": "Remove one or more containers",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Remove all containers"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force removal of running containers"},
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Prompt before removal"},
+        {"names": ["-t", "--time"], "arg": "string", "description": "Seconds to wait before force removal"},
+        {"names": ["-v", "--volumes"], "arg": "none", "description": "Remove anonymous volumes"},
+        {"names": ["--ignore"], "arg": "none", "description": "Ignore errors for missing containers"},
+        {"names": ["--cidfile"], "arg": "file", "description": "Read container ID from file"}
+      ],
+      "args": [
+        {"type": "string", "description": "Container names or IDs"}
+      ]
+    },
+    "ps": {
+      "description": "List containers",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show all containers including stopped"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Print only container IDs"},
+        {"names": ["-l", "--latest"], "arg": "none", "description": "Show the latest created container"},
+        {"names": ["-s", "--size"], "arg": "none", "description": "Display total file sizes"},
+        {"names": ["--format"], "arg": "string", "description": "Pretty-print containers using template"},
+        {"names": ["--filter"], "arg": "string", "description": "Filter output based on conditions"},
+        {"names": ["--no-trunc"], "arg": "none", "description": "Do not truncate output"},
+        {"names": ["--noheading"], "arg": "none", "description": "Omit table headings"},
+        {"names": ["--pod"], "arg": "none", "description": "Display containers in pods"},
+        {"names": ["--sort"], "arg": "choice", "description": "Sort output by field", "choices": [
+          {"value": "created", "description": "Sort by creation time"},
+          {"value": "id", "description": "Sort by container ID"},
+          {"value": "names", "description": "Sort by names"},
+          {"value": "size", "description": "Sort by size"}
+        ]}
+      ]
+    },
+    "images": {
+      "description": "List images in local storage",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show all images"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Only show image IDs"},
+        {"names": ["--format"], "arg": "string", "description": "Format output using template"},
+        {"names": ["--filter"], "arg": "string", "description": "Filter output based on conditions"},
+        {"names": ["--no-trunc"], "arg": "none", "description": "Do not truncate output"},
+        {"names": ["--digests"], "arg": "none", "description": "Show image digests"},
+        {"names": ["--history"], "arg": "none", "description": "Show image history"},
+        {"names": ["--sort"], "arg": "choice", "description": "Sort by field", "choices": [
+          {"value": "created", "description": "Sort by creation time"},
+          {"value": "id", "description": "Sort by image ID"},
+          {"value": "repository", "description": "Sort by repository"},
+          {"value": "size", "description": "Sort by size"}
+        ]}
+      ]
+    },
+    "pull": {
+      "description": "Pull an image from a registry",
+      "flags": [
+        {"names": ["-a", "--all-tags"], "arg": "none", "description": "Download all tagged images"},
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress progress output"},
+        {"names": ["--platform"], "arg": "string", "description": "Platform in OS/ARCH format"},
+        {"names": ["--policy"], "arg": "choice", "description": "Pull policy", "choices": [
+          {"value": "always", "description": "Always pull image"},
+          {"value": "missing", "description": "Pull only when missing"},
+          {"value": "never", "description": "Never pull image"},
+          {"value": "newer", "description": "Pull if newer available"}
+        ]},
+        {"names": ["--authfile"], "arg": "file", "description": "Path to authentication file"},
+        {"names": ["--creds"], "arg": "string", "description": "Credentials for registry"},
+        {"names": ["--cert-dir"], "arg": "directory", "description": "Path to TLS certificate directory"},
+        {"names": ["--tls-verify"], "arg": "none", "description": "Require HTTPS and verify certificates"}
+      ],
+      "args": [
+        {"type": "string", "description": "Image name"}
+      ]
+    },
+    "push": {
+      "description": "Push an image to a container registry",
+      "flags": [
+        {"names": ["-q", "--quiet"], "arg": "none", "description": "Suppress progress output"},
+        {"names": ["--format"], "arg": "choice", "description": "Manifest format", "choices": [
+          {"value": "oci", "description": "OCI format"},
+          {"value": "v2s2", "description": "Docker v2 schema 2"},
+          {"value": "v2s1", "description": "Docker v2 schema 1"}
+        ]},
+        {"names": ["--authfile"], "arg": "file", "description": "Path to authentication file"},
+        {"names": ["--creds"], "arg": "string", "description": "Credentials for registry"},
+        {"names": ["--cert-dir"], "arg": "directory", "description": "Path to TLS certificate directory"},
+        {"names": ["--tls-verify"], "arg": "none", "description": "Require HTTPS and verify certificates"},
+        {"names": ["--compression-format"], "arg": "choice", "description": "Compression format", "choices": [
+          {"value": "gzip", "description": "Gzip compression"},
+          {"value": "zstd", "description": "Zstd compression"},
+          {"value": "none", "description": "No compression"}
+        ]}
+      ],
+      "args": [
+        {"type": "string", "description": "Image name"},
+        {"type": "string", "description": "Destination image name"}
+      ]
+    },
+    "build": {
+      "description": "Build an image from a Containerfile",
+      "flags": [
+        {"names": ["-t", "--tag"], "arg": "string", "description": "Tag built image"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Path to Containerfile"},
+        {"names": ["--build-arg"], "arg": "string", "description": "Set build-time variable"},
+        {"names": ["--no-cache"], "arg": "none", "description": "Do not use cache when building"},
+        {"names": ["--pull"], "arg": "none", "description": "Always attempt to pull newer base image"},
+        {"names": ["--rm"], "arg": "none", "description": "Remove intermediate containers after build"},
+        {"names": ["--squash"], "arg": "none", "description": "Squash newly built layers into a single layer"},
+        {"names": ["--format"], "arg": "choice", "description": "Manifest format", "choices": [
+          {"value": "oci", "description": "OCI format"},
+          {"value": "v2s2", "description": "Docker v2 schema 2"}
+        ]},
+        {"names": ["--platform"], "arg": "string", "description": "Target platform"},
+        {"names": ["--network"], "arg": "string", "description": "Network mode for build"},
+        {"names": ["--label"], "arg": "string", "description": "Set metadata label"},
+        {"names": ["--target"], "arg": "string", "description": "Build stage to target"},
+        {"names": ["--layers"], "arg": "none", "description": "Cache intermediate layers"},
+        {"names": ["--timestamp"], "arg": "string", "description": "Set timestamp for reproducible builds"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Build context directory"}
+      ]
+    },
+    "exec": {
+      "description": "Execute a command in a running container",
+      "flags": [
+        {"names": ["-i", "--interactive"], "arg": "none", "description": "Keep STDIN open"},
+        {"names": ["-t", "--tty"], "arg": "none", "description": "Allocate a pseudo-TTY"},
+        {"names": ["-d", "--detach"], "arg": "none", "description": "Run command in background"},
+        {"names": ["-e", "--env"], "arg": "string", "description": "Set environment variable"},
+        {"names": ["--env-file"], "arg": "file", "description": "Read environment variables from file"},
+        {"names": ["-u", "--user"], "arg": "string", "description": "Username or UID to run as"},
+        {"names": ["-w", "--workdir"], "arg": "directory", "description": "Working directory inside container"},
+        {"names": ["--privileged"], "arg": "none", "description": "Give extended privileges"},
+        {"names": ["--preserve-fds"], "arg": "string", "description": "Pass additional file descriptors"}
+      ],
+      "args": [
+        {"type": "string", "description": "Container name or ID"},
+        {"type": "string", "description": "Command and arguments to execute"}
+      ]
+    },
+    "logs": {
+      "description": "Fetch output of one or more containers",
+      "flags": [
+        {"names": ["-f", "--follow"], "arg": "none", "description": "Follow log output"},
+        {"names": ["--tail"], "arg": "string", "description": "Number of lines to show from end"},
+        {"names": ["-t", "--timestamps"], "arg": "none", "description": "Show timestamps"},
+        {"names": ["--since"], "arg": "string", "description": "Show logs since timestamp or relative time"},
+        {"names": ["--until"], "arg": "string", "description": "Show logs before timestamp or relative time"}
+      ],
+      "args": [
+        {"type": "string", "description": "Container name or ID"}
+      ]
+    },
+    "inspect": {
+      "description": "Display configuration and state of a container or image",
+      "flags": [
+        {"names": ["-f", "--format"], "arg": "string", "description": "Format output using template"},
+        {"names": ["--type"], "arg": "choice", "description": "Object type to inspect", "choices": [
+          {"value": "container", "description": "Container"},
+          {"value": "image", "description": "Image"},
+          {"value": "volume", "description": "Volume"},
+          {"value": "network", "description": "Network"},
+          {"value": "pod", "description": "Pod"},
+          {"value": "secret", "description": "Secret"}
+        ]},
+        {"names": ["--size"], "arg": "none", "description": "Display total file sizes"},
+        {"names": ["--latest"], "arg": "none", "description": "Inspect the latest object"}
+      ],
+      "args": [
+        {"type": "string", "description": "Object names or IDs"}
+      ]
+    },
+    "volume": {
+      "description": "Manage volumes",
+      "subcommands": {
+        "create": {
+          "description": "Create a new volume",
+          "flags": [
+            {"names": ["-d", "--driver"], "arg": "string", "description": "Volume driver name"},
+            {"names": ["-l", "--label"], "arg": "string", "description": "Set volume label"},
+            {"names": ["--opt"], "arg": "string", "description": "Set driver-specific options"}
+          ],
+          "args": [{"type": "string", "description": "Volume name"}]
+        },
+        "ls": {
+          "description": "List volumes",
+          "flags": [
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Print only volume names"},
+            {"names": ["--filter"], "arg": "string", "description": "Filter volumes"},
+            {"names": ["--format"], "arg": "string", "description": "Format output"}
+          ]
+        },
+        "rm": {
+          "description": "Remove one or more volumes",
+          "flags": [
+            {"names": ["-a", "--all"], "arg": "none", "description": "Remove all volumes"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Force removal"}
+          ],
+          "args": [{"type": "string", "description": "Volume names"}]
+        },
+        "inspect": {
+          "description": "Display volume information",
+          "flags": [
+            {"names": ["-f", "--format"], "arg": "string", "description": "Format output"}
+          ],
+          "args": [{"type": "string", "description": "Volume names"}]
+        },
+        "prune": {
+          "description": "Remove unused volumes",
+          "flags": [
+            {"names": ["-a", "--all"], "arg": "none", "description": "Remove all unused volumes"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Do not prompt for confirmation"},
+            {"names": ["--filter"], "arg": "string", "description": "Filter volumes to prune"}
+          ]
+        }
+      }
+    },
+    "network": {
+      "description": "Manage networks",
+      "subcommands": {
+        "create": {
+          "description": "Create a network",
+          "flags": [
+            {"names": ["-d", "--driver"], "arg": "choice", "description": "Network driver", "choices": [
+              {"value": "bridge", "description": "Bridge network"},
+              {"value": "macvlan", "description": "Macvlan network"},
+              {"value": "ipvlan", "description": "Ipvlan network"}
+            ]},
+            {"names": ["--subnet"], "arg": "string", "description": "Subnet in CIDR format"},
+            {"names": ["--gateway"], "arg": "string", "description": "Gateway address"},
+            {"names": ["--label"], "arg": "string", "description": "Set network label"},
+            {"names": ["--opt"], "arg": "string", "description": "Set driver-specific options"}
+          ],
+          "args": [{"type": "string", "description": "Network name"}]
+        },
+        "ls": {
+          "description": "List networks",
+          "flags": [
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Print only network names"},
+            {"names": ["--filter"], "arg": "string", "description": "Filter networks"},
+            {"names": ["--format"], "arg": "string", "description": "Format output"}
+          ]
+        },
+        "rm": {
+          "description": "Remove one or more networks",
+          "flags": [
+            {"names": ["-f", "--force"], "arg": "none", "description": "Force removal"}
+          ],
+          "args": [{"type": "string", "description": "Network names"}]
+        },
+        "inspect": {
+          "description": "Display network information",
+          "flags": [
+            {"names": ["-f", "--format"], "arg": "string", "description": "Format output"}
+          ],
+          "args": [{"type": "string", "description": "Network names"}]
+        },
+        "prune": {
+          "description": "Remove unused networks",
+          "flags": [
+            {"names": ["-f", "--force"], "arg": "none", "description": "Do not prompt for confirmation"},
+            {"names": ["--filter"], "arg": "string", "description": "Filter networks to prune"}
+          ]
+        }
+      }
+    },
+    "pod": {
+      "description": "Manage pods",
+      "subcommands": {
+        "create": {
+          "description": "Create a new pod",
+          "flags": [
+            {"names": ["--name"], "arg": "string", "description": "Assign a name to the pod"},
+            {"names": ["-p", "--publish"], "arg": "string", "description": "Publish port to host"},
+            {"names": ["--infra"], "arg": "none", "description": "Create an infra container"},
+            {"names": ["--share"], "arg": "string", "description": "Namespaces to share"},
+            {"names": ["--label"], "arg": "string", "description": "Set pod label"}
+          ]
+        },
+        "ls": {
+          "description": "List pods",
+          "flags": [
+            {"names": ["-q", "--quiet"], "arg": "none", "description": "Print only pod IDs"},
+            {"names": ["--filter"], "arg": "string", "description": "Filter pods"},
+            {"names": ["--format"], "arg": "string", "description": "Format output"}
+          ]
+        },
+        "rm": {
+          "description": "Remove one or more pods",
+          "flags": [
+            {"names": ["-a", "--all"], "arg": "none", "description": "Remove all pods"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Force removal"},
+            {"names": ["-t", "--time"], "arg": "string", "description": "Seconds to wait before removal"}
+          ],
+          "args": [{"type": "string", "description": "Pod names or IDs"}]
+        },
+        "start": {
+          "description": "Start one or more pods",
+          "flags": [
+            {"names": ["-a", "--all"], "arg": "none", "description": "Start all pods"}
+          ],
+          "args": [{"type": "string", "description": "Pod names or IDs"}]
+        },
+        "stop": {
+          "description": "Stop one or more pods",
+          "flags": [
+            {"names": ["-a", "--all"], "arg": "none", "description": "Stop all pods"},
+            {"names": ["-t", "--time"], "arg": "string", "description": "Seconds to wait before stopping"}
+          ],
+          "args": [{"type": "string", "description": "Pod names or IDs"}]
+        }
+      }
+    },
+    "system": {
+      "description": "Manage Podman storage and system information",
+      "subcommands": {
+        "df": {
+          "description": "Show disk usage",
+          "flags": [
+            {"names": ["--format"], "arg": "string", "description": "Format output"},
+            {"names": ["-v", "--verbose"], "arg": "none", "description": "Show detailed information"}
+          ]
+        },
+        "info": {
+          "description": "Display system-wide information",
+          "flags": [
+            {"names": ["-f", "--format"], "arg": "string", "description": "Format output"},
+            {"names": ["--debug"], "arg": "none", "description": "Show additional debug information"}
+          ]
+        },
+        "prune": {
+          "description": "Remove unused data",
+          "flags": [
+            {"names": ["-a", "--all"], "arg": "none", "description": "Remove all unused data"},
+            {"names": ["-f", "--force"], "arg": "none", "description": "Do not prompt for confirmation"},
+            {"names": ["--volumes"], "arg": "none", "description": "Prune volumes"},
+            {"names": ["--filter"], "arg": "string", "description": "Filter data to prune"}
+          ]
+        },
+        "reset": {
+          "description": "Reset all Podman storage",
+          "flags": [
+            {"names": ["-f", "--force"], "arg": "none", "description": "Do not prompt for confirmation"}
+          ]
+        }
+      }
+    },
+    "login": {
+      "description": "Log in to a container registry",
+      "flags": [
+        {"names": ["-u", "--username"], "arg": "string", "description": "Username for registry"},
+        {"names": ["-p", "--password"], "arg": "string", "description": "Password for registry"},
+        {"names": ["--password-stdin"], "arg": "none", "description": "Read password from stdin"},
+        {"names": ["--authfile"], "arg": "file", "description": "Path to authentication file"}
+      ],
+      "args": [{"type": "string", "description": "Registry server"}]
+    },
+    "logout": {
+      "description": "Log out of a container registry",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Remove credentials for all registries"},
+        {"names": ["--authfile"], "arg": "file", "description": "Path to authentication file"}
+      ],
+      "args": [{"type": "string", "description": "Registry server"}]
+    },
+    "tag": {
+      "description": "Add an additional name to a local image",
+      "args": [
+        {"type": "string", "description": "Source image"},
+        {"type": "string", "description": "Target image name"}
+      ]
+    },
+    "rmi": {
+      "description": "Remove one or more images",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Remove all images"},
+        {"names": ["-f", "--force"], "arg": "none", "description": "Force removal"},
+        {"names": ["-i", "--ignore"], "arg": "none", "description": "Ignore errors for missing images"}
+      ],
+      "args": [{"type": "string", "description": "Image names or IDs"}]
+    },
+    "cp": {
+      "description": "Copy files between host and container",
+      "args": [
+        {"type": "file", "description": "Source file or container:path"},
+        {"type": "file", "description": "Destination file or container:path"}
+      ]
+    },
+    "top": {
+      "description": "Display running processes in a container",
+      "flags": [
+        {"names": ["--format"], "arg": "string", "description": "Format output"}
+      ],
+      "args": [{"type": "string", "description": "Container name or ID"}]
+    },
+    "stats": {
+      "description": "Display a live stream of container resource usage",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Show all containers"},
+        {"names": ["--no-stream"], "arg": "none", "description": "Disable streaming stats"},
+        {"names": ["--format"], "arg": "string", "description": "Format output"},
+        {"names": ["--interval"], "arg": "string", "description": "Update interval in seconds"}
+      ],
+      "args": [{"type": "string", "description": "Container names or IDs"}]
+    },
+    "events": {
+      "description": "Show Podman events",
+      "flags": [
+        {"names": ["-f", "--filter"], "arg": "string", "description": "Filter events"},
+        {"names": ["--since"], "arg": "string", "description": "Show events after timestamp"},
+        {"names": ["--until"], "arg": "string", "description": "Show events before timestamp"},
+        {"names": ["--stream"], "arg": "none", "description": "Stream events"},
+        {"names": ["--format"], "arg": "string", "description": "Format output"}
+      ]
+    },
+    "info": {
+      "description": "Display system-wide information",
+      "flags": [
+        {"names": ["-f", "--format"], "arg": "string", "description": "Format output"},
+        {"names": ["--debug"], "arg": "none", "description": "Show additional debug information"}
+      ]
+    },
+    "search": {
+      "description": "Search images in a registry",
+      "flags": [
+        {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+        {"names": ["--filter"], "arg": "string", "description": "Filter results"},
+        {"names": ["--no-trunc"], "arg": "none", "description": "Do not truncate output"},
+        {"names": ["--list-tags"], "arg": "none", "description": "List available tags"},
+        {"names": ["--format"], "arg": "string", "description": "Format output"}
+      ],
+      "args": [{"type": "string", "description": "Search term"}]
+    },
+    "generate": {
+      "description": "Generate structured data based on containers and pods",
+      "subcommands": {
+        "kube": {
+          "description": "Generate Kubernetes YAML from containers or pods",
+          "flags": [
+            {"names": ["-f", "--filename"], "arg": "file", "description": "Write output to file"},
+            {"names": ["--service"], "arg": "none", "description": "Generate a Kubernetes service"}
+          ],
+          "args": [{"type": "string", "description": "Container or pod names"}]
+        },
+        "systemd": {
+          "description": "Generate systemd unit files",
+          "flags": [
+            {"names": ["--name"], "arg": "none", "description": "Use container names in unit names"},
+            {"names": ["--new"], "arg": "none", "description": "Generate unit for container creation"},
+            {"names": ["--files"], "arg": "none", "description": "Write units to files"}
+          ],
+          "args": [{"type": "string", "description": "Container names"}]
+        }
+      }
+    },
+    "version": {
+      "description": "Display Podman version information",
+      "flags": [
+        {"names": ["-f", "--format"], "arg": "string", "description": "Format output"}
+      ]
+    }
+  }
+}

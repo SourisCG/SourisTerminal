@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "command": "flask",
+  "description": "Command-line interface for Flask web applications",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--version"], "arg": "none", "description": "Show Flask and dependency versions" },
+    { "names": ["-A", "--app"], "arg": "string", "description": "Application import path or module name" },
+    { "names": ["--env-file"], "arg": "file", "description": "Load environment variables from a dotenv file" },
+    { "names": ["--debug"], "arg": "none", "description": "Enable debug mode and reloader" }
+  ],
+  "subcommands": {
+    "run": {
+      "description": "Run a development server for the Flask application",
+      "flags": [
+        { "names": ["-h", "--host"], "arg": "string", "description": "Hostname to bind" },
+        { "names": ["-p", "--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--debug"], "arg": "none", "description": "Enable debug mode" },
+        { "names": ["--reload"], "arg": "none", "description": "Enable the reloader" },
+        { "names": ["--no-reload"], "arg": "none", "description": "Disable the reloader" },
+        { "names": ["--debugger"], "arg": "none", "description": "Enable the debugger" },
+        { "names": ["--no-debugger"], "arg": "none", "description": "Disable the debugger" },
+        { "names": ["--with-threads"], "arg": "none", "description": "Process requests in separate threads" },
+        { "names": ["--without-threads"], "arg": "none", "description": "Process requests in a single thread" },
+        { "names": ["--extra-files"], "arg": "file", "description": "Additional files that trigger reloads" },
+        { "names": ["--exclude-patterns"], "arg": "string", "description": "Glob patterns excluded from reloads" },
+        { "names": ["--cert"], "arg": "file", "description": "SSL certificate file" },
+        { "names": ["--key"], "arg": "file", "description": "SSL private key file" },
+        { "names": ["--eager-loading"], "arg": "none", "description": "Enable eager loading of the application" }
+      ]
+    },
+    "shell": {
+      "description": "Start an interactive Python shell with the application context",
+      "flags": [
+        { "names": ["--no-app"], "arg": "none", "description": "Do not push an application context" }
+      ]
+    },
+    "routes": {
+      "description": "Display the routes registered by the application",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "Show all routes including static files" },
+        { "names": ["--sort"], "arg": "choice", "description": "Sort routes by field", "choices": [
+          { "value": "endpoint", "description": "Sort by endpoint name" },
+          { "value": "rule", "description": "Sort by URL rule" },
+          { "value": "methods", "description": "Sort by HTTP methods" }
+        ] },
+        { "names": ["--json"], "arg": "none", "description": "Output routes as JSON" }
+      ]
+    },
+    "db": {
+      "description": "Manage database migrations with Flask-Migrate",
+      "flags": [
+        { "names": ["-d", "--directory"], "arg": "directory", "description": "Migration scripts directory" }
+      ],
+      "subcommands": {
+        "init": {
+          "description": "Initialize a new migration repository",
+          "flags": [
+            { "names": ["-d", "--directory"], "arg": "directory", "description": "Migration scripts directory" },
+            { "names": ["--template"], "arg": "string", "description": "Migration template to use" },
+            { "names": ["--package"], "arg": "none", "description": "Create a package style migration directory" }
+          ],
+          "args": [{ "type": "directory", "description": "Migration directory" }]
+        },
+        "migrate": {
+          "description": "Autogenerate a new migration script",
+          "flags": [
+            { "names": ["--rev-id"], "arg": "string", "description": "Manually specify a revision ID" },
+            { "names": ["--version"], "arg": "string", "description": "Specify a version path for the migration" },
+            { "names": ["--sql"], "arg": "none", "description": "Output SQL instead of writing a script" },
+            { "names": ["--head"], "arg": "string", "description": "Head revision to use" },
+            { "names": ["--splice"], "arg": "none", "description": "Allow a non-head revision as the parent" },
+            { "names": ["--branch-label"], "arg": "string", "description": "Branch label for the migration" },
+            { "names": ["--dependency"], "arg": "string", "description": "Version to depend on" },
+            { "names": ["-m", "--message"], "arg": "string", "description": "Migration message" },
+            { "names": ["--autogenerate"], "arg": "none", "description": "Autogenerate migration operations" }
+          ],
+          "args": [{ "type": "string", "description": "Migration message" }]
+        },
+        "upgrade": {
+          "description": "Upgrade the database to a later revision",
+          "flags": [
+            { "names": ["--sql"], "arg": "none", "description": "Output SQL instead of applying changes" },
+            { "names": ["--tag"], "arg": "string", "description": "Tag the revision after upgrading" }
+          ],
+          "args": [{ "type": "string", "description": "Target revision or head" }]
+        },
+        "downgrade": {
+          "description": "Downgrade the database to an earlier revision",
+          "flags": [
+            { "names": ["--sql"], "arg": "none", "description": "Output SQL instead of applying changes" },
+            { "names": ["--tag"], "arg": "string", "description": "Tag the revision after downgrading" }
+          ],
+          "args": [{ "type": "string", "description": "Target revision or relative steps" }]
+        },
+        "revision": {
+          "description": "Create a new database revision",
+          "flags": [
+            { "names": ["-m", "--message"], "arg": "string", "description": "Revision message" },
+            { "names": ["--autogenerate", "-a"], "arg": "none", "description": "Autogenerate revision operations" },
+            { "names": ["--sql"], "arg": "none", "description": "Output SQL instead of writing a script" },
+            { "names": ["--head"], "arg": "string", "description": "Head revision to use" },
+            { "names": ["--splice"], "arg": "none", "description": "Allow a non-head revision as parent" },
+            { "names": ["--branch-label"], "arg": "string", "description": "Branch label for the revision" },
+            { "names": ["--depends-on"], "arg": "string", "description": "Version to depend on" },
+            { "names": ["--rev-id"], "arg": "string", "description": "Manually specify a revision ID" }
+          ]
+        },
+        "stamp": {
+          "description": "Set the revision in the database without running migrations",
+          "flags": [
+            { "names": ["--sql"], "arg": "none", "description": "Output SQL instead of applying changes" },
+            { "names": ["--tag"], "arg": "string", "description": "Tag the revision after stamping" },
+            { "names": ["--purge"], "arg": "none", "description": "Delete all entries in the version table" }
+          ],
+          "args": [{ "type": "string", "description": "Revision to stamp" }]
+        },
+        "current": {
+          "description": "Display the current database revision",
+          "flags": [
+            { "names": ["-v", "--verbose"], "arg": "none", "description": "Show detailed revision information" }
+          ]
+        },
+        "history": {
+          "description": "List changeset history of the database",
+          "flags": [
+            { "names": ["-r", "--rev-range"], "arg": "string", "description": "Revision range to display" },
+            { "names": ["-v", "--verbose"], "arg": "none", "description": "Show detailed history" },
+            { "names": ["-i", "--indicate-current"], "arg": "none", "description": "Indicate the current revision" }
+          ]
+        },
+        "heads": {
+          "description": "Show current available heads of the migration scripts",
+          "flags": [
+            { "names": ["-v", "--verbose"], "arg": "none", "description": "Show detailed head information" },
+            { "names": ["--resolve-dependencies"], "arg": "none", "description": "Treat dependencies as down revisions" }
+          ]
+        },
+        "merge": {
+          "description": "Merge multiple revisions into a single revision",
+          "flags": [
+            { "names": ["-m", "--message"], "arg": "string", "description": "Merge revision message" },
+            { "names": ["--branch-label"], "arg": "string", "description": "Branch label for the merge" },
+            { "names": ["--rev-id"], "arg": "string", "description": "Manually specify a revision ID" }
+          ],
+          "args": [{ "type": "string", "description": "Revisions to merge" }]
+        },
+        "show": {
+          "description": "Display a specific revision",
+          "args": [{ "type": "string", "description": "Revision to show" }]
+        },
+        "check": {
+          "description": "Check whether the database is up to date"
+        },
+        "edit": {
+          "description": "Edit a revision script",
+          "args": [{ "type": "string", "description": "Revision to edit" }]
+        }
+      }
+    },
+    "completion": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" }
+      ] }]
+    }
+  }
+}

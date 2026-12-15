@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "command": "chmod",
+  "description": "Change file mode bits",
+  "kind": "command",
+  "flags": [
+    {"names": ["-c", "--changes"], "arg": "none", "description": "Report only when a change is made"},
+    {"names": ["-f", "--silent", "--quiet"], "arg": "none", "description": "Suppress most error messages"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Output a diagnostic for every processed file"},
+    {"names": ["-R", "--recursive"], "arg": "none", "description": "Change files and directories recursively"},
+    {"names": ["--reference"], "arg": "file", "description": "Use mode of reference file"},
+    {"names": ["--preserve-root"], "arg": "none", "description": "Do not operate recursively on root"},
+    {"names": ["--no-preserve-root"], "arg": "none", "description": "Do not treat root specially"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Mode specification such as u+rwx or 755"},
+    {"type": "file", "description": "File or directory to change"}
+  ]
+}

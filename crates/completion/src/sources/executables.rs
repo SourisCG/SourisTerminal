@@ -81,10 +81,11 @@ impl ExecutableIndex {
             return;
         }
 
-        let dirs: Vec<PathBuf> = path_env
+        let mut dirs: Vec<PathBuf> = path_env
             .as_ref()
             .map(|p| std::env::split_paths(p).collect())
             .unwrap_or_default();
+        append_user_bin_dirs(&mut dirs);
         self.names = Self::scan_dirs(&dirs, pathext_env.as_deref());
         self.cached_path_env = path_env;
         self.cached_pathext = pathext_env;
@@ -126,6 +127,30 @@ impl ExecutableIndex {
         out.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
         out.truncate(limit);
         out
+    }
+}
+
+fn append_user_bin_dirs(dirs: &mut Vec<PathBuf>) {
+    let Some(home) = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf()) else {
+        return;
+    };
+    let mut candidates = vec![
+        home.join(".local/bin"),
+        home.join(".cargo/bin"),
+        home.join(".deno/bin"),
+        home.join(".bun/bin"),
+        home.join(".local/share/pnpm"),
+        home.join("go/bin"),
+    ];
+    if cfg!(target_os = "windows")
+        && let Some(appdata) = std::env::var_os("APPDATA")
+    {
+        candidates.push(PathBuf::from(appdata).join("npm"));
+    }
+    for dir in candidates {
+        if dir.is_dir() && !dirs.iter().any(|existing| existing == &dir) {
+            dirs.push(dir);
+        }
     }
 }
 

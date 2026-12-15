@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "command": "uv",
+  "description": "Extremely fast Python package and project manager",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show uv version and exit" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Use verbose output" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Use quiet output" },
+    { "names": ["--color"], "arg": "choice", "description": "Control colors in output", "choices": [
+      { "value": "auto", "description": "Automatically detect color support" },
+      { "value": "always", "description": "Always use colors" },
+      { "value": "never", "description": "Never use colors" }
+    ] },
+    { "names": ["--native-tls"], "arg": "none", "description": "Use the platform native TLS backend" },
+    { "names": ["--offline"], "arg": "none", "description": "Disable network access" },
+    { "names": ["--no-cache"], "arg": "none", "description": "Disable the uv cache" },
+    { "names": ["--cache-dir"], "arg": "directory", "description": "Store cache data in the given directory" },
+    { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+    { "names": ["--directory"], "arg": "directory", "description": "Change to the given directory before running" },
+    { "names": ["-C", "--project"], "arg": "directory", "description": "Run as if uv was started in the given project directory" },
+    { "names": ["--no-progress"], "arg": "none", "description": "Hide progress output" },
+    { "names": ["--config-file"], "arg": "file", "description": "Use the given uv.toml configuration file" }
+  ],
+  "subcommands": {
+    "venv": {
+      "description": "Create a virtual environment",
+      "flags": [
+        { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+        { "names": ["--seed"], "arg": "none", "description": "Install seed packages such as pip" },
+        { "names": ["--system-site-packages"], "arg": "none", "description": "Give access to system site-packages" },
+        { "names": ["--allow-existing"], "arg": "none", "description": "Preserve any existing files or directories" },
+        { "names": ["--prompt"], "arg": "string", "description": "Set the virtual environment prompt" },
+        { "names": ["--clear"], "arg": "none", "description": "Remove all files from the target directory" },
+        { "names": ["--relocatable"], "arg": "none", "description": "Create a relocatable virtual environment" },
+        { "names": ["--no-project"], "arg": "none", "description": "Avoid discovering a project or workspace" }
+      ],
+      "args": [{ "type": "directory", "description": "Directory to create the environment in" }]
+    },
+    "pip": {
+      "description": "Manage packages with pip-compatible commands",
+      "subcommands": {
+        "compile": {
+          "description": "Compile requirements files into a locked requirements file",
+          "flags": [
+            { "names": ["-r", "--requirement"], "arg": "file", "description": "Compile the given requirements file" },
+            { "names": ["-c", "--constraint"], "arg": "file", "description": "Constrain versions with the given constraints file" },
+            { "names": ["-o", "--output-file"], "arg": "file", "description": "Write output to the given file" },
+            { "names": ["--extra"], "arg": "string", "description": "Include optional extra dependencies" },
+            { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+            { "names": ["--extra-index-url"], "arg": "string", "description": "Additional package index URLs" },
+            { "names": ["--no-index"], "arg": "none", "description": "Ignore package indexes" },
+            { "names": ["--find-links"], "arg": "string", "description": "Look for packages at the given URL or path" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--upgrade"], "arg": "none", "description": "Allow upgrades of existing requirements" },
+            { "names": ["--generate-hashes"], "arg": "none", "description": "Include package hashes in output" },
+            { "names": ["--no-header"], "arg": "none", "description": "Omit generated header comment" },
+            { "names": ["--no-annotate"], "arg": "none", "description": "Omit comments annotating dependencies" }
+          ],
+          "args": [{ "type": "file", "description": "Input requirements file" }]
+        },
+        "sync": {
+          "description": "Sync packages from a requirements file",
+          "flags": [
+            { "names": ["-r", "--requirement"], "arg": "file", "description": "Sync packages from the given requirements file" },
+            { "names": ["--extra"], "arg": "string", "description": "Include optional extra dependencies" },
+            { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+            { "names": ["--extra-index-url"], "arg": "string", "description": "Additional package index URLs" },
+            { "names": ["--no-index"], "arg": "none", "description": "Ignore package indexes" },
+            { "names": ["--find-links"], "arg": "string", "description": "Look for packages at the given URL or path" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "Install into the system Python environment" },
+            { "names": ["--break-system-packages"], "arg": "none", "description": "Allow modifications to externally managed environments" },
+            { "names": ["--dry-run"], "arg": "none", "description": "Report what would be done without making changes" },
+            { "names": ["--exact"], "arg": "none", "description": "Remove packages not present in the requirements" },
+            { "names": ["--reinstall"], "arg": "none", "description": "Reinstall all packages" }
+          ]
+        },
+        "install": {
+          "description": "Install packages into the current environment",
+          "flags": [
+            { "names": ["-r", "--requirement"], "arg": "file", "description": "Install packages from the given requirements file" },
+            { "names": ["-e", "--editable"], "arg": "file", "description": "Install in editable mode from a path or VCS URL" },
+            { "names": ["--extra"], "arg": "string", "description": "Include optional extra dependencies" },
+            { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+            { "names": ["--extra-index-url"], "arg": "string", "description": "Additional package index URLs" },
+            { "names": ["--no-index"], "arg": "none", "description": "Ignore package indexes" },
+            { "names": ["--find-links"], "arg": "string", "description": "Look for packages at the given URL or path" },
+            { "names": ["--no-deps"], "arg": "none", "description": "Do not install package dependencies" },
+            { "names": ["-U", "--upgrade"], "arg": "none", "description": "Allow package upgrades" },
+            { "names": ["--reinstall"], "arg": "none", "description": "Reinstall all packages" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "Install into the system Python environment" },
+            { "names": ["--break-system-packages"], "arg": "none", "description": "Allow modifications to externally managed environments" },
+            { "names": ["-t", "--target"], "arg": "directory", "description": "Install packages into the target directory" },
+            { "names": ["--prefix"], "arg": "directory", "description": "Install packages into the given prefix" },
+            { "names": ["--dry-run"], "arg": "none", "description": "Report what would be done without installing" },
+            { "names": ["--compile-bytecode"], "arg": "none", "description": "Compile Python source files to bytecode" }
+          ],
+          "args": [{ "type": "string", "description": "Package specifier or archive URL" }]
+        },
+        "uninstall": {
+          "description": "Uninstall packages from the current environment",
+          "flags": [
+            { "names": ["-r", "--requirement"], "arg": "file", "description": "Uninstall packages in the given requirements file" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "Uninstall from the system Python environment" },
+            { "names": ["--break-system-packages"], "arg": "none", "description": "Allow modifications to externally managed environments" },
+            { "names": ["--dry-run"], "arg": "none", "description": "Report what would be removed without removing it" }
+          ],
+          "args": [{ "type": "string", "description": "Package to uninstall" }]
+        },
+        "freeze": {
+          "description": "List installed packages in requirements format",
+          "flags": [
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "List packages in the system Python environment" },
+            { "names": ["--exclude-editable"], "arg": "none", "description": "Exclude editable package installs" }
+          ]
+        },
+        "list": {
+          "description": "List installed packages",
+          "flags": [
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "List packages in the system Python environment" },
+            { "names": ["--editable"], "arg": "none", "description": "List editable packages" },
+            { "names": ["--outdated"], "arg": "none", "description": "List outdated packages" },
+            { "names": ["--exclude-editable"], "arg": "none", "description": "Exclude editable package installs" },
+            { "names": ["--format"], "arg": "choice", "description": "Select output format", "choices": [
+              { "value": "columns", "description": "Display in columns" },
+              { "value": "freeze", "description": "Display in requirements format" },
+              { "value": "json", "description": "Display as JSON" }
+            ] }
+          ]
+        },
+        "show": {
+          "description": "Show details about installed packages",
+          "flags": [
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "Inspect the system Python environment" },
+            { "names": ["--files"], "arg": "none", "description": "Show installed files" }
+          ],
+          "args": [{ "type": "string", "description": "Package name" }]
+        },
+        "tree": {
+          "description": "Display the dependency tree of installed packages",
+          "flags": [
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "Inspect the system Python environment" },
+            { "names": ["--depth"], "arg": "string", "description": "Limit the depth of the dependency tree" },
+            { "names": ["--invert"], "arg": "none", "description": "Invert the dependency tree" },
+            { "names": ["--outdated"], "arg": "none", "description": "Show outdated packages" },
+            { "names": ["--package"], "arg": "string", "description": "Show the tree for a specific package" }
+          ],
+          "args": [{ "type": "string", "description": "Package name" }]
+        },
+        "check": {
+          "description": "Verify installed packages have compatible dependencies",
+          "flags": [
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--system"], "arg": "none", "description": "Check the system Python environment" }
+          ]
+        }
+      }
+    },
+    "tool": {
+      "description": "Run and install Python tools",
+      "subcommands": {
+        "run": {
+          "description": "Run a tool from a temporary environment",
+          "flags": [
+            { "names": ["--from"], "arg": "string", "description": "Package to execute the tool from" },
+            { "names": ["--with"], "arg": "string", "description": "Add a package to the tool environment" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+            { "names": ["--isolated"], "arg": "none", "description": "Run in an isolated environment" }
+          ],
+          "args": [{ "type": "executable", "description": "Tool command to run" }]
+        },
+        "install": {
+          "description": "Install a tool into a persistent environment",
+          "flags": [
+            { "names": ["--from"], "arg": "string", "description": "Package to install the tool from" },
+            { "names": ["--with"], "arg": "string", "description": "Add a package to the tool environment" },
+            { "names": ["-e", "--editable"], "arg": "file", "description": "Install in editable mode" },
+            { "names": ["--force"], "arg": "none", "description": "Force installation of the tool" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" }
+          ],
+          "args": [{ "type": "string", "description": "Package providing the tool" }]
+        },
+        "uninstall": {
+          "description": "Uninstall a tool",
+          "args": [{ "type": "string", "description": "Tool to uninstall" }]
+        },
+        "list": {
+          "description": "List installed tools",
+          "flags": [
+            { "names": ["--show-paths"], "arg": "none", "description": "Show paths to installed tools" }
+          ]
+        },
+        "update": {
+          "description": "Update installed tools",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Update all installed tools" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" }
+          ],
+          "args": [{ "type": "string", "description": "Tool to update" }]
+        },
+        "upgrade": {
+          "description": "Upgrade installed tools",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Upgrade all installed tools" },
+            { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" }
+          ],
+          "args": [{ "type": "string", "description": "Tool to upgrade" }]
+        },
+        "dir": {
+          "description": "Show the uv tool installation directory"
+        }
+      }
+    },
+    "python": {
+      "description": "Manage Python installations",
+      "subcommands": {
+        "list": {
+          "description": "List available Python installations",
+          "flags": [
+            { "names": ["--all-versions"], "arg": "none", "description": "List all available versions" },
+            { "names": ["--managed-python"], "arg": "none", "description": "List uv-managed Python installations" },
+            { "names": ["--system"], "arg": "none", "description": "List system Python installations" },
+            { "names": ["--only-installed"], "arg": "none", "description": "List installed Python versions only" },
+            { "names": ["--only-downloads"], "arg": "none", "description": "List downloadable Python versions only" }
+          ]
+        },
+        "install": {
+          "description": "Install a Python version",
+          "flags": [
+            { "names": ["--install-dir"], "arg": "directory", "description": "Directory to install Python into" },
+            { "names": ["--reinstall"], "arg": "none", "description": "Reinstall the Python version if present" },
+            { "names": ["--preview"], "arg": "none", "description": "Enable preview features" }
+          ],
+          "args": [{ "type": "string", "description": "Python version to install" }]
+        },
+        "uninstall": {
+          "description": "Uninstall a uv-managed Python version",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Uninstall all uv-managed Python versions" }
+          ],
+          "args": [{ "type": "string", "description": "Python version to uninstall" }]
+        },
+        "find": {
+          "description": "Find a Python interpreter",
+          "flags": [
+            { "names": ["--system"], "arg": "none", "description": "Search system Python installations" },
+            { "names": ["--managed-python"], "arg": "none", "description": "Search uv-managed Python installations" }
+          ],
+          "args": [{ "type": "string", "description": "Python version request" }]
+        },
+        "pin": {
+          "description": "Pin the project to a specific Python version",
+          "flags": [
+            { "names": ["--rm"], "arg": "none", "description": "Remove the pinned Python version" }
+          ],
+          "args": [{ "type": "string", "description": "Python version to pin" }]
+        },
+        "dir": {
+          "description": "Show the uv Python installation directory"
+        }
+      }
+    },
+    "init": {
+      "description": "Create a new Python project",
+      "flags": [
+        { "names": ["--name"], "arg": "string", "description": "Set the project name" },
+        { "names": ["--python"], "arg": "string", "description": "Python version to use" },
+        { "names": ["--app"], "arg": "none", "description": "Create an application project" },
+        { "names": ["--lib"], "arg": "none", "description": "Create a library project" },
+        { "names": ["--package"], "arg": "none", "description": "Include a package in the project" },
+        { "names": ["--no-package"], "arg": "none", "description": "Do not include a package" },
+        { "names": ["--build-backend"], "arg": "choice", "description": "Build backend to use", "choices": [
+          { "value": "uv", "description": "uv build backend" },
+          { "value": "hatchling", "description": "Hatchling build backend" },
+          { "value": "flit", "description": "Flit build backend" },
+          { "value": "setuptools", "description": "Setuptools build backend" }
+        ] },
+        { "names": ["--vcs"], "arg": "choice", "description": "Version control system to initialize", "choices": [
+          { "value": "git", "description": "Initialize a git repository" },
+          { "value": "none", "description": "Do not initialize version control" }
+        ] }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "add": {
+      "description": "Add dependencies to the project",
+      "flags": [
+        { "names": ["--dev"], "arg": "none", "description": "Add as a development dependency" },
+        { "names": ["--group"], "arg": "string", "description": "Add to the specified dependency group" },
+        { "names": ["--optional"], "arg": "string", "description": "Add as an optional dependency" },
+        { "names": ["--extra"], "arg": "string", "description": "Add to the specified extra" },
+        { "names": ["-e", "--editable"], "arg": "none", "description": "Add the dependency in editable mode" },
+        { "names": ["--no-sync"], "arg": "none", "description": "Do not sync the environment after adding" },
+        { "names": ["--frozen"], "arg": "none", "description": "Do not update the lock file" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert the lock file is up to date" },
+        { "names": ["--offline"], "arg": "none", "description": "Disable network access" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Disable the uv cache" },
+        { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+        { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--extra-index-url"], "arg": "string", "description": "Additional package index URLs" },
+        { "names": ["--no-index"], "arg": "none", "description": "Ignore package indexes" },
+        { "names": ["--find-links"], "arg": "string", "description": "Look for packages at the given URL or path" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Report changes without applying them" }
+      ],
+      "args": [{ "type": "string", "description": "Package to add" }]
+    },
+    "remove": {
+      "description": "Remove dependencies from the project",
+      "flags": [
+        { "names": ["--dev"], "arg": "none", "description": "Remove from development dependencies" },
+        { "names": ["--group"], "arg": "string", "description": "Remove from the specified dependency group" },
+        { "names": ["--optional"], "arg": "string", "description": "Remove from the specified extra" },
+        { "names": ["--no-sync"], "arg": "none", "description": "Do not sync the environment after removing" },
+        { "names": ["--frozen"], "arg": "none", "description": "Do not update the lock file" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert the lock file is up to date" },
+        { "names": ["--offline"], "arg": "none", "description": "Disable network access" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Report changes without applying them" }
+      ],
+      "args": [{ "type": "string", "description": "Package to remove" }]
+    },
+    "sync": {
+      "description": "Sync the project environment with the lock file",
+      "flags": [
+        { "names": ["--extra"], "arg": "string", "description": "Include the specified extra" },
+        { "names": ["--all-extras"], "arg": "none", "description": "Include all extras" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude development dependencies" },
+        { "names": ["--no-install-project"], "arg": "none", "description": "Do not install the project itself" },
+        { "names": ["--no-install-workspace"], "arg": "none", "description": "Do not install workspace members" },
+        { "names": ["--frozen"], "arg": "none", "description": "Do not update the lock file" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert the lock file is up to date" },
+        { "names": ["--offline"], "arg": "none", "description": "Disable network access" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Disable the uv cache" },
+        { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Report changes without applying them" },
+        { "names": ["--upgrade"], "arg": "none", "description": "Allow upgrading dependencies" }
+      ]
+    },
+    "lock": {
+      "description": "Update the project lock file",
+      "flags": [
+        { "names": ["--upgrade"], "arg": "none", "description": "Allow package upgrades" },
+        { "names": ["--upgrade-package"], "arg": "string", "description": "Upgrade a specific package" },
+        { "names": ["--extra"], "arg": "string", "description": "Include the specified extra" },
+        { "names": ["--all-extras"], "arg": "none", "description": "Include all extras" },
+        { "names": ["--no-dev"], "arg": "none", "description": "Exclude development dependencies" },
+        { "names": ["--frozen"], "arg": "none", "description": "Assert the lock file is up to date" },
+        { "names": ["--offline"], "arg": "none", "description": "Disable network access" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Disable the uv cache" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Report changes without writing the lock file" }
+      ]
+    },
+    "run": {
+      "description": "Run a command in the project environment",
+      "flags": [
+        { "names": ["--with"], "arg": "string", "description": "Add a package to the command environment" },
+        { "names": ["--with-editable"], "arg": "file", "description": "Add an editable package to the environment" },
+        { "names": ["--extra"], "arg": "string", "description": "Include the specified extra" },
+        { "names": ["--all-extras"], "arg": "none", "description": "Include all extras" },
+        { "names": ["--no-project"], "arg": "none", "description": "Do not require a project" },
+        { "names": ["-m", "--module"], "arg": "none", "description": "Run a Python module as a script" },
+        { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+        { "names": ["--isolated"], "arg": "none", "description": "Run in an isolated environment" },
+        { "names": ["--no-sync"], "arg": "none", "description": "Do not sync the environment before running" },
+        { "names": ["--frozen"], "arg": "none", "description": "Do not update the lock file" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert the lock file is up to date" },
+        { "names": ["--offline"], "arg": "none", "description": "Disable network access" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Report what would be run without executing" }
+      ],
+      "args": [{ "type": "executable", "description": "Command or script to run" }]
+    },
+    "build": {
+      "description": "Build source distributions and wheels",
+      "flags": [
+        { "names": ["--sdist"], "arg": "none", "description": "Build a source distribution" },
+        { "names": ["--wheel"], "arg": "none", "description": "Build a wheel distribution" },
+        { "names": ["--out-dir"], "arg": "directory", "description": "Write built artifacts to the given directory" },
+        { "names": ["--package"], "arg": "string", "description": "Build a specific workspace package" },
+        { "names": ["--all-packages"], "arg": "none", "description": "Build all workspace packages" },
+        { "names": ["--no-build-logs"], "arg": "none", "description": "Hide build logs" },
+        { "names": ["--python"], "arg": "string", "description": "Python interpreter or version to use" },
+        { "names": ["--offline"], "arg": "none", "description": "Disable network access" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "publish": {
+      "description": "Upload distributions to an index",
+      "flags": [
+        { "names": ["--repository"], "arg": "string", "description": "Index repository name" },
+        { "names": ["--username"], "arg": "string", "description": "Username for index authentication" },
+        { "names": ["--password"], "arg": "string", "description": "Password for index authentication" },
+        { "names": ["--token"], "arg": "string", "description": "API token for index authentication" },
+        { "names": ["--trusted-publishing"], "arg": "choice", "description": "Control trusted publishing", "choices": [
+          { "value": "automatic", "description": "Use trusted publishing when available" },
+          { "value": "always", "description": "Always use trusted publishing" },
+          { "value": "never", "description": "Never use trusted publishing" }
+        ] },
+        { "names": ["--publish-url"], "arg": "string", "description": "Publish URL of the index" },
+        { "names": ["--check-url"], "arg": "string", "description": "Check index for existing files before upload" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Perform all actions except uploading" }
+      ],
+      "args": [{ "type": "directory", "description": "Directory containing distributions" }]
+    },
+    "cache": {
+      "description": "Manage the uv cache",
+      "subcommands": {
+        "clean": {
+          "description": "Remove cached packages and wheels",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Remove the entire cache" }
+          ],
+          "args": [{ "type": "string", "description": "Package to remove from cache" }]
+        },
+        "prune": {
+          "description": "Prune unused cache entries",
+          "flags": [
+            { "names": ["--ci"], "arg": "none", "description": "Use CI-optimized pruning" }
+          ]
+        },
+        "size": {
+          "description": "Show the cache size"
+        },
+        "dir": {
+          "description": "Show the cache directory"
+        }
+      }
+    },
+    "self": {
+      "description": "Manage the uv executable",
+      "subcommands": {
+        "update": {
+          "description": "Update uv to the latest version",
+          "flags": [
+            { "names": ["--preview"], "arg": "none", "description": "Allow updating to preview releases" },
+            { "names": ["--version"], "arg": "string", "description": "Update to a specific version" }
+          ]
+        },
+        "version": {
+          "description": "Show the uv version"
+        }
+      }
+    },
+    "auth": {
+      "description": "Manage authentication for package indexes",
+      "subcommands": {
+        "login": {
+          "description": "Log in to a package index",
+          "flags": [
+            { "names": ["--username"], "arg": "string", "description": "Username for authentication" },
+            { "names": ["--password"], "arg": "string", "description": "Password for authentication" },
+            { "names": ["--token"], "arg": "string", "description": "API token for authentication" }
+          ],
+          "args": [{ "type": "string", "description": "Index URL" }]
+        },
+        "logout": {
+          "description": "Log out from a package index",
+          "args": [{ "type": "string", "description": "Index URL" }]
+        }
+      }
+    },
+    "version": {
+      "description": "Display or update the project version",
+      "flags": [
+        { "names": ["--bump"], "arg": "choice", "description": "Bump the version part", "choices": [
+          { "value": "patch", "description": "Increment patch version" },
+          { "value": "minor", "description": "Increment minor version" },
+          { "value": "major", "description": "Increment major version" }
+        ] },
+        { "names": ["--dry-run"], "arg": "none", "description": "Display the version without changing files" }
+      ],
+      "args": [{ "type": "string", "description": "Explicit version to set" }]
+    },
+    "generate-shell-completion": {
+      "description": "Generate shell completion script",
+      "args": [{ "type": "choice", "description": "Shell type", "choices": [
+        { "value": "bash", "description": "Bash completion script" },
+        { "value": "zsh", "description": "Zsh completion script" },
+        { "value": "fish", "description": "Fish completion script" },
+        { "value": "powershell", "description": "PowerShell completion script" }
+      ] }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  }
+}

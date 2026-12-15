@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "command": "symfony",
+  "description": "Symfony CLI for local development, cloud, and deployment",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Symfony CLI version and exit" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Do not output any message" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity; may be repeated" },
+    { "names": ["--ansi"], "arg": "none", "description": "Force ANSI output" },
+    { "names": ["--no-ansi"], "arg": "none", "description": "Disable ANSI output" },
+    { "names": ["-n", "--no-interaction"], "arg": "none", "description": "Do not ask interactive questions" }
+  ],
+  "subcommands": {
+    "about": {
+      "description": "Display information about the Symfony CLI"
+    },
+    "version": {
+      "description": "Show the Symfony CLI version"
+    },
+    "check": {
+      "description": "Check the project for common issues and security vulnerabilities",
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "self-update": {
+      "description": "Update the Symfony CLI to the latest version"
+    },
+    "new": {
+      "description": "Create a new Symfony project",
+      "flags": [
+        { "names": ["--no-interaction"], "arg": "none", "description": "Do not ask interactive questions" }
+      ],
+      "args": [{ "type": "string", "description": "Project name" }]
+    },
+    "init": {
+      "description": "Initialize a Symfony project configuration",
+      "flags": [
+        { "names": ["--no-interaction"], "arg": "none", "description": "Do not ask interactive questions" }
+      ]
+    },
+    "completion": {
+      "description": "Generate shell completion script",
+      "args": [{ "type": "choice", "description": "Shell type", "choices": [
+        { "value": "bash", "description": "Bash completion script" },
+        { "value": "zsh", "description": "Zsh completion script" },
+        { "value": "fish", "description": "Fish completion script" },
+        { "value": "powershell", "description": "PowerShell completion script" }
+      ] }]
+    },
+    "console": {
+      "description": "Run a Symfony console command",
+      "flags": [
+        { "names": ["-e", "--env"], "arg": "string", "description": "Environment to run the command in" },
+        { "names": ["--no-debug"], "arg": "none", "description": "Disable debug mode" }
+      ],
+      "args": [{ "type": "string", "description": "Console command and arguments" }]
+    },
+    "php": {
+      "description": "Run a PHP script with the project PHP version",
+      "args": [{ "type": "file", "description": "PHP script and arguments" }]
+    },
+    "php-version": {
+      "description": "Show or change the project PHP version",
+      "args": [{ "type": "string", "description": "PHP version to use" }]
+    },
+    "composer": {
+      "description": "Run Composer using the project PHP version",
+      "args": [{ "type": "string", "description": "Composer command and arguments" }]
+    },
+    "run": {
+      "description": "Run a command in the project environment",
+      "args": [{ "type": "executable", "description": "Command to run" }]
+    },
+    "exec": {
+      "description": "Execute a command with the project environment loaded",
+      "args": [{ "type": "executable", "description": "Command to execute" }]
+    },
+    "build": {
+      "description": "Build the project for deployment",
+      "flags": [
+        { "names": ["--env"], "arg": "string", "description": "Environment to build for" }
+      ]
+    },
+    "deploy": {
+      "description": "Deploy the project to SymfonyCloud",
+      "args": [{ "type": "string", "description": "Environment to deploy to" }]
+    },
+    "recipes": {
+      "description": "List available Symfony recipes",
+      "args": [{ "type": "string", "description": "Recipe name filter" }]
+    },
+    "login": {
+      "description": "Log in to SymfonyCloud"
+    },
+    "logout": {
+      "description": "Log out from SymfonyCloud"
+    },
+    "env": {
+      "description": "Show or manage SymfonyCloud environments",
+      "args": [{ "type": "string", "description": "Environment name" }]
+    },
+    "db:dump": {
+      "description": "Dump the project database",
+      "flags": [
+        { "names": ["--file"], "arg": "file", "description": "Write dump to the given file" }
+      ]
+    },
+    "db:ssh": {
+      "description": "Open an SSH tunnel to the project database"
+    },
+    "tail": {
+      "description": "Tail project logs",
+      "flags": [
+        { "names": ["-f", "--follow"], "arg": "none", "description": "Follow log output" }
+      ]
+    },
+    "open": {
+      "description": "Open the project in a browser or editor",
+      "args": [{ "type": "string", "description": "Target to open" }]
+    },
+    "var-dump-server": {
+      "description": "Start the Symfony VarDumper server"
+    },
+    "server:start": {
+      "description": "Start the local web server",
+      "flags": [
+        { "names": ["-p", "--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--host"], "arg": "string", "description": "Host address to bind" },
+        { "names": ["-d", "--document-root"], "arg": "directory", "description": "Document root directory" },
+        { "names": ["--router"], "arg": "file", "description": "Router script to use" },
+        { "names": ["--no-tls"], "arg": "none", "description": "Disable TLS" },
+        { "names": ["--allow-http"], "arg": "none", "description": "Allow insecure HTTP access" }
+      ]
+    },
+    "server:stop": {
+      "description": "Stop the local web server"
+    },
+    "server:status": {
+      "description": "Show the status of the local web server"
+    },
+    "server:log": {
+      "description": "Show the local web server logs",
+      "flags": [
+        { "names": ["-f", "--follow"], "arg": "none", "description": "Follow log output" }
+      ]
+    },
+    "server:run": {
+      "description": "Run a command with the local server environment",
+      "args": [{ "type": "executable", "description": "Command to run" }]
+    },
+    "server:ca:install": {
+      "description": "Install the local TLS certificate authority"
+    },
+    "server:ca:remove": {
+      "description": "Remove the local TLS certificate authority"
+    },
+    "server:domain:list": {
+      "description": "List local domains"
+    },
+    "server:domain:add": {
+      "description": "Add a local domain",
+      "args": [{ "type": "string", "description": "Domain name" }]
+    },
+    "server:domain:remove": {
+      "description": "Remove a local domain",
+      "args": [{ "type": "string", "description": "Domain name" }]
+    },
+    "local:server:start": {
+      "description": "Start the local Symfony server",
+      "flags": [
+        { "names": ["-p", "--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["-d", "--document-root"], "arg": "directory", "description": "Document root directory" },
+        { "names": ["--no-tls"], "arg": "none", "description": "Disable TLS" }
+      ]
+    },
+    "local:server:stop": {
+      "description": "Stop the local Symfony server"
+    },
+    "local:server:status": {
+      "description": "Show the status of the local Symfony server"
+    },
+    "local:server:log": {
+      "description": "Show the local Symfony server logs"
+    },
+    "local:domain:list": {
+      "description": "List local project domains"
+    },
+    "local:domain:add": {
+      "description": "Add a local project domain",
+      "args": [{ "type": "string", "description": "Domain name" }]
+    },
+    "local:domain:remove": {
+      "description": "Remove a local project domain",
+      "args": [{ "type": "string", "description": "Domain name" }]
+    },
+    "local:clean": {
+      "description": "Clean up local project data"
+    },
+    "local:php:list": {
+      "description": "List available local PHP versions"
+    },
+    "local:php:switch": {
+      "description": "Switch the active local PHP version",
+      "args": [{ "type": "string", "description": "PHP version" }]
+    },
+    "local:php:install": {
+      "description": "Install a local PHP version",
+      "args": [{ "type": "string", "description": "PHP version" }]
+    },
+    "local:php:uninstall": {
+      "description": "Uninstall a local PHP version",
+      "args": [{ "type": "string", "description": "PHP version" }]
+    },
+    "cloud:login": {
+      "description": "Log in to SymfonyCloud"
+    },
+    "cloud:logout": {
+      "description": "Log out from SymfonyCloud"
+    },
+    "cloud:status": {
+      "description": "Show SymfonyCloud project status"
+    },
+    "cloud:init": {
+      "description": "Initialize SymfonyCloud configuration for the project"
+    },
+    "cloud:deploy": {
+      "description": "Deploy the project to SymfonyCloud",
+      "flags": [
+        { "names": ["--env"], "arg": "string", "description": "Environment to deploy to" }
+      ]
+    },
+    "cloud:logs": {
+      "description": "Show SymfonyCloud logs",
+      "flags": [
+        { "names": ["-f", "--follow"], "arg": "none", "description": "Follow log output" }
+      ]
+    },
+    "cloud:ssh": {
+      "description": "Open an SSH session to a SymfonyCloud environment",
+      "args": [{ "type": "string", "description": "Environment name" }]
+    },
+    "cloud:env": {
+      "description": "Show environment information for SymfonyCloud",
+      "args": [{ "type": "string", "description": "Environment name" }]
+    },
+    "cloud:env:list": {
+      "description": "List SymfonyCloud environments"
+    },
+    "cloud:env:set": {
+      "description": "Set a SymfonyCloud environment variable",
+      "args": [
+        { "type": "string", "description": "Variable name" },
+        { "type": "string", "description": "Variable value" }
+      ]
+    },
+    "cloud:env:delete": {
+      "description": "Delete a SymfonyCloud environment variable",
+      "args": [{ "type": "string", "description": "Variable name" }]
+    },
+    "cloud:vars": {
+      "description": "List SymfonyCloud variables"
+    },
+    "cloud:variables": {
+      "description": "Manage SymfonyCloud variables",
+      "args": [{ "type": "string", "description": "Variable name" }]
+    },
+    "cloud:user": {
+      "description": "Show current SymfonyCloud user information"
+    },
+    "cloud:users": {
+      "description": "List SymfonyCloud project users"
+    },
+    "cloud:domains": {
+      "description": "List SymfonyCloud domains"
+    },
+    "cloud:domain:add": {
+      "description": "Add a domain to SymfonyCloud",
+      "args": [{ "type": "string", "description": "Domain name" }]
+    },
+    "cloud:domain:remove": {
+      "description": "Remove a domain from SymfonyCloud",
+      "args": [{ "type": "string", "description": "Domain name" }]
+    },
+    "cloud:db:dump": {
+      "description": "Dump a SymfonyCloud database",
+      "flags": [
+        { "names": ["--file"], "arg": "file", "description": "Write dump to the given file" }
+      ]
+    },
+    "cloud:db:ssh": {
+      "description": "Open an SSH tunnel to a SymfonyCloud database"
+    },
+    "cloud:project:list": {
+      "description": "List SymfonyCloud projects"
+    },
+    "cloud:project:create": {
+      "description": "Create a SymfonyCloud project",
+      "args": [{ "type": "string", "description": "Project name" }]
+    },
+    "cloud:project:delete": {
+      "description": "Delete a SymfonyCloud project"
+    },
+    "cloud:project:info": {
+      "description": "Show information about a SymfonyCloud project"
+    },
+    "cloud:activity": {
+      "description": "Show SymfonyCloud activity logs"
+    },
+    "cloud:backup": {
+      "description": "Create a SymfonyCloud backup"
+    },
+    "cloud:rollback": {
+      "description": "Roll back to a previous SymfonyCloud deployment"
+    },
+    "debug:container": {
+      "description": "Show Symfony container information",
+      "args": [{ "type": "string", "description": "Service name to inspect" }]
+    },
+    "debug:router": {
+      "description": "Show route information",
+      "args": [{ "type": "string", "description": "Route name to show" }]
+    },
+    "debug:autowiring": {
+      "description": "List classes and interfaces available for autowiring",
+      "args": [{ "type": "string", "description": "Search filter" }]
+    },
+    "debug:event-dispatcher": {
+      "description": "Show event dispatcher information",
+      "args": [{ "type": "string", "description": "Event name to inspect" }]
+    },
+    "debug:config": {
+      "description": "Show configuration for a bundle or extension",
+      "args": [{ "type": "string", "description": "Configuration name" }]
+    },
+    "debug:translation": {
+      "description": "Show translation messages",
+      "args": [{ "type": "string", "description": "Locale or message key" }]
+    },
+    "debug:twig": {
+      "description": "Show Twig template and extension information",
+      "args": [{ "type": "string", "description": "Template or filter name" }]
+    },
+    "debug:dotenv": {
+      "description": "Show dotenv variable information"
+    },
+    "debug:firewall": {
+      "description": "Show security firewall information",
+      "args": [{ "type": "string", "description": "Firewall name" }]
+    },
+    "debug:validator": {
+      "description": "Show validator constraints for a class",
+      "args": [{ "type": "string", "description": "Class name" }]
+    },
+    "debug:security": {
+      "description": "Show security configuration information"
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  }
+}

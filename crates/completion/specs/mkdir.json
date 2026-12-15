@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "command": "mkdir",
+  "description": "Make directories",
+  "kind": "command",
+  "flags": [
+    {"names": ["-m", "--mode"], "arg": "string", "description": "Set file mode for created directories"},
+    {"names": ["-p", "--parents"], "arg": "none", "description": "Create parent directories as needed"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Print a message for each created directory"},
+    {"names": ["-Z"], "arg": "none", "description": "Set SELinux security context to default type"},
+    {"names": ["--context"], "arg": "string", "description": "Set SELinux security context"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "directory", "description": "Directory to create"}
+  ]
+}

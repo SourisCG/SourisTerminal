@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "command": "rpm",
+  "description": "RPM package manager",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-i", "--install"], "arg": "none", "description": "Install packages"},
+    {"names": ["-U", "--upgrade"], "arg": "none", "description": "Upgrade packages"},
+    {"names": ["-F", "--freshen"], "arg": "none", "description": "Upgrade packages if older version installed"},
+    {"names": ["-e", "--erase"], "arg": "none", "description": "Remove packages"},
+    {"names": ["-q", "--query"], "arg": "none", "description": "Query packages"},
+    {"names": ["-V", "--verify"], "arg": "none", "description": "Verify packages"},
+    {"names": ["-K", "--checksig"], "arg": "none", "description": "Verify package signatures"},
+    {"names": ["-qa"], "arg": "none", "description": "Query all installed packages"},
+    {"names": ["-qi"], "arg": "none", "description": "Query package information"},
+    {"names": ["-ivh"], "arg": "none", "description": "Install verbosely with hash progress"},
+    {"names": ["-Uvh"], "arg": "none", "description": "Upgrade verbosely with hash progress"},
+    {"names": ["-ql"], "arg": "none", "description": "List package files"},
+    {"names": ["--queryformat"], "arg": "string", "description": "Set the query output format"},
+    {"names": ["--all"], "arg": "none", "description": "Select all packages"},
+    {"names": ["--file"], "arg": "file", "description": "Select package owning a file"},
+    {"names": ["--package"], "arg": "file", "description": "Select an uninstalled package file"},
+    {"names": ["--whatprovides"], "arg": "string", "description": "Select packages providing capability"},
+    {"names": ["--whatrequires"], "arg": "string", "description": "Select packages requiring capability"},
+    {"names": ["--nodeps"], "arg": "none", "description": "Do not verify dependencies"},
+    {"names": ["--test"], "arg": "none", "description": "Test only"},
+    {"names": ["--force"], "arg": "none", "description": "Force installation"},
+    {"names": ["--replacepkgs"], "arg": "none", "description": "Replace installed packages"},
+    {"names": ["--nosignature"], "arg": "none", "description": "Do not verify signatures"},
+    {"names": ["--nodigest"], "arg": "none", "description": "Do not verify digests"},
+    {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+    {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+    {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+    {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+    {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+    {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+    {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install packages",
+      "flags": [
+        {"names": ["--test"], "arg": "none", "description": "Do not install, only test"},
+        {"names": ["--nodeps"], "arg": "none", "description": "Do not verify package dependencies"},
+        {"names": ["--force"], "arg": "none", "description": "Force installation"},
+        {"names": ["--replacepkgs"], "arg": "none", "description": "Replace already installed packages"},
+        {"names": ["--replacefiles"], "arg": "none", "description": "Replace files owned by other packages"},
+        {"names": ["--oldpackage"], "arg": "none", "description": "Allow replacing a newer package with an older one"},
+        {"names": ["--ignorearch"], "arg": "none", "description": "Ignore architecture mismatch"},
+        {"names": ["--ignoreos"], "arg": "none", "description": "Ignore operating system mismatch"},
+        {"names": ["--nosignature"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--nodigest"], "arg": "none", "description": "Do not verify package digests"},
+        {"names": ["--prefix"], "arg": "directory", "description": "Relocate package to the given prefix"},
+        {"names": ["--relocate"], "arg": "string", "description": "Relocate files from old to new path"},
+        {"names": ["--excludedocs"], "arg": "none", "description": "Do not install documentation files"},
+        {"names": ["--includedocs"], "arg": "none", "description": "Install documentation files"},
+        {"names": ["--justdb"], "arg": "none", "description": "Update only the database"},
+        {"names": ["--noscripts"], "arg": "none", "description": "Do not execute package scriptlets"},
+        {"names": ["--nopre"], "arg": "none", "description": "Do not execute pre-install scriptlets"},
+        {"names": ["--nopost"], "arg": "none", "description": "Do not execute post-install scriptlets"},
+        {"names": ["--nopreun"], "arg": "none", "description": "Do not execute pre-uninstall scriptlets"},
+        {"names": ["--nopostun"], "arg": "none", "description": "Do not execute post-uninstall scriptlets"},
+        {"names": ["--notriggers"], "arg": "none", "description": "Do not execute trigger scriptlets"},
+        {"names": ["--noorder"], "arg": "none", "description": "Do not reorder packages"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "file", "description": "RPM packages"}
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade packages",
+      "flags": [
+        {"names": ["--test"], "arg": "none", "description": "Do not install, only test"},
+        {"names": ["--nodeps"], "arg": "none", "description": "Do not verify package dependencies"},
+        {"names": ["--force"], "arg": "none", "description": "Force installation"},
+        {"names": ["--replacepkgs"], "arg": "none", "description": "Replace already installed packages"},
+        {"names": ["--replacefiles"], "arg": "none", "description": "Replace files owned by other packages"},
+        {"names": ["--oldpackage"], "arg": "none", "description": "Allow replacing a newer package with an older one"},
+        {"names": ["--ignorearch"], "arg": "none", "description": "Ignore architecture mismatch"},
+        {"names": ["--ignoreos"], "arg": "none", "description": "Ignore operating system mismatch"},
+        {"names": ["--nosignature"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--nodigest"], "arg": "none", "description": "Do not verify package digests"},
+        {"names": ["--prefix"], "arg": "directory", "description": "Relocate package to the given prefix"},
+        {"names": ["--relocate"], "arg": "string", "description": "Relocate files from old to new path"},
+        {"names": ["--excludedocs"], "arg": "none", "description": "Do not install documentation files"},
+        {"names": ["--includedocs"], "arg": "none", "description": "Install documentation files"},
+        {"names": ["--justdb"], "arg": "none", "description": "Update only the database"},
+        {"names": ["--noscripts"], "arg": "none", "description": "Do not execute package scriptlets"},
+        {"names": ["--nopre"], "arg": "none", "description": "Do not execute pre-install scriptlets"},
+        {"names": ["--nopost"], "arg": "none", "description": "Do not execute post-install scriptlets"},
+        {"names": ["--nopreun"], "arg": "none", "description": "Do not execute pre-uninstall scriptlets"},
+        {"names": ["--nopostun"], "arg": "none", "description": "Do not execute post-uninstall scriptlets"},
+        {"names": ["--notriggers"], "arg": "none", "description": "Do not execute trigger scriptlets"},
+        {"names": ["--noorder"], "arg": "none", "description": "Do not reorder packages"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "file", "description": "RPM packages"}
+      ]
+    },
+    "freshen": {
+      "description": "Upgrade packages only if an older version is installed",
+      "flags": [
+        {"names": ["--test"], "arg": "none", "description": "Do not install, only test"},
+        {"names": ["--nodeps"], "arg": "none", "description": "Do not verify package dependencies"},
+        {"names": ["--force"], "arg": "none", "description": "Force installation"},
+        {"names": ["--replacepkgs"], "arg": "none", "description": "Replace already installed packages"},
+        {"names": ["--replacefiles"], "arg": "none", "description": "Replace files owned by other packages"},
+        {"names": ["--oldpackage"], "arg": "none", "description": "Allow replacing a newer package with an older one"},
+        {"names": ["--ignorearch"], "arg": "none", "description": "Ignore architecture mismatch"},
+        {"names": ["--ignoreos"], "arg": "none", "description": "Ignore operating system mismatch"},
+        {"names": ["--nosignature"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--nodigest"], "arg": "none", "description": "Do not verify package digests"},
+        {"names": ["--prefix"], "arg": "directory", "description": "Relocate package to the given prefix"},
+        {"names": ["--relocate"], "arg": "string", "description": "Relocate files from old to new path"},
+        {"names": ["--excludedocs"], "arg": "none", "description": "Do not install documentation files"},
+        {"names": ["--includedocs"], "arg": "none", "description": "Install documentation files"},
+        {"names": ["--justdb"], "arg": "none", "description": "Update only the database"},
+        {"names": ["--noscripts"], "arg": "none", "description": "Do not execute package scriptlets"},
+        {"names": ["--nopre"], "arg": "none", "description": "Do not execute pre-install scriptlets"},
+        {"names": ["--nopost"], "arg": "none", "description": "Do not execute post-install scriptlets"},
+        {"names": ["--nopreun"], "arg": "none", "description": "Do not execute pre-uninstall scriptlets"},
+        {"names": ["--nopostun"], "arg": "none", "description": "Do not execute post-uninstall scriptlets"},
+        {"names": ["--notriggers"], "arg": "none", "description": "Do not execute trigger scriptlets"},
+        {"names": ["--noorder"], "arg": "none", "description": "Do not reorder packages"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "file", "description": "RPM packages"}
+      ]
+    },
+    "erase": {
+      "description": "Remove packages",
+      "flags": [
+        {"names": ["--test"], "arg": "none", "description": "Only test removal"},
+        {"names": ["--nodeps"], "arg": "none", "description": "Do not verify dependencies"},
+        {"names": ["--justdb"], "arg": "none", "description": "Update only the database"},
+        {"names": ["--noscripts"], "arg": "none", "description": "Do not execute scriptlets"},
+        {"names": ["--notriggers"], "arg": "none", "description": "Do not execute triggers"},
+        {"names": ["--allmatches"], "arg": "none", "description": "Remove all versions matching the package"},
+        {"names": ["--whatrequires"], "arg": "none", "description": "Show what requires the package"},
+        {"names": ["--whatprovides"], "arg": "none", "description": "Show what provides the package"},
+        {"names": ["--repackage"], "arg": "none", "description": "Save removed files as an RPM package"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages to remove"}
+      ]
+    },
+    "query": {
+      "description": "Query packages",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Query all installed packages"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Query package owning a file"},
+        {"names": ["-p", "--package"], "arg": "file", "description": "Query an uninstalled package file"},
+        {"names": ["-i", "--info"], "arg": "none", "description": "Display package information"},
+        {"names": ["-l", "--list"], "arg": "none", "description": "List files in the package"},
+        {"names": ["-c", "--configfiles"], "arg": "none", "description": "List configuration files"},
+        {"names": ["-d", "--docfiles"], "arg": "none", "description": "List documentation files"},
+        {"names": ["-L", "--licensefiles"], "arg": "none", "description": "List license files"},
+        {"names": ["-R", "--requires"], "arg": "none", "description": "List package requirements"},
+        {"names": ["--provides"], "arg": "none", "description": "List package provides"},
+        {"names": ["--conflicts"], "arg": "none", "description": "List package conflicts"},
+        {"names": ["--obsoletes"], "arg": "none", "description": "List package obsoletes"},
+        {"names": ["--recommends"], "arg": "none", "description": "List package recommends"},
+        {"names": ["--suggests"], "arg": "none", "description": "List package suggests"},
+        {"names": ["--supplements"], "arg": "none", "description": "List package supplements"},
+        {"names": ["--enhances"], "arg": "none", "description": "List package enhances"},
+        {"names": ["--scripts"], "arg": "none", "description": "List package scriptlets"},
+        {"names": ["--changelog"], "arg": "none", "description": "Show package changelog"},
+        {"names": ["--triggers"], "arg": "none", "description": "Show package triggers"},
+        {"names": ["--filecaps"], "arg": "none", "description": "Show file capabilities"},
+        {"names": ["--dump"], "arg": "none", "description": "Dump file information"},
+        {"names": ["--filesbypkg"], "arg": "none", "description": "List files grouped by package"},
+        {"names": ["--state"], "arg": "none", "description": "Show package states"},
+        {"names": ["--qf", "--queryformat"], "arg": "string", "description": "Set the query output format"},
+        {"names": ["--whatprovides"], "arg": "string", "description": "Query packages providing the capability"},
+        {"names": ["--whatrequires"], "arg": "string", "description": "Query packages requiring the capability"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Package query"}
+      ]
+    },
+    "verify": {
+      "description": "Verify installed packages",
+      "flags": [
+        {"names": ["-a", "--all"], "arg": "none", "description": "Verify all packages"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Verify package owning a file"},
+        {"names": ["-p", "--package"], "arg": "file", "description": "Verify an uninstalled package file"},
+        {"names": ["--nofiles"], "arg": "none", "description": "Do not verify file attributes"},
+        {"names": ["--nodeps"], "arg": "none", "description": "Do not verify dependencies"},
+        {"names": ["--noscripts"], "arg": "none", "description": "Do not execute verify scriptlets"},
+        {"names": ["--nolinkto"], "arg": "none", "description": "Do not verify link targets"},
+        {"names": ["--nomd5"], "arg": "none", "description": "Do not verify file digests"},
+        {"names": ["--nosize"], "arg": "none", "description": "Do not verify file sizes"},
+        {"names": ["--nomtime"], "arg": "none", "description": "Do not verify file modification times"},
+        {"names": ["--nomode"], "arg": "none", "description": "Do not verify file modes"},
+        {"names": ["--nordev"], "arg": "none", "description": "Do not verify device numbers"},
+        {"names": ["--nouser"], "arg": "none", "description": "Do not verify file owners"},
+        {"names": ["--nogroup"], "arg": "none", "description": "Do not verify file groups"},
+        {"names": ["--nocaps"], "arg": "none", "description": "Do not verify file capabilities"},
+        {"names": ["--noconfigs"], "arg": "none", "description": "Do not verify configuration files"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages to verify"}
+      ]
+    },
+    "checksig": {
+      "description": "Verify package signatures",
+      "flags": [
+        {"names": ["--nosignature"], "arg": "none", "description": "Do not verify signatures"},
+        {"names": ["--nodigest"], "arg": "none", "description": "Do not verify digests"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Package files"}
+      ]
+    },
+    "querytags": {
+      "description": "Show available query tags"
+    },
+    "showrc": {
+      "description": "Show current RPM configuration"
+    },
+    "eval": {
+      "description": "Evaluate an RPM macro expression",
+      "args": [
+        {"type": "string", "description": "Expression"}
+      ]
+    },
+    "rebuilddb": {
+      "description": "Rebuild the RPM database",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ]
+    },
+    "initdb": {
+      "description": "Create a new RPM database",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ]
+    },
+    "import": {
+      "description": "Import public keys into the RPM database",
+      "flags": [
+        {"names": ["--nosignature"], "arg": "none", "description": "Do not verify signatures"},
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--dbpath"], "arg": "directory", "description": "Use the given database path"},
+        {"names": ["--rcfile"], "arg": "file", "description": "Use the given rpmmacros file"},
+        {"names": ["--macros"], "arg": "file", "description": "Load additional macro files"},
+        {"names": ["--define"], "arg": "string", "description": "Define an RPM macro"},
+        {"names": ["--quiet"], "arg": "none", "description": "Print less output"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Print more output"},
+        {"names": ["--version"], "arg": "none", "description": "Show RPM version"},
+        {"names": ["--help"], "arg": "none", "description": "Show help information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Key files"}
+      ]
+    },
+    "signal": {
+      "description": "Send a signal to RPM",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Signal all processes"}
+      ],
+      "args": [
+        {"type": "string", "description": "Signal and process"}
+      ]
+    },
+    "macros": {
+      "description": "Show macro expansion",
+      "args": [
+        {"type": "string", "description": "Macro names"}
+      ]
+    }
+  }
+}

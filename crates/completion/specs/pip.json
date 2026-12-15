@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "command": "pip",
+  "description": "Python package installer",
+  "kind": "command",
+  "aliases": ["pip3"],
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help for pip or a command" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show pip version and exit" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Give more output; may be repeated" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Give less output; may be repeated" },
+    { "names": ["--debug"], "arg": "none", "description": "Show debug logging" },
+    { "names": ["--isolated"], "arg": "none", "description": "Run pip in isolated mode ignoring configuration and environment" },
+    { "names": ["--require-virtualenv"], "arg": "none", "description": "Allow pip to run only inside a virtual environment" },
+    { "names": ["--python"], "arg": "executable", "description": "Run pip with the specified Python interpreter" },
+    { "names": ["--log"], "arg": "file", "description": "Write verbose log to the given file" },
+    { "names": ["--no-input"], "arg": "none", "description": "Disable prompting for input" },
+    { "names": ["--proxy"], "arg": "string", "description": "Specify a proxy in the form scheme://user:password@host:port" },
+    { "names": ["--retries"], "arg": "string", "description": "Maximum number of retries for each connection" },
+    { "names": ["--timeout"], "arg": "string", "description": "Set the socket timeout in seconds" },
+    { "names": ["--exists-action"], "arg": "choice", "description": "Default action when a path already exists", "choices": [
+      { "value": "s", "description": "Switch to another action" },
+      { "value": "i", "description": "Ignore the existing path" },
+      { "value": "w", "description": "Wipe the existing path" },
+      { "value": "b", "description": "Back up the existing path" },
+      { "value": "a", "description": "Abort the operation" }
+    ] },
+    { "names": ["--trusted-host"], "arg": "string", "description": "Mark this host or host:port as trusted" },
+    { "names": ["--cert"], "arg": "file", "description": "Path to alternate CA bundle" },
+    { "names": ["--client-cert"], "arg": "file", "description": "Path to SSL client certificate" },
+    { "names": ["--cache-dir"], "arg": "directory", "description": "Store the cache data in the given directory" },
+    { "names": ["--no-cache-dir"], "arg": "none", "description": "Disable the pip cache" },
+    { "names": ["--disable-pip-version-check"], "arg": "none", "description": "Do not periodically check PyPI for a new pip version" },
+    { "names": ["--no-color"], "arg": "none", "description": "Suppress colored output" },
+    { "names": ["--no-python-version-warning"], "arg": "none", "description": "Silence deprecation warnings for upcoming unsupported Python versions" }
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install packages",
+      "flags": [
+        { "names": ["-r", "--requirement"], "arg": "file", "description": "Install packages from the given requirements file" },
+        { "names": ["-c", "--constraint"], "arg": "file", "description": "Constrain versions using the given constraints file" },
+        { "names": ["-e", "--editable"], "arg": "file", "description": "Install a project in editable mode from a path or VCS URL" },
+        { "names": ["-t", "--target"], "arg": "directory", "description": "Install packages into the target directory" },
+        { "names": ["--platform"], "arg": "string", "description": "Only use wheels compatible with the specified platform" },
+        { "names": ["--python-version"], "arg": "string", "description": "Only use wheels compatible with the specified Python version" },
+        { "names": ["--implementation"], "arg": "choice", "description": "Only use wheels compatible with the Python implementation", "choices": [
+          { "value": "py", "description": "Generic Python implementation" },
+          { "value": "cp", "description": "CPython implementation" },
+          { "value": "ip", "description": "IronPython implementation" },
+          { "value": "pp", "description": "PyPy implementation" },
+          { "value": "jp", "description": "Jython implementation" }
+        ] },
+        { "names": ["--abi"], "arg": "string", "description": "Only use wheels compatible with the specified ABI" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not install package dependencies" },
+        { "names": ["--no-index"], "arg": "none", "description": "Ignore package index and find-links locations" },
+        { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--extra-index-url"], "arg": "string", "description": "Additional URLs of package indexes to search" },
+        { "names": ["-f", "--find-links"], "arg": "string", "description": "Look for archives at this URL or path" },
+        { "names": ["--pre"], "arg": "none", "description": "Include pre-release and development versions" },
+        { "names": ["-U", "--upgrade"], "arg": "none", "description": "Upgrade all specified packages to the newest version" },
+        { "names": ["--upgrade-strategy"], "arg": "choice", "description": "Control how dependency upgrades are handled", "choices": [
+          { "value": "only-if-needed", "description": "Upgrade dependencies only when needed" },
+          { "value": "eager", "description": "Upgrade all dependencies regardless of need" }
+        ] },
+        { "names": ["--force-reinstall"], "arg": "none", "description": "Reinstall all packages even if already installed" },
+        { "names": ["-I", "--ignore-installed"], "arg": "none", "description": "Ignore installed packages and overwrite them" },
+        { "names": ["--no-cache-dir"], "arg": "none", "description": "Disable the pip cache" },
+        { "names": ["--cache-dir"], "arg": "directory", "description": "Store the cache data in the given directory" },
+        { "names": ["--break-system-packages"], "arg": "none", "description": "Allow pip to modify externally managed Python installations" },
+        { "names": ["--user"], "arg": "none", "description": "Install to the Python user install directory" },
+        { "names": ["--root"], "arg": "directory", "description": "Install into an alternate root directory" },
+        { "names": ["--prefix"], "arg": "directory", "description": "Install into an alternate installation prefix" },
+        { "names": ["--no-warn-script-location"], "arg": "none", "description": "Do not warn about scripts installed outside PATH" },
+        { "names": ["--no-warn-conflicts"], "arg": "none", "description": "Do not warn about broken dependencies" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Do not install anything; only report what would happen" },
+        { "names": ["--report"], "arg": "file", "description": "Write a JSON installation report to the given file" },
+        { "names": ["--progress-bar"], "arg": "choice", "description": "Display progress bar style", "choices": [
+          { "value": "on", "description": "Show progress bar" },
+          { "value": "off", "description": "Hide progress bar" },
+          { "value": "raw", "description": "Show raw progress output" }
+        ] },
+        { "names": ["--compile"], "arg": "none", "description": "Compile Python source files to bytecode" },
+        { "names": ["--no-compile"], "arg": "none", "description": "Do not compile Python source files to bytecode" }
+      ],
+      "args": [{ "type": "string", "description": "Package specifier, wheel file, or archive URL" }]
+    },
+    "download": {
+      "description": "Download packages without installing them",
+      "flags": [
+        { "names": ["-r", "--requirement"], "arg": "file", "description": "Download packages from the given requirements file" },
+        { "names": ["-c", "--constraint"], "arg": "file", "description": "Constrain versions using the given constraints file" },
+        { "names": ["-d", "--dest"], "arg": "directory", "description": "Save downloaded packages to this directory" },
+        { "names": ["--platform"], "arg": "string", "description": "Only use wheels compatible with the specified platform" },
+        { "names": ["--python-version"], "arg": "string", "description": "Only use wheels compatible with the specified Python version" },
+        { "names": ["--implementation"], "arg": "choice", "description": "Only use wheels compatible with the Python implementation", "choices": [
+          { "value": "py", "description": "Generic Python implementation" },
+          { "value": "cp", "description": "CPython implementation" },
+          { "value": "ip", "description": "IronPython implementation" },
+          { "value": "pp", "description": "PyPy implementation" },
+          { "value": "jp", "description": "Jython implementation" }
+        ] },
+        { "names": ["--abi"], "arg": "string", "description": "Only use wheels compatible with the specified ABI" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not download package dependencies" },
+        { "names": ["--no-binary"], "arg": "string", "description": "Do not use binary packages for the specified packages" },
+        { "names": ["--only-binary"], "arg": "string", "description": "Do not use source packages for the specified packages" },
+        { "names": ["--no-index"], "arg": "none", "description": "Ignore package index and find-links locations" },
+        { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--extra-index-url"], "arg": "string", "description": "Additional URLs of package indexes to search" },
+        { "names": ["-f", "--find-links"], "arg": "string", "description": "Look for archives at this URL or path" },
+        { "names": ["--pre"], "arg": "none", "description": "Include pre-release and development versions" },
+        { "names": ["--progress-bar"], "arg": "choice", "description": "Display progress bar style", "choices": [
+          { "value": "on", "description": "Show progress bar" },
+          { "value": "off", "description": "Hide progress bar" },
+          { "value": "raw", "description": "Show raw progress output" }
+        ] },
+        { "names": ["--hash"], "arg": "string", "description": "Verify download with the given hash" }
+      ],
+      "args": [{ "type": "string", "description": "Package specifier or archive URL" }]
+    },
+    "uninstall": {
+      "description": "Uninstall packages",
+      "flags": [
+        { "names": ["-r", "--requirement"], "arg": "file", "description": "Uninstall packages listed in the given requirements file" },
+        { "names": ["-y", "--yes"], "arg": "none", "description": "Do not ask for confirmation of uninstall deletions" },
+        { "names": ["--root"], "arg": "directory", "description": "Uninstall from an alternate root directory" },
+        { "names": ["--break-system-packages"], "arg": "none", "description": "Allow pip to modify externally managed Python installations" }
+      ],
+      "args": [{ "type": "string", "description": "Package to uninstall" }]
+    },
+    "freeze": {
+      "description": "Output installed packages in requirements format",
+      "flags": [
+        { "names": ["-r", "--requirement"], "arg": "file", "description": "Use the order in the given requirements file and its comments" },
+        { "names": ["-l", "--local"], "arg": "none", "description": "Only list packages in the local virtualenv" },
+        { "names": ["--user"], "arg": "none", "description": "Only list packages installed in the user site directory" },
+        { "names": ["--path"], "arg": "directory", "description": "Restrict to packages in the given directory" },
+        { "names": ["--all"], "arg": "none", "description": "Include the following packages even if not required" },
+        { "names": ["--exclude-editable"], "arg": "none", "description": "Exclude editable package installs" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages matching the given specifier" }
+      ]
+    },
+    "list": {
+      "description": "List installed packages",
+      "flags": [
+        { "names": ["-o", "--outdated"], "arg": "none", "description": "List outdated packages" },
+        { "names": ["-u", "--uptodate"], "arg": "none", "description": "List uptodate packages" },
+        { "names": ["-e", "--editable"], "arg": "none", "description": "List editable projects" },
+        { "names": ["-l", "--local"], "arg": "none", "description": "List packages in the local virtualenv only" },
+        { "names": ["--user"], "arg": "none", "description": "List packages in the user site directory only" },
+        { "names": ["--path"], "arg": "directory", "description": "Restrict to packages in the given directory" },
+        { "names": ["--exclude-editable"], "arg": "none", "description": "Exclude editable package installs" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages matching the given specifier" },
+        { "names": ["--not-required"], "arg": "none", "description": "List packages that are not dependencies of another package" },
+        { "names": ["--format"], "arg": "choice", "description": "Select output format", "choices": [
+          { "value": "columns", "description": "Display in columns" },
+          { "value": "freeze", "description": "Display in freeze format" },
+          { "value": "json", "description": "Display as JSON" }
+        ] }
+      ]
+    },
+    "show": {
+      "description": "Show information about installed packages",
+      "flags": [
+        { "names": ["-f", "--files"], "arg": "none", "description": "Show the full list of installed files for each package" },
+        { "names": ["-v", "--verbose"], "arg": "none", "description": "Show more detailed package information" },
+        { "names": ["--path"], "arg": "directory", "description": "Restrict to packages in the given directory" }
+      ],
+      "args": [{ "type": "string", "description": "Package name to inspect" }]
+    },
+    "check": {
+      "description": "Verify installed packages have compatible dependencies"
+    },
+    "search": {
+      "description": "Search PyPI for packages",
+      "flags": [
+        { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--extra-index-url"], "arg": "string", "description": "Additional URLs of package indexes to search" },
+        { "names": ["-f", "--find-links"], "arg": "string", "description": "Look for archives at this URL or path" }
+      ],
+      "args": [{ "type": "string", "description": "Search query" }]
+    },
+    "wheel": {
+      "description": "Build wheels from requirements or local projects",
+      "flags": [
+        { "names": ["-w", "--wheel-dir"], "arg": "directory", "description": "Build wheels into the given directory" },
+        { "names": ["-r", "--requirement"], "arg": "file", "description": "Build wheels from the given requirements file" },
+        { "names": ["-c", "--constraint"], "arg": "file", "description": "Constrain versions using the given constraints file" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not build wheels for dependencies" },
+        { "names": ["--no-build-isolation"], "arg": "none", "description": "Disable build isolation" },
+        { "names": ["--use-pep517"], "arg": "none", "description": "Build using PEP 517 interfaces" },
+        { "names": ["--no-index"], "arg": "none", "description": "Ignore package index and find-links locations" },
+        { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--extra-index-url"], "arg": "string", "description": "Additional URLs of package indexes to search" },
+        { "names": ["-f", "--find-links"], "arg": "string", "description": "Look for archives at this URL or path" },
+        { "names": ["--pre"], "arg": "none", "description": "Include pre-release and development versions" },
+        { "names": ["--build-option"], "arg": "string", "description": "Extra arguments passed to the build backend" },
+        { "names": ["--no-binary"], "arg": "string", "description": "Do not use binary packages for the specified packages" },
+        { "names": ["--only-binary"], "arg": "string", "description": "Do not use source packages for the specified packages" },
+        { "names": ["--progress-bar"], "arg": "choice", "description": "Display progress bar style", "choices": [
+          { "value": "on", "description": "Show progress bar" },
+          { "value": "off", "description": "Hide progress bar" },
+          { "value": "raw", "description": "Show raw progress output" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Package specifier or local project path" }]
+    },
+    "hash": {
+      "description": "Compute hash values for package archives",
+      "flags": [
+        { "names": ["-a", "--algorithm"], "arg": "choice", "description": "Hash algorithm to use", "choices": [
+          { "value": "sha256", "description": "SHA-256 digest" },
+          { "value": "sha384", "description": "SHA-384 digest" },
+          { "value": "sha512", "description": "SHA-512 digest" }
+        ] }
+      ],
+      "args": [{ "type": "file", "description": "Archive file or directory to hash" }]
+    },
+    "completion": {
+      "description": "Emit shell completion scripts",
+      "flags": [
+        { "names": ["--bash"], "arg": "none", "description": "Generate completion script for bash" },
+        { "names": ["--zsh"], "arg": "none", "description": "Generate completion script for zsh" },
+        { "names": ["--fish"], "arg": "none", "description": "Generate completion script for fish" },
+        { "names": ["--powershell"], "arg": "none", "description": "Generate completion script for PowerShell" }
+      ],
+      "args": [{ "type": "choice", "description": "Shell to generate completion for", "choices": [
+        { "value": "bash", "description": "Bash shell" },
+        { "value": "zsh", "description": "Zsh shell" },
+        { "value": "fish", "description": "Fish shell" },
+        { "value": "powershell", "description": "PowerShell shell" }
+      ] }]
+    },
+    "cache": {
+      "description": "Inspect and manage the pip cache",
+      "subcommands": {
+        "dir": {
+          "description": "Show the cache directory"
+        },
+        "info": {
+          "description": "Show information about pip cache contents"
+        },
+        "list": {
+          "description": "List cached packages or wheels",
+          "flags": [
+            { "names": ["--format"], "arg": "choice", "description": "Select output format", "choices": [
+              { "value": "human", "description": "Human-readable output" },
+              { "value": "abspath", "description": "Absolute file paths" }
+            ] }
+          ],
+          "args": [{ "type": "string", "description": "Cache entry pattern to match" }]
+        },
+        "remove": {
+          "description": "Remove cached packages or wheels matching a pattern",
+          "args": [{ "type": "string", "description": "Cache entry pattern to remove" }]
+        },
+        "purge": {
+          "description": "Remove all cached packages and wheels"
+        }
+      }
+    },
+    "config": {
+      "description": "Manage pip configuration files",
+      "flags": [
+        { "names": ["--global"], "arg": "none", "description": "Use the global configuration file" },
+        { "names": ["--user"], "arg": "none", "description": "Use the user configuration file" },
+        { "names": ["--site"], "arg": "none", "description": "Use the current environment configuration file" },
+        { "names": ["--editor"], "arg": "executable", "description": "Editor to use for pip config edit" }
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List configuration keys and values",
+          "flags": [
+            { "names": ["--format"], "arg": "choice", "description": "Select output format", "choices": [
+              { "value": "variant", "description": "Show where values come from" },
+              { "value": "simple", "description": "Show key and value only" },
+              { "value": "json", "description": "Show JSON output" }
+            ] }
+          ]
+        },
+        "get": {
+          "description": "Get a configuration value",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "set": {
+          "description": "Set a configuration value",
+          "args": [
+            { "type": "string", "description": "Configuration key" },
+            { "type": "string", "description": "Configuration value" }
+          ]
+        },
+        "unset": {
+          "description": "Unset a configuration value",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "edit": {
+          "description": "Edit the configuration file in an editor"
+        },
+        "debug": {
+          "description": "Show the configuration file locations and values"
+        }
+      }
+    },
+    "debug": {
+      "description": "Show debug information useful for bug reports",
+      "flags": [
+        { "names": ["--platform"], "arg": "string", "description": "Only use wheels compatible with the specified platform" },
+        { "names": ["--python-version"], "arg": "string", "description": "Only use wheels compatible with the specified Python version" },
+        { "names": ["--implementation"], "arg": "choice", "description": "Only use wheels compatible with the Python implementation", "choices": [
+          { "value": "py", "description": "Generic Python implementation" },
+          { "value": "cp", "description": "CPython implementation" },
+          { "value": "ip", "description": "IronPython implementation" },
+          { "value": "pp", "description": "PyPy implementation" },
+          { "value": "jp", "description": "Jython implementation" }
+        ] },
+        { "names": ["--abi"], "arg": "string", "description": "Only use wheels compatible with the specified ABI" }
+      ],
+      "subcommands": {
+        "info": {
+          "description": "Show debug information about the pip environment"
+        }
+      }
+    },
+    "index": {
+      "description": "Inspect package indexes",
+      "flags": [
+        { "names": ["--pre"], "arg": "none", "description": "Include pre-release and development versions" },
+        { "names": ["--no-index"], "arg": "none", "description": "Ignore package index and find-links locations" },
+        { "names": ["-i", "--index-url"], "arg": "string", "description": "Base URL of the Python Package Index" },
+        { "names": ["--extra-index-url"], "arg": "string", "description": "Additional URLs of package indexes to search" },
+        { "names": ["-f", "--find-links"], "arg": "string", "description": "Look for archives at this URL or path" },
+        { "names": ["--no-binary"], "arg": "string", "description": "Do not use binary packages for the specified packages" },
+        { "names": ["--only-binary"], "arg": "string", "description": "Do not use source packages for the specified packages" }
+      ],
+      "subcommands": {
+        "versions": {
+          "description": "List available versions of a package",
+          "args": [{ "type": "string", "description": "Package name" }]
+        }
+      }
+    },
+    "inspect": {
+      "description": "Inspect the installed Python environment",
+      "flags": [
+        { "names": ["--local"], "arg": "none", "description": "Inspect only packages in the local virtualenv" },
+        { "names": ["--user"], "arg": "none", "description": "Inspect only packages in the user site directory" },
+        { "names": ["--path"], "arg": "directory", "description": "Inspect packages in the given directory" },
+        { "names": ["--verbose"], "arg": "none", "description": "Show more detailed output" },
+        { "names": ["--format"], "arg": "choice", "description": "Select output format", "choices": [
+          { "value": "text", "description": "Human-readable text" },
+          { "value": "json", "description": "JSON output" }
+        ] }
+      ]
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "command": "rustc",
+  "description": "Rust compiler",
+  "kind": "command",
+  "flags": [
+    {"names": ["--edition"], "arg": "choice", "description": "Select Rust edition", "choices": [
+      {"value": "2015", "description": "Rust 2015 edition"},
+      {"value": "2018", "description": "Rust 2018 edition"},
+      {"value": "2021", "description": "Rust 2021 edition"},
+      {"value": "2024", "description": "Rust 2024 edition"}
+    ]},
+    {"names": ["--crate-name"], "arg": "string", "description": "Set crate name"},
+    {"names": ["--crate-type"], "arg": "choice", "description": "Comma-separated list of crate types", "choices": [
+      {"value": "bin", "description": "Executable binary"},
+      {"value": "lib", "description": "Library"},
+      {"value": "rlib", "description": "Rust library"},
+      {"value": "dylib", "description": "Dynamic Rust library"},
+      {"value": "cdylib", "description": "C-compatible dynamic library"},
+      {"value": "staticlib", "description": "C-compatible static library"},
+      {"value": "proc-macro", "description": "Procedural macro crate"}
+    ]},
+    {"names": ["--emit"], "arg": "choice", "description": "Comma-separated list of output types", "choices": [
+      {"value": "link", "description": "Linked output"},
+      {"value": "dep-info", "description": "Dependency information"},
+      {"value": "metadata", "description": "Crate metadata"},
+      {"value": "mir", "description": "MIR output"},
+      {"value": "llvm-ir", "description": "LLVM IR output"},
+      {"value": "llvm-bc", "description": "LLVM bitcode output"},
+      {"value": "asm", "description": "Assembly output"},
+      {"value": "obj", "description": "Object file output"}
+    ]},
+    {"names": ["-o"], "arg": "file", "description": "Write output to specified file"},
+    {"names": ["-O"], "arg": "none", "description": "Optimize code for speed"},
+    {"names": ["-C"], "arg": "string", "description": "Pass codegen option to compiler"},
+    {"names": ["-g"], "arg": "none", "description": "Generate debug info"},
+    {"names": ["--test"], "arg": "none", "description": "Build test harness"},
+    {"names": ["--bench"], "arg": "none", "description": "Build benchmark harness"},
+    {"names": ["--cfg"], "arg": "string", "description": "Configure compilation environment"},
+    {"names": ["--check-cfg"], "arg": "string", "description": "Specify expected cfg names and values"},
+    {"names": ["--cap-lints"], "arg": "choice", "description": "Cap lints to maximum level", "choices": [
+      {"value": "allow", "description": "Allow lints"},
+      {"value": "warn", "description": "Warn on lints"},
+      {"value": "deny", "description": "Deny lints"},
+      {"value": "forbid", "description": "Forbid lints"}
+    ]},
+    {"names": ["--extern"], "arg": "string", "description": "Specify external crate location"},
+    {"names": ["-L"], "arg": "string", "description": "Search path for libraries and crates"},
+    {"names": ["-l"], "arg": "string", "description": "Link native library"},
+    {"names": ["--print"], "arg": "choice", "description": "Print compiler information", "choices": [
+      {"value": "cfg", "description": "Print cfg values"},
+      {"value": "file-names", "description": "Print output file names"},
+      {"value": "sysroot", "description": "Print sysroot"},
+      {"value": "target-libdir", "description": "Print target library directory"},
+      {"value": "crate-name", "description": "Print crate name"},
+      {"value": "link-args", "description": "Print linker arguments"},
+      {"value": "native-static-libs", "description": "Print native static libraries"},
+      {"value": "all-target-specs-json", "description": "Print all target specifications"}
+    ]},
+    {"names": ["--target"], "arg": "string", "description": "Set compilation target triple"},
+    {"names": ["--sysroot"], "arg": "directory", "description": "Override system root directory"},
+    {"names": ["--error-format"], "arg": "choice", "description": "Set error output format", "choices": [
+      {"value": "human", "description": "Human-readable errors"},
+      {"value": "json", "description": "JSON errors"},
+      {"value": "short", "description": "Short errors"}
+    ]},
+    {"names": ["--color"], "arg": "choice", "description": "Set diagnostic color mode", "choices": [
+      {"value": "auto", "description": "Automatic color"},
+      {"value": "always", "description": "Always use color"},
+      {"value": "never", "description": "Never use color"}
+    ]},
+    {"names": ["--explain"], "arg": "string", "description": "Explain compiler error code"},
+    {"names": ["-A", "--allow"], "arg": "string", "description": "Allow specified lint"},
+    {"names": ["-W", "--warn"], "arg": "string", "description": "Warn about specified lint"},
+    {"names": ["-D", "--deny"], "arg": "string", "description": "Deny specified lint"},
+    {"names": ["-F", "--forbid"], "arg": "string", "description": "Forbid specified lint"},
+    {"names": ["-Z"], "arg": "string", "description": "Pass unstable compiler option"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Use verbose output"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Rust source file to compile"}
+  ]
+}

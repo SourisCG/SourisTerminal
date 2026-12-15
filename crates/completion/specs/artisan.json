@@ -1,0 +1,454 @@
+{
+  "version": 1,
+  "command": "artisan",
+  "description": "Laravel command-line interface",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Laravel version and exit" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Do not output any message" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity; may be repeated" },
+    { "names": ["--ansi"], "arg": "none", "description": "Force ANSI output" },
+    { "names": ["--no-ansi"], "arg": "none", "description": "Disable ANSI output" },
+    { "names": ["-n", "--no-interaction"], "arg": "none", "description": "Do not ask interactive questions" },
+    { "names": ["--env"], "arg": "string", "description": "Specify the application environment" }
+  ],
+  "subcommands": {
+    "list": {
+      "description": "List available Artisan commands",
+      "flags": [
+        { "names": ["--raw"], "arg": "none", "description": "Output raw command list" },
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "txt", "description": "Plain text output" },
+          { "value": "json", "description": "JSON output" },
+          { "value": "md", "description": "Markdown output" },
+          { "value": "xml", "description": "XML output" }
+        ] }
+      ]
+    },
+    "migrate": {
+      "description": "Run database migrations",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" },
+        { "names": ["--path"], "arg": "directory", "description": "Path to migration files to run" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" },
+        { "names": ["--schema-path"], "arg": "file", "description": "Path to the schema dump file" },
+        { "names": ["--pretend"], "arg": "none", "description": "Display SQL queries without running them" },
+        { "names": ["--seed"], "arg": "none", "description": "Seed the database after migrating" },
+        { "names": ["--seeder"], "arg": "string", "description": "Seeder class to run" },
+        { "names": ["--step"], "arg": "none", "description": "Force migrations to be run so they can be rolled back individually" }
+      ]
+    },
+    "migrate:fresh": {
+      "description": "Drop all tables and re-run all migrations",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--drop-views"], "arg": "none", "description": "Drop all views before migrating" },
+        { "names": ["--drop-types"], "arg": "none", "description": "Drop all types before migrating" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" },
+        { "names": ["--path"], "arg": "directory", "description": "Path to migration files to run" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" },
+        { "names": ["--seed"], "arg": "none", "description": "Seed the database after migrating" },
+        { "names": ["--seeder"], "arg": "string", "description": "Seeder class to run" },
+        { "names": ["--step"], "arg": "none", "description": "Run migrations one step at a time" }
+      ]
+    },
+    "migrate:rollback": {
+      "description": "Roll back the last database migration batch",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" },
+        { "names": ["--path"], "arg": "directory", "description": "Path to migration files to roll back" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" },
+        { "names": ["--step"], "arg": "string", "description": "Number of migrations to roll back" },
+        { "names": ["--batch"], "arg": "string", "description": "Specific batch number to roll back" }
+      ]
+    },
+    "migrate:reset": {
+      "description": "Roll back all database migrations",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" },
+        { "names": ["--path"], "arg": "directory", "description": "Path to migration files to reset" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" }
+      ]
+    },
+    "migrate:refresh": {
+      "description": "Reset and re-run all migrations",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" },
+        { "names": ["--path"], "arg": "directory", "description": "Path to migration files" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" },
+        { "names": ["--seed"], "arg": "none", "description": "Seed the database after migrating" },
+        { "names": ["--seeder"], "arg": "string", "description": "Seeder class to run" },
+        { "names": ["--step"], "arg": "string", "description": "Number of migrations to roll back" }
+      ]
+    },
+    "migrate:status": {
+      "description": "Show the status of each migration",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--path"], "arg": "directory", "description": "Path to migration files" },
+        { "names": ["-p", "--pending"], "arg": "none", "description": "Show only pending migrations" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" }
+      ]
+    },
+    "migrate:install": {
+      "description": "Create the migration repository table",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" }
+      ]
+    },
+    "db:seed": {
+      "description": "Seed the database with records",
+      "flags": [
+        { "names": ["--class"], "arg": "string", "description": "Seeder class to run" },
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" }
+      ],
+      "args": [{ "type": "string", "description": "Seeder class name" }]
+    },
+    "db:wipe": {
+      "description": "Drop all tables, views, and types from the database",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" },
+        { "names": ["--drop-views"], "arg": "none", "description": "Drop all views" },
+        { "names": ["--drop-types"], "arg": "none", "description": "Drop all types" },
+        { "names": ["--force"], "arg": "none", "description": "Force the operation in production" }
+      ]
+    },
+    "db:show": {
+      "description": "Display information about the database",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" }
+      ]
+    },
+    "db:table": {
+      "description": "Show information about a database table",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database connection to use" }
+      ],
+      "args": [{ "type": "string", "description": "Table name" }]
+    },
+    "make:model": {
+      "description": "Create a new Eloquent model class",
+      "flags": [
+        { "names": ["-m", "--migration"], "arg": "none", "description": "Create a migration for the model" },
+        { "names": ["-f", "--factory"], "arg": "none", "description": "Create a factory for the model" },
+        { "names": ["-s", "--seed"], "arg": "none", "description": "Create a seeder for the model" },
+        { "names": ["-c", "--controller"], "arg": "none", "description": "Create a controller for the model" },
+        { "names": ["-r", "--resource"], "arg": "none", "description": "Indicate the generated controller should be a resource controller" },
+        { "names": ["--policy"], "arg": "none", "description": "Create a policy for the model" },
+        { "names": ["--force"], "arg": "none", "description": "Create the class even if it already exists" }
+      ],
+      "args": [{ "type": "string", "description": "Model name" }]
+    },
+    "make:controller": {
+      "description": "Create a new controller class",
+      "flags": [
+        { "names": ["-r", "--resource"], "arg": "none", "description": "Generate a resource controller" },
+        { "names": ["--api"], "arg": "none", "description": "Generate an API resource controller" },
+        { "names": ["-i", "--invokable"], "arg": "none", "description": "Generate a single method invokable controller" },
+        { "names": ["-m", "--model"], "arg": "string", "description": "Model associated with the controller" },
+        { "names": ["--force"], "arg": "none", "description": "Create the class even if it already exists" }
+      ],
+      "args": [{ "type": "string", "description": "Controller name" }]
+    },
+    "make:migration": {
+      "description": "Create a new migration file",
+      "flags": [
+        { "names": ["--create"], "arg": "string", "description": "Table to be created by the migration" },
+        { "names": ["--table"], "arg": "string", "description": "Table to be modified by the migration" },
+        { "names": ["--path"], "arg": "directory", "description": "Custom migration output path" },
+        { "names": ["--realpath"], "arg": "none", "description": "Indicate that path is an absolute path" },
+        { "names": ["--force"], "arg": "none", "description": "Create the migration even if it already exists" }
+      ],
+      "args": [{ "type": "string", "description": "Migration name" }]
+    },
+    "make:seeder": {
+      "description": "Create a new database seeder class",
+      "args": [{ "type": "string", "description": "Seeder name" }]
+    },
+    "make:factory": {
+      "description": "Create a new model factory",
+      "flags": [
+        { "names": ["-m", "--model"], "arg": "string", "description": "Model associated with the factory" }
+      ],
+      "args": [{ "type": "string", "description": "Factory name" }]
+    },
+    "make:request": {
+      "description": "Create a new form request class",
+      "args": [{ "type": "string", "description": "Request name" }]
+    },
+    "make:middleware": {
+      "description": "Create a new middleware class",
+      "args": [{ "type": "string", "description": "Middleware name" }]
+    },
+    "make:command": {
+      "description": "Create a new Artisan command",
+      "flags": [
+        { "names": ["--command"], "arg": "string", "description": "Terminal command to invoke the console command" },
+        { "names": ["--handler"], "arg": "none", "description": "Create command with handler class" }
+      ],
+      "args": [{ "type": "string", "description": "Command class name" }]
+    },
+    "make:job": {
+      "description": "Create a new job class",
+      "flags": [
+        { "names": ["--sync"], "arg": "none", "description": "Create a synchronous job" }
+      ],
+      "args": [{ "type": "string", "description": "Job name" }]
+    },
+    "make:event": {
+      "description": "Create a new event class",
+      "args": [{ "type": "string", "description": "Event name" }]
+    },
+    "make:listener": {
+      "description": "Create a new event listener class",
+      "flags": [
+        { "names": ["-e", "--event"], "arg": "string", "description": "Event class the listener handles" }
+      ],
+      "args": [{ "type": "string", "description": "Listener name" }]
+    },
+    "make:mail": {
+      "description": "Create a new email class",
+      "flags": [
+        { "names": ["-m", "--markdown"], "arg": "string", "description": "Markdown template to use" }
+      ],
+      "args": [{ "type": "string", "description": "Mail class name" }]
+    },
+    "make:notification": {
+      "description": "Create a new notification class",
+      "flags": [
+        { "names": ["--markdown"], "arg": "string", "description": "Markdown template to use" }
+      ],
+      "args": [{ "type": "string", "description": "Notification name" }]
+    },
+    "make:policy": {
+      "description": "Create a new policy class",
+      "flags": [
+        { "names": ["-m", "--model"], "arg": "string", "description": "Model the policy applies to" }
+      ],
+      "args": [{ "type": "string", "description": "Policy name" }]
+    },
+    "make:provider": {
+      "description": "Create a new service provider class",
+      "args": [{ "type": "string", "description": "Provider name" }]
+    },
+    "make:rule": {
+      "description": "Create a new validation rule",
+      "args": [{ "type": "string", "description": "Rule name" }]
+    },
+    "make:resource": {
+      "description": "Create a new API resource class",
+      "flags": [
+        { "names": ["-c", "--collection"], "arg": "none", "description": "Create a resource collection" }
+      ],
+      "args": [{ "type": "string", "description": "Resource name" }]
+    },
+    "make:test": {
+      "description": "Create a new test class",
+      "flags": [
+        { "names": ["--unit"], "arg": "none", "description": "Create a unit test" },
+        { "names": ["--pest"], "arg": "none", "description": "Create a Pest test" }
+      ],
+      "args": [{ "type": "string", "description": "Test name" }]
+    },
+    "make:observer": {
+      "description": "Create a new observer class",
+      "flags": [
+        { "names": ["-m", "--model"], "arg": "string", "description": "Model the observer watches" }
+      ],
+      "args": [{ "type": "string", "description": "Observer name" }]
+    },
+    "make:component": {
+      "description": "Create a new view component class",
+      "flags": [
+        { "names": ["--inline"], "arg": "none", "description": "Create an inline component" }
+      ],
+      "args": [{ "type": "string", "description": "Component name" }]
+    },
+    "make:view": {
+      "description": "Create a new view file",
+      "args": [{ "type": "string", "description": "View name" }]
+    },
+    "schedule:run": {
+      "description": "Run the scheduled commands that are due"
+    },
+    "schedule:work": {
+      "description": "Start the schedule worker",
+      "flags": [
+        { "names": ["--stop-when-empty"], "arg": "none", "description": "Stop the worker when the schedule is empty" }
+      ]
+    },
+    "schedule:list": {
+      "description": "List all scheduled tasks"
+    },
+    "config:cache": {
+      "description": "Create a cache file for faster configuration loading"
+    },
+    "config:clear": {
+      "description": "Remove the configuration cache file"
+    },
+    "config:show": {
+      "description": "Display the application configuration",
+      "args": [{ "type": "string", "description": "Configuration key" }]
+    },
+    "route:list": {
+      "description": "List all registered routes",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output routes as JSON" },
+        { "names": ["--method"], "arg": "string", "description": "Filter routes by HTTP method" },
+        { "names": ["--name"], "arg": "string", "description": "Filter routes by name" },
+        { "names": ["--domain"], "arg": "string", "description": "Filter routes by domain" },
+        { "names": ["--path"], "arg": "string", "description": "Filter routes by path" },
+        { "names": ["--except-vendor"], "arg": "none", "description": "Exclude vendor routes" },
+        { "names": ["--only-vendor"], "arg": "none", "description": "Only show vendor routes" }
+      ],
+      "args": [{ "type": "string", "description": "Route path filter" }]
+    },
+    "route:cache": {
+      "description": "Create a route cache file for faster route registration"
+    },
+    "route:clear": {
+      "description": "Remove the route cache file"
+    },
+    "cache:clear": {
+      "description": "Flush the application cache",
+      "flags": [
+        { "names": ["--store"], "arg": "string", "description": "Cache store to clear" },
+        { "names": ["--tags"], "arg": "string", "description": "Cache tags to clear" }
+      ]
+    },
+    "cache:forget": {
+      "description": "Remove an item from the cache",
+      "flags": [
+        { "names": ["--store"], "arg": "string", "description": "Cache store to use" }
+      ],
+      "args": [{ "type": "string", "description": "Cache key to remove" }]
+    },
+    "queue:work": {
+      "description": "Start processing jobs on the queue",
+      "flags": [
+        { "names": ["--queue"], "arg": "string", "description": "Comma-separated list of queue names" },
+        { "names": ["--connection"], "arg": "string", "description": "Queue connection to use" },
+        { "names": ["--once"], "arg": "none", "description": "Process only the next job on the queue" },
+        { "names": ["--stop-when-empty"], "arg": "none", "description": "Stop when the queue is empty" },
+        { "names": ["--tries"], "arg": "string", "description": "Number of times to attempt a job" },
+        { "names": ["--timeout"], "arg": "string", "description": "Timeout in seconds for a job" },
+        { "names": ["--sleep"], "arg": "string", "description": "Seconds to sleep when no jobs are available" },
+        { "names": ["--backoff"], "arg": "string", "description": "Seconds to delay retries" },
+        { "names": ["--memory"], "arg": "string", "description": "Memory limit in megabytes" },
+        { "names": ["--max-jobs"], "arg": "string", "description": "Maximum number of jobs to process" },
+        { "names": ["--max-time"], "arg": "string", "description": "Maximum seconds the worker may run" },
+        { "names": ["--force"], "arg": "none", "description": "Force the worker to run in production" }
+      ]
+    },
+    "queue:listen": {
+      "description": "Listen to a queue and process jobs",
+      "flags": [
+        { "names": ["--queue"], "arg": "string", "description": "Comma-separated list of queue names" },
+        { "names": ["--connection"], "arg": "string", "description": "Queue connection to use" },
+        { "names": ["--tries"], "arg": "string", "description": "Number of times to attempt a job" },
+        { "names": ["--timeout"], "arg": "string", "description": "Timeout in seconds for a job" },
+        { "names": ["--sleep"], "arg": "string", "description": "Seconds to sleep when no jobs are available" },
+        { "names": ["--memory"], "arg": "string", "description": "Memory limit in megabytes" },
+        { "names": ["--force"], "arg": "none", "description": "Force the worker to run in production" }
+      ]
+    },
+    "queue:restart": {
+      "description": "Restart queue worker daemons after the current job"
+    },
+    "queue:flush": {
+      "description": "Flush all failed jobs from the queue"
+    },
+    "queue:failed": {
+      "description": "List all failed queue jobs"
+    },
+    "queue:retry": {
+      "description": "Retry failed queue jobs",
+      "args": [{ "type": "string", "description": "Job ID or all" }]
+    },
+    "queue:forget": {
+      "description": "Delete a failed queue job",
+      "args": [{ "type": "string", "description": "Job ID" }]
+    },
+    "storage:link": {
+      "description": "Create symbolic links for storage directories",
+      "flags": [
+        { "names": ["--relative"], "arg": "none", "description": "Create relative symbolic links" },
+        { "names": ["--force"], "arg": "none", "description": "Overwrite existing links" }
+      ]
+    },
+    "storage:unlink": {
+      "description": "Remove symbolic links for storage directories"
+    },
+    "optimize": {
+      "description": "Cache framework bootstrap, configuration, and routes"
+    },
+    "optimize:clear": {
+      "description": "Remove cached bootstrap files"
+    },
+    "view:cache": {
+      "description": "Compile all Blade templates"
+    },
+    "view:clear": {
+      "description": "Clear all compiled view files"
+    },
+    "vendor:publish": {
+      "description": "Publish assets and configuration from vendor packages",
+      "flags": [
+        { "names": ["--tag"], "arg": "string", "description": "Tag to publish" },
+        { "names": ["--provider"], "arg": "string", "description": "Service provider whose assets are published" },
+        { "names": ["--force"], "arg": "none", "description": "Overwrite existing files" }
+      ]
+    },
+    "key:generate": {
+      "description": "Set the application key",
+      "flags": [
+        { "names": ["--show"], "arg": "none", "description": "Display the generated key" },
+        { "names": ["--force"], "arg": "none", "description": "Overwrite the existing key" },
+        { "names": ["--env"], "arg": "string", "description": "Environment file to write the key to" }
+      ]
+    },
+    "down": {
+      "description": "Put the application into maintenance mode",
+      "flags": [
+        { "names": ["--redirect"], "arg": "string", "description": "Redirect all requests to the given URI" },
+        { "names": ["--retry"], "arg": "string", "description": "Number of seconds to retry requests" },
+        { "names": ["--secret"], "arg": "string", "description": "Secret to bypass maintenance mode" },
+        { "names": ["--render"], "arg": "string", "description": "View to render for maintenance mode" }
+      ]
+    },
+    "up": {
+      "description": "Bring the application out of maintenance mode"
+    },
+    "serve": {
+      "description": "Serve the application using the PHP built-in server",
+      "flags": [
+        { "names": ["--host"], "arg": "string", "description": "Host address to serve the application on" },
+        { "names": ["--port"], "arg": "string", "description": "Port to serve the application on" }
+      ]
+    },
+    "tinker": {
+      "description": "Interact with the application in a REPL",
+      "flags": [
+        { "names": ["-e", "--execute"], "arg": "string", "description": "Execute code without entering the REPL" }
+      ]
+    },
+    "test": {
+      "description": "Run the application test suite",
+      "flags": [
+        { "names": ["--parallel"], "arg": "none", "description": "Run tests in parallel" },
+        { "names": ["--coverage"], "arg": "none", "description": "Generate code coverage report" },
+        { "names": ["--min"], "arg": "string", "description": "Minimum coverage threshold" }
+      ],
+      "args": [{ "type": "string", "description": "Test file or filter" }]
+    },
+    "about": {
+      "description": "Display basic information about the application"
+    }
+  }
+}

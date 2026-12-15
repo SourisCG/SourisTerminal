@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "command": "code-insiders",
+  "description": "Visual Studio Code Insiders command-line interface",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show version and exit" },
+    { "names": ["-n", "--new-window"], "arg": "none", "description": "Open in a new window" },
+    { "names": ["-r", "--reuse-window"], "arg": "none", "description": "Open in the last active window" },
+    { "names": ["-w", "--wait"], "arg": "none", "description": "Wait for files to be closed before returning" },
+    { "names": ["--locale"], "arg": "string", "description": "Display language locale" },
+    { "names": ["--user-data-dir"], "arg": "directory", "description": "Directory for user data" },
+    { "names": ["--profile"], "arg": "string", "description": "Profile to use for the session" },
+    { "names": ["--extensions-dir"], "arg": "directory", "description": "Directory for installed extensions" },
+    { "names": ["--disable-extensions"], "arg": "none", "description": "Disable all installed extensions" },
+    { "names": ["--list-extensions"], "arg": "none", "description": "List installed extensions" },
+    { "names": ["--show-versions"], "arg": "none", "description": "Show extension versions with list-extensions" },
+    { "names": ["--category"], "arg": "string", "description": "Filter extensions by category with list-extensions" },
+    { "names": ["--install-extension"], "arg": "string", "description": "Install one or more extensions" },
+    { "names": ["--uninstall-extension"], "arg": "string", "description": "Uninstall one or more extensions" },
+    { "names": ["--update-extensions"], "arg": "none", "description": "Update all installed extensions" },
+    { "names": ["--pre-release"], "arg": "none", "description": "Install prerelease version of an extension" },
+    { "names": ["--force"], "arg": "none", "description": "Force operation even when not recommended" },
+    { "names": ["--enable-proposed-api"], "arg": "string", "description": "Enable proposed API for an extension" },
+    { "names": ["--locate-shell-integration-path"], "arg": "choice", "description": "Print shell integration script path", "choices": [
+      { "value": "bash", "description": "Bash shell integration" },
+      { "value": "zsh", "description": "Zsh shell integration" },
+      { "value": "fish", "description": "Fish shell integration" },
+      { "value": "pwsh", "description": "PowerShell shell integration" }
+    ] },
+    { "names": ["--install-src"], "arg": "string", "description": "Install extension from a source directory" },
+    { "names": ["--telemetry"], "arg": "none", "description": "Show telemetry status or disable with off" },
+    { "names": ["--status"], "arg": "none", "description": "Print process status diagnostics" },
+    { "names": ["--verbose"], "arg": "none", "description": "Enable verbose logging" },
+    { "names": ["--log"], "arg": "string", "description": "Set log level or log file" },
+    { "names": ["-g", "--goto"], "arg": "string", "description": "Open a file at a line and optional column" },
+    { "names": ["-d", "--diff"], "arg": "string", "description": "Compare two files or folders" },
+    { "names": ["-m", "--merge"], "arg": "string", "description": "Perform a three-way merge" },
+    { "names": ["-a", "--add"], "arg": "string", "description": "Add a folder to the last active window" },
+    { "names": ["--remove"], "arg": "string", "description": "Remove a folder from the last active window" },
+    { "names": ["--folder-uri"], "arg": "string", "description": "Open a folder by URI" },
+    { "names": ["--file-uri"], "arg": "string", "description": "Open a file by URI" },
+    { "names": ["--remote"], "arg": "string", "description": "Connect to a remote machine or container" },
+    { "names": ["--remote-wait"], "arg": "string", "description": "Connect to remote and wait for files to close" },
+    { "names": ["--disable-gpu"], "arg": "none", "description": "Disable GPU hardware acceleration" },
+    { "names": ["--inspect-extensions"], "arg": "string", "description": "Inspect extension host on a port" },
+    { "names": ["--inspect-brk-extensions"], "arg": "string", "description": "Break before starting extension host on a port" }
+  ],
+  "subcommands": {
+    "tunnel": {
+      "description": "Create a secure tunnel for remote access",
+      "subcommands": {
+        "service": {
+          "description": "Manage the tunnel service",
+          "subcommands": {
+            "install": {
+              "description": "Install the tunnel as a system service",
+              "flags": [
+                { "names": ["--name"], "arg": "string", "description": "Service name" },
+                { "names": ["--accept-server-license-terms"], "arg": "none", "description": "Accept the server license terms" }
+              ]
+            },
+            "uninstall": {
+              "description": "Uninstall the tunnel service"
+            },
+            "start": {
+              "description": "Start the tunnel service"
+            },
+            "stop": {
+              "description": "Stop the tunnel service"
+            },
+            "status": {
+              "description": "Show tunnel service status"
+            }
+          }
+        },
+        "kill": {
+          "description": "Stop a running tunnel"
+        },
+        "prune": {
+          "description": "Remove unused tunnel registrations"
+        }
+      }
+    },
+    "serve-web": {
+      "description": "Serve VS Code Insiders in a web browser",
+      "flags": [
+        { "names": ["--host"], "arg": "string", "description": "Host interface to bind" },
+        { "names": ["--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--socket-path"], "arg": "file", "description": "Unix socket path to listen on" },
+        { "names": ["--connection-token"], "arg": "string", "description": "Token required for connections" },
+        { "names": ["--connection-token-file"], "arg": "file", "description": "File containing the connection token" },
+        { "names": ["--without-connection-token"], "arg": "none", "description": "Disable connection token authentication" },
+        { "names": ["--accept-server-license-terms"], "arg": "none", "description": "Accept the server license terms" },
+        { "names": ["--server-base-path"], "arg": "string", "description": "Base path for the web server" },
+        { "names": ["--server-data-dir"], "arg": "directory", "description": "Directory for server data" },
+        { "names": ["--user-data-dir"], "arg": "directory", "description": "Directory for user data" },
+        { "names": ["--default-folder"], "arg": "directory", "description": "Default folder to open" },
+        { "names": ["--default-workspace"], "arg": "file", "description": "Default workspace to open" }
+      ]
+    }
+  },
+  "args": [
+    { "type": "file", "description": "Files or folders to open" }
+  ]
+}

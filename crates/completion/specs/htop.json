@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "command": "htop",
+  "description": "Interactive process viewer",
+  "kind": "command",
+  "flags": [
+    {"names": ["-C", "--no-color"], "arg": "none", "description": "Use a monochrome color scheme"},
+    {"names": ["-d", "--delay"], "arg": "string", "description": "Set delay between updates in tenths of seconds"},
+    {"names": ["-F", "--filter"], "arg": "string", "description": "Filter processes by command line"},
+    {"names": ["--highlight-changes"], "arg": "string", "description": "Highlight new and old processes"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-M", "--no-mouse"], "arg": "none", "description": "Disable mouse support"},
+    {"names": ["-p", "--pid"], "arg": "string", "description": "Show only processes with given PIDs"},
+    {"names": ["-s", "--sort-key"], "arg": "choice", "description": "Sort processes by field", "choices": [
+      {"value": "PID", "description": "Process ID"},
+      {"value": "USER", "description": "User name"},
+      {"value": "PRIORITY", "description": "Kernel priority"},
+      {"value": "NICE", "description": "Nice value"},
+      {"value": "M_SIZE", "description": "Virtual memory size"},
+      {"value": "M_RESIDENT", "description": "Resident memory size"},
+      {"value": "M_SHARE", "description": "Shared memory size"},
+      {"value": "STATE", "description": "Process state"},
+      {"value": "PERCENT_CPU", "description": "CPU usage percentage"},
+      {"value": "PERCENT_MEM", "description": "Memory usage percentage"},
+      {"value": "TIME", "description": "CPU time"},
+      {"value": "COMM", "description": "Command name"}
+    ]},
+    {"names": ["-t", "--tree"], "arg": "none", "description": "Show processes in tree view"},
+    {"names": ["-T", "--readonly"], "arg": "none", "description": "Disable all changing options"},
+    {"names": ["-u", "--user"], "arg": "string", "description": "Show only processes of specified user"},
+    {"names": ["-U", "--no-unicode"], "arg": "none", "description": "Do not use unicode characters"},
+    {"names": ["-v", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": []
+}

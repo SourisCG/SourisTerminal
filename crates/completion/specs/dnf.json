@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "command": "dnf",
+  "description": "DNF package manager for RPM-based Linux distributions",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-y", "--assumeyes"], "arg": "none", "description": "Answer yes to all questions"},
+    {"names": ["-q", "--quiet"], "arg": "none", "description": "Run quietly"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Show debug output"},
+    {"names": ["--color"], "arg": "choice", "description": "Control color output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+    {"names": ["--nogpgcheck"], "arg": "none", "description": "Disable GPG signature checking"},
+    {"names": ["--best"], "arg": "none", "description": "Try the best available package versions"},
+    {"names": ["--nobest"], "arg": "none", "description": "Allow installing less than best available versions"},
+    {"names": ["--allowerasing"], "arg": "none", "description": "Allow erasing packages to resolve dependencies"},
+    {"names": ["--skip-broken"], "arg": "none", "description": "Skip packages with dependency problems"},
+    {"names": ["--refresh"], "arg": "none", "description": "Set metadata as expired before running"},
+    {"names": ["--disablerepo"], "arg": "string", "description": "Disable repositories by id or glob"},
+    {"names": ["--enablerepo"], "arg": "string", "description": "Enable additional repositories by id or glob"},
+    {"names": ["--repo"], "arg": "string", "description": "Enable only the specified repositories"},
+    {"names": ["--releasever"], "arg": "string", "description": "Set the release version"},
+    {"names": ["--installroot"], "arg": "directory", "description": "Set the install root directory"},
+    {"names": ["--setopt"], "arg": "string", "description": "Set an arbitrary configuration option"},
+    {"names": ["--cacheonly"], "arg": "none", "description": "Run entirely from cache"},
+    {"names": ["-C"], "arg": "none", "description": "Run entirely from cache"},
+    {"names": ["--downloadonly"], "arg": "none", "description": "Download packages without installing"},
+    {"names": ["--destdir"], "arg": "directory", "description": "Directory to download packages into"},
+    {"names": ["--security"], "arg": "none", "description": "Include security updates"},
+    {"names": ["--advisories"], "arg": "string", "description": "Include specific advisory updates"},
+    {"names": ["--bugfix"], "arg": "none", "description": "Include bugfix updates"},
+    {"names": ["--enhancement"], "arg": "none", "description": "Include enhancement updates"},
+    {"names": ["--newpackage"], "arg": "none", "description": "Include new package updates"},
+    {"names": ["--exclude"], "arg": "string", "description": "Exclude packages matching name or glob"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show DNF version"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install packages",
+      "flags": [
+        {"names": ["--allowerasing"], "arg": "none", "description": "Allow erasing packages to resolve dependencies"},
+        {"names": ["--nogpgcheck"], "arg": "none", "description": "Disable GPG signature checking"},
+        {"names": ["--downloadonly"], "arg": "none", "description": "Download packages only"},
+        {"names": ["--best"], "arg": "none", "description": "Use best available versions"},
+        {"names": ["--nobest"], "arg": "none", "description": "Allow non-best versions"},
+        {"names": ["--skip-broken"], "arg": "none", "description": "Skip packages with dependency problems"},
+        {"names": ["--refresh"], "arg": "none", "description": "Refresh metadata before installing"},
+        {"names": ["--setopt"], "arg": "string", "description": "Set a configuration option"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages to install"}
+      ]
+    },
+    "remove": {
+      "description": "Remove packages",
+      "flags": [
+        {"names": ["--allowerasing"], "arg": "none", "description": "Allow erasing packages to resolve dependencies"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages to remove"}
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade packages",
+      "flags": [
+        {"names": ["--allowerasing"], "arg": "none", "description": "Allow erasing packages to resolve dependencies"},
+        {"names": ["--best"], "arg": "none", "description": "Use best available versions"},
+        {"names": ["--nobest"], "arg": "none", "description": "Allow non-best versions"},
+        {"names": ["--skip-broken"], "arg": "none", "description": "Skip packages with dependency problems"},
+        {"names": ["--refresh"], "arg": "none", "description": "Refresh metadata before upgrading"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages to upgrade"}
+      ]
+    },
+    "update": {
+      "description": "Update packages (alias for upgrade)",
+      "args": [
+        {"type": "string", "description": "Packages to update"}
+      ]
+    },
+    "search": {
+      "description": "Search package metadata",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Search all fields"},
+        {"names": ["--showduplicates"], "arg": "none", "description": "Show duplicate package entries"}
+      ],
+      "args": [
+        {"type": "string", "description": "Search terms"}
+      ]
+    },
+    "info": {
+      "description": "Display package details",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all package details"},
+        {"names": ["--showduplicates"], "arg": "none", "description": "Show duplicates"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages to inspect"}
+      ]
+    },
+    "list": {
+      "description": "List packages",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "List all packages"},
+        {"names": ["--installed"], "arg": "none", "description": "List installed packages"},
+        {"names": ["--available"], "arg": "none", "description": "List available packages"},
+        {"names": ["--upgrades"], "arg": "none", "description": "List available upgrades"},
+        {"names": ["--showduplicates"], "arg": "none", "description": "Show duplicate entries"},
+        {"names": ["--recent"], "arg": "none", "description": "List recently added packages"},
+        {"names": ["--obsoletes"], "arg": "none", "description": "List obsolete packages"},
+        {"names": ["--extras"], "arg": "none", "description": "List extra packages"},
+        {"names": ["--autoremove"], "arg": "none", "description": "List packages installed as dependencies"}
+      ],
+      "args": [
+        {"type": "string", "description": "Package patterns"}
+      ]
+    },
+    "provides": {
+      "description": "Find packages providing a file or capability",
+      "args": [
+        {"type": "string", "description": "File or capability"}
+      ]
+    },
+    "whatprovides": {
+      "description": "Find packages providing a file or capability",
+      "args": [
+        {"type": "string", "description": "File or capability"}
+      ]
+    },
+    "repoquery": {
+      "description": "Query repository metadata",
+      "flags": [
+        {"names": ["--whatprovides"], "arg": "string", "description": "Query packages providing the capability"},
+        {"names": ["--whatrequires"], "arg": "string", "description": "Query packages requiring the capability"},
+        {"names": ["--requires"], "arg": "none", "description": "Show package requirements"},
+        {"names": ["--provides"], "arg": "none", "description": "Show package provides"},
+        {"names": ["--conflicts"], "arg": "none", "description": "Show package conflicts"},
+        {"names": ["--obsoletes"], "arg": "none", "description": "Show package obsoletes"},
+        {"names": ["--recommends"], "arg": "none", "description": "Show package recommends"},
+        {"names": ["--suggests"], "arg": "none", "description": "Show package suggests"},
+        {"names": ["--supplements"], "arg": "none", "description": "Show package supplements"},
+        {"names": ["--enhances"], "arg": "none", "description": "Show package enhances"},
+        {"names": ["--location"], "arg": "none", "description": "Show package locations"},
+        {"names": ["--files"], "arg": "none", "description": "Show package files"},
+        {"names": ["--changelog"], "arg": "none", "description": "Show package changelogs"},
+        {"names": ["--source"], "arg": "none", "description": "Show source RPMs"},
+        {"names": ["--installed"], "arg": "none", "description": "Query installed packages"},
+        {"names": ["--available"], "arg": "none", "description": "Query available packages"},
+        {"names": ["--duplicates"], "arg": "none", "description": "Show duplicate packages"},
+        {"names": ["-a", "--all"], "arg": "none", "description": "Query all packages"},
+        {"names": ["-f", "--file"], "arg": "file", "description": "Query package owning a file"},
+        {"names": ["--qf"], "arg": "string", "description": "Set query output format"}
+      ],
+      "args": [
+        {"type": "string", "description": "Package query"}
+      ]
+    },
+    "repolist": {
+      "description": "Display configured repositories",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "List all repositories"},
+        {"names": ["--enabled"], "arg": "none", "description": "List enabled repositories"},
+        {"names": ["--disabled"], "arg": "none", "description": "List disabled repositories"},
+        {"names": ["--repo"], "arg": "string", "description": "List only specified repositories"},
+        {"names": ["-v", "--verbose"], "arg": "none", "description": "Be verbose"}
+      ],
+      "args": [
+        {"type": "string", "description": "Repository patterns"}
+      ]
+    },
+    "clean": {
+      "description": "Clean cache and metadata",
+      "args": [
+        {"type": "choice", "description": "Cache type to clean", "choices": [{"value": "all", "description": "Clean all cache"}, {"value": "metadata", "description": "Clean metadata"}, {"value": "dbcache", "description": "Clean database cache"}, {"value": "expire-cache", "description": "Expire cached metadata"}, {"value": "packages", "description": "Clean package cache"}, {"value": "repomd", "description": "Clean repomd cache"}]}
+      ]
+    },
+    "makecache": {
+      "description": "Download and cache repository metadata",
+      "flags": [
+        {"names": ["--timer"], "arg": "none", "description": "Run makecache for timer"}
+      ]
+    },
+    "group": {
+      "description": "Manage package groups",
+      "subcommands": {
+        "list": {
+          "description": "List package groups",
+          "flags": [
+            {"names": ["--hidden"], "arg": "none", "description": "Show hidden groups"}
+          ],
+          "args": [
+            {"type": "string", "description": "Group patterns"}
+          ]
+        },
+        "info": {
+          "description": "Show package group details",
+          "args": [
+            {"type": "string", "description": "Group names"}
+          ]
+        },
+        "install": {
+          "description": "Install package groups",
+          "args": [
+            {"type": "string", "description": "Groups to install"}
+          ]
+        },
+        "remove": {
+          "description": "Remove package groups",
+          "args": [
+            {"type": "string", "description": "Groups to remove"}
+          ]
+        },
+        "upgrade": {
+          "description": "Upgrade package groups",
+          "args": [
+            {"type": "string", "description": "Groups to upgrade"}
+          ]
+        },
+        "mark": {
+          "description": "Mark groups as installed or not installed",
+          "flags": [
+            {"names": ["--installed"], "arg": "none", "description": "Mark groups as installed"},
+            {"names": ["--not-installed"], "arg": "none", "description": "Mark groups as not installed"}
+          ],
+          "args": [
+            {"type": "string", "description": "Groups to mark"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Group subcommand"}
+      ]
+    },
+    "history": {
+      "description": "Manage transaction history",
+      "subcommands": {
+        "list": {
+          "description": "List transactions",
+          "flags": [
+            {"names": ["--reverse"], "arg": "none", "description": "Reverse output order"},
+            {"names": ["--limit"], "arg": "string", "description": "Limit number of transactions"},
+            {"names": ["--userid"], "arg": "string", "description": "Filter by user id"}
+          ],
+          "args": [
+            {"type": "string", "description": "History range"}
+          ]
+        },
+        "info": {
+          "description": "Show transaction details",
+          "args": [
+            {"type": "string", "description": "Transaction ID"}
+          ]
+        },
+        "undo": {
+          "description": "Undo a transaction",
+          "args": [
+            {"type": "string", "description": "Transaction ID"}
+          ]
+        },
+        "redo": {
+          "description": "Redo a transaction",
+          "args": [
+            {"type": "string", "description": "Transaction ID"}
+          ]
+        },
+        "rollback": {
+          "description": "Roll back to a transaction",
+          "args": [
+            {"type": "string", "description": "Transaction ID"}
+          ]
+        },
+        "userinstalled": {
+          "description": "List user-installed packages"
+        }
+      },
+      "args": [
+        {"type": "string", "description": "History subcommand"}
+      ]
+    },
+    "module": {
+      "description": "Manage modular packages",
+      "subcommands": {
+        "list": {
+          "description": "List modules",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Show all modules"}
+          ],
+          "args": [
+            {"type": "string", "description": "Module patterns"}
+          ]
+        },
+        "info": {
+          "description": "Show module details",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "install": {
+          "description": "Install modules",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "enable": {
+          "description": "Enable modules",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "disable": {
+          "description": "Disable modules",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "reset": {
+          "description": "Reset modules",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "update": {
+          "description": "Update modules",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "remove": {
+          "description": "Remove modules",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        },
+        "switch-to": {
+          "description": "Switch module streams",
+          "args": [
+            {"type": "string", "description": "Modules"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Module subcommand"}
+      ]
+    },
+    "config-manager": {
+      "description": "Manage repository configuration",
+      "flags": [
+        {"names": ["--add-repo"], "arg": "string", "description": "Add repositories from a file or URL"},
+        {"names": ["--set-enabled"], "arg": "string", "description": "Enable repositories"},
+        {"names": ["--set-disabled"], "arg": "string", "description": "Disable repositories"}
+      ],
+      "subcommands": {
+        "addrepo": {
+          "description": "Add repositories from a repository file",
+          "args": [
+            {"type": "file", "description": "Repository file"}
+          ]
+        },
+        "setopt": {
+          "description": "Set configuration options",
+          "args": [
+            {"type": "string", "description": "Option"}
+          ]
+        },
+        "getopt": {
+          "description": "Get configuration options",
+          "args": [
+            {"type": "string", "description": "Option"}
+          ]
+        },
+        "unsetopt": {
+          "description": "Unset configuration options",
+          "args": [
+            {"type": "string", "description": "Option"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Configuration options"}
+      ]
+    },
+    "download": {
+      "description": "Download packages",
+      "args": [
+        {"type": "string", "description": "Packages to download"}
+      ]
+    },
+    "swap": {
+      "description": "Swap installed packages",
+      "args": [
+        {"type": "string", "description": "Old and new packages"}
+      ]
+    },
+    "autoremove": {
+      "description": "Remove unnecessary packages",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "check": {
+      "description": "Check for problems in the package database"
+    },
+    "check-update": {
+      "description": "Check for available package upgrades"
+    },
+    "distro-sync": {
+      "description": "Synchronize installed packages with repositories",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "downgrade": {
+      "description": "Downgrade packages",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "reinstall": {
+      "description": "Reinstall packages",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "deplist": {
+      "description": "List package dependencies",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "repoinfo": {
+      "description": "Display repository information",
+      "args": [
+        {"type": "string", "description": "Repositories"}
+      ]
+    },
+    "copr": {
+      "description": "Manage Copr repositories",
+      "subcommands": {
+        "list": {
+          "description": "List Copr repositories"
+        },
+        "enable": {
+          "description": "Enable a Copr repository",
+          "args": [
+            {"type": "string", "description": "Copr project"}
+          ]
+        },
+        "disable": {
+          "description": "Disable a Copr repository",
+          "args": [
+            {"type": "string", "description": "Copr project"}
+          ]
+        },
+        "remove": {
+          "description": "Remove a Copr repository",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Remove all Copr repositories"}
+          ],
+          "args": [
+            {"type": "string", "description": "Copr project"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Copr project"}
+      ]
+    },
+    "builddep": {
+      "description": "Install build dependencies for a spec or SRPM",
+      "args": [
+        {"type": "file", "description": "Spec or SRPM file"}
+      ]
+    },
+    "debuginfo-install": {
+      "description": "Install debuginfo packages",
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "environment": {
+      "description": "Manage package environment groups",
+      "subcommands": {
+        "list": {
+          "description": "List environment groups"
+        },
+        "info": {
+          "description": "Show environment group details",
+          "args": [
+            {"type": "string", "description": "Environment groups"}
+          ]
+        },
+        "install": {
+          "description": "Install environment groups",
+          "args": [
+            {"type": "string", "description": "Environment groups"}
+          ]
+        },
+        "remove": {
+          "description": "Remove environment groups",
+          "args": [
+            {"type": "string", "description": "Environment groups"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Environment subcommand"}
+      ]
+    },
+    "mark": {
+      "description": "Change package reason",
+      "flags": [
+        {"names": ["--user"], "arg": "none", "description": "Mark as user installed"},
+        {"names": ["--dependency"], "arg": "none", "description": "Mark as dependency"},
+        {"names": ["--add"], "arg": "none", "description": "Add to the current reason"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "needs": {
+      "description": "Show packages requiring a capability",
+      "args": [
+        {"type": "string", "description": "Capabilities"}
+      ]
+    },
+    "repo": {
+      "description": "Manage repositories",
+      "args": [
+        {"type": "string", "description": "Repository subcommand"}
+      ]
+    },
+    "updateinfo": {
+      "description": "Display advisory update information",
+      "subcommands": {
+        "list": {
+          "description": "List advisory updates",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Show all advisories"}
+          ],
+          "args": [
+            {"type": "string", "description": "Advisory patterns"}
+          ]
+        },
+        "info": {
+          "description": "Show advisory details",
+          "args": [
+            {"type": "string", "description": "Advisories"}
+          ]
+        },
+        "summary": {
+          "description": "Show advisory summary"
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Advisory subcommand"}
+      ]
+    },
+    "advisory": {
+      "description": "Manage advisory updates",
+      "subcommands": {
+        "list": {
+          "description": "List advisories",
+          "args": [
+            {"type": "string", "description": "Advisory patterns"}
+          ]
+        },
+        "info": {
+          "description": "Show advisory details",
+          "args": [
+            {"type": "string", "description": "Advisories"}
+          ]
+        },
+        "summary": {
+          "description": "Show advisory summary"
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Advisory subcommand"}
+      ]
+    }
+  }
+}

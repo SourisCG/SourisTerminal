@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "command": "ss",
+  "description": "Show socket statistics",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["-n", "--numeric"], "arg": "none", "description": "Do not resolve service names"},
+    {"names": ["-r", "--resolve"], "arg": "none", "description": "Try to resolve numeric addresses"},
+    {"names": ["-a", "--all"], "arg": "none", "description": "Display all sockets"},
+    {"names": ["-l", "--listening"], "arg": "none", "description": "Display only listening sockets"},
+    {"names": ["-o", "--options"], "arg": "none", "description": "Show timer information"},
+    {"names": ["-e", "--extended"], "arg": "none", "description": "Show detailed socket information"},
+    {"names": ["-m", "--memory"], "arg": "none", "description": "Show socket memory usage"},
+    {"names": ["-p", "--processes"], "arg": "none", "description": "Show process using socket"},
+    {"names": ["-i", "--info"], "arg": "none", "description": "Show internal TCP information"},
+    {"names": ["-s", "--summary"], "arg": "none", "description": "Print summary statistics"},
+    {"names": ["-4", "--ipv4"], "arg": "none", "description": "Display only IPv4 sockets"},
+    {"names": ["-6", "--ipv6"], "arg": "none", "description": "Display only IPv6 sockets"},
+    {"names": ["-0", "--packet"], "arg": "none", "description": "Display PACKET sockets"},
+    {"names": ["-t", "--tcp"], "arg": "none", "description": "Display TCP sockets"},
+    {"names": ["-u", "--udp"], "arg": "none", "description": "Display UDP sockets"},
+    {"names": ["-d", "--dccp"], "arg": "none", "description": "Display DCCP sockets"},
+    {"names": ["-w", "--raw"], "arg": "none", "description": "Display RAW sockets"},
+    {"names": ["-x", "--unix"], "arg": "none", "description": "Display Unix domain sockets"},
+    {"names": ["-f", "--family"], "arg": "choice", "description": "Display sockets of specified family", "choices": [
+      {"value": "inet", "description": "IPv4 family"},
+      {"value": "inet6", "description": "IPv6 family"},
+      {"value": "unix", "description": "Unix domain"},
+      {"value": "link", "description": "Link layer"},
+      {"value": "netlink", "description": "Netlink"},
+      {"value": "vsock", "description": "Vsock"},
+      {"value": "packet", "description": "Packet"}
+    ]},
+    {"names": ["-A", "--query"], "arg": "string", "description": "List of socket tables to query"},
+    {"names": ["-H", "--no-header"], "arg": "none", "description": "Do not print header line"},
+    {"names": ["-N", "--net"], "arg": "string", "description": "Switch to network namespace"},
+    {"names": ["-Z", "--context"], "arg": "none", "description": "Show SELinux context of process"},
+    {"names": ["-z", "--contexts"], "arg": "none", "description": "Show SELinux context of socket"},
+    {"names": ["-b", "--bpf"], "arg": "none", "description": "Show socket BPF filter"},
+    {"names": ["-E", "--events"], "arg": "none", "description": "Continually display sockets as they are destroyed"},
+    {"names": ["-B", "--bytes"], "arg": "none", "description": "Show socket byte counts"},
+    {"names": ["-K", "--kill"], "arg": "none", "description": "Force close sockets"},
+    {"names": ["-D", "--diag"], "arg": "file", "description": "Dump raw information to file"},
+    {"names": ["-F", "--filter"], "arg": "file", "description": "Read filter information from file"},
+    {"names": ["--tipc"], "arg": "none", "description": "Display TIPC sockets"}
+  ],
+  "args": [
+    {"type": "string", "description": "Socket filter expression"}
+  ]
+}

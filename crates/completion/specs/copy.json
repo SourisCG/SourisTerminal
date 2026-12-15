@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "command": "copy",
+  "description": "Copy one or more files to another location",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/a"], "arg": "none", "description": "Treat source files as ASCII text"},
+    {"names": ["/b"], "arg": "none", "description": "Treat source files as binary files"},
+    {"names": ["/d"], "arg": "none", "description": "Allow destination file to be decrypted"},
+    {"names": ["/v"], "arg": "none", "description": "Verify newly written files"},
+    {"names": ["/n"], "arg": "none", "description": "Use short file names when copying"},
+    {"names": ["/y"], "arg": "none", "description": "Suppress prompt before overwriting existing file"},
+    {"names": ["/-y"], "arg": "none", "description": "Prompt before overwriting existing file"},
+    {"names": ["/z"], "arg": "none", "description": "Copy networked files in restartable mode"},
+    {"names": ["/l"], "arg": "none", "description": "Create symbolic link instead of copying"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source file or files"},
+    {"type": "file", "description": "Destination file or directory"}
+  ]
+}

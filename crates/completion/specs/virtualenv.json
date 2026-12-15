@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "command": "virtualenv",
+  "description": "Create isolated Python virtual environments",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--version"], "arg": "none", "description": "Show virtualenv version and exit" },
+    { "names": ["-p", "--python"], "arg": "executable", "description": "Python interpreter to create the environment with" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Decrease verbosity" },
+    { "names": ["--clear"], "arg": "none", "description": "Remove existing contents of the target directory" },
+    { "names": ["--system-site-packages"], "arg": "none", "description": "Give access to system site-packages" },
+    { "names": ["--no-download"], "arg": "none", "description": "Do not download seed packages" },
+    { "names": ["--no-pip"], "arg": "none", "description": "Do not install pip into the environment" },
+    { "names": ["--no-setuptools"], "arg": "none", "description": "Do not install setuptools into the environment" },
+    { "names": ["--no-wheel"], "arg": "none", "description": "Do not install wheel into the environment" },
+    { "names": ["--prompt"], "arg": "string", "description": "Set the virtual environment prompt prefix" },
+    { "names": ["--activators"], "arg": "string", "description": "Comma-separated list of activators to install" },
+    { "names": ["--reset-app-data"], "arg": "none", "description": "Clear the virtualenv application data cache" },
+    { "names": ["--no-periodic-update"], "arg": "none", "description": "Disable periodic seed package updates" },
+    { "names": ["--creator"], "arg": "choice", "description": "Select the environment creator implementation", "choices": [
+      { "value": "builtin", "description": "Use the built-in creator" },
+      { "value": "copy", "description": "Copy Python binary and libraries" }
+    ] },
+    { "names": ["--seeder"], "arg": "choice", "description": "Select the package seeder implementation", "choices": [
+      { "value": "app-data", "description": "Share seed packages via app data" },
+      { "value": "pip", "description": "Seed packages with pip" },
+      { "value": "none", "description": "Do not seed any packages" }
+    ] },
+    { "names": ["--app-data"], "arg": "directory", "description": "Set the virtualenv application data directory" },
+    { "names": ["--copies"], "arg": "none", "description": "Copy Python binaries instead of symlinking" },
+    { "names": ["--symlink"], "arg": "none", "description": "Use symlinks for Python binaries when possible" },
+    { "names": ["--relocatable"], "arg": "none", "description": "Make the virtual environment relocatable" },
+    { "names": ["--download"], "arg": "none", "description": "Download the latest seed packages" },
+    { "names": ["--extra-search-dir"], "arg": "directory", "description": "Additional directory to search for seed packages" },
+    { "names": ["--pip"], "arg": "string", "description": "Version of pip to install as seeder" },
+    { "names": ["--setuptools"], "arg": "string", "description": "Version of setuptools to install as seeder" },
+    { "names": ["--wheel"], "arg": "string", "description": "Version of wheel to install as seeder" },
+    { "names": ["--no-activate"], "arg": "none", "description": "Do not install activation scripts" },
+    { "names": ["--python-discovery"], "arg": "string", "description": "Python discovery strategy to use" }
+  ],
+  "args": [{ "type": "directory", "description": "Directory to create the virtual environment in" }]
+}

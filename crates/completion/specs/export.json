@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "command": "export",
+  "description": "Set environment variables for child processes",
+  "kind": "builtin",
+  "shells": ["bash", "zsh", "wsl-bash", "wsl-zsh"],
+  "flags": [
+    {"names": ["-f"], "arg": "none", "description": "Export shell functions"},
+    {"names": ["-n"], "arg": "none", "description": "Remove export attribute from names"},
+    {"names": ["-p"], "arg": "none", "description": "Display all exported variables"}
+  ],
+  "args": [
+    {"type": "string", "description": "Variable name or name=value assignment"}
+  ]
+}

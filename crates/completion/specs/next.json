@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "command": "next",
+  "description": "React framework for production web applications",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show Next.js version" }
+  ],
+  "subcommands": {
+    "dev": {
+      "description": "Start the Next.js development server",
+      "flags": [
+        { "names": ["-p", "--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["-H", "--hostname"], "arg": "string", "description": "Hostname to bind" },
+        { "names": ["--turbopack"], "arg": "none", "description": "Use Turbopack for development" },
+        { "names": ["--turbo"], "arg": "none", "description": "Alias for --turbopack" },
+        { "names": ["--webpack"], "arg": "none", "description": "Use webpack instead of Turbopack" },
+        { "names": ["--experimental-https"], "arg": "none", "description": "Start the dev server with HTTPS" },
+        { "names": ["--experimental-https-key"], "arg": "file", "description": "Path to an HTTPS key file" },
+        { "names": ["--experimental-https-cert"], "arg": "file", "description": "Path to an HTTPS certificate file" },
+        { "names": ["--experimental-https-ca"], "arg": "file", "description": "Path to an HTTPS CA file" },
+        { "names": ["--experimental-https-passphrase"], "arg": "string", "description": "Passphrase for the HTTPS key" },
+        { "names": ["--experimental-https-client-certificate"], "arg": "file", "description": "Path to a client certificate" },
+        { "names": ["--experimental-https-client-certificate-password"], "arg": "string", "description": "Password for the client certificate" },
+        { "names": ["--env"], "arg": "file", "description": "Load environment variables from a file" },
+        { "names": ["--debug"], "arg": "none", "description": "Enable debug mode" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "build": {
+      "description": "Build the Next.js application for production",
+      "flags": [
+        { "names": ["--debug"], "arg": "none", "description": "Enable debug mode" },
+        { "names": ["--profile"], "arg": "none", "description": "Generate React profiling information" },
+        { "names": ["--experimental-debug-memory-usage"], "arg": "none", "description": "Print memory usage during build" },
+        { "names": ["--experimental-build-mode"], "arg": "choice", "description": "Experimental build mode", "choices": [
+          { "value": "compile", "description": "Compile only" },
+          { "value": "generate", "description": "Generate pages only" }
+        ] },
+        { "names": ["--turbopack"], "arg": "none", "description": "Use Turbopack for the production build" },
+        { "names": ["--turbo"], "arg": "none", "description": "Alias for --turbopack" },
+        { "names": ["--webpack"], "arg": "none", "description": "Use webpack for the build" },
+        { "names": ["--lint"], "arg": "none", "description": "Run ESLint during the build" },
+        { "names": ["--no-lint"], "arg": "none", "description": "Do not run ESLint during the build" },
+        { "names": ["--experimental-cpu-prof"], "arg": "none", "description": "Generate a CPU profile of the build" },
+        { "names": ["--experimental-upload-trace"], "arg": "string", "description": "Upload build trace to a given URL" },
+        { "names": ["--env"], "arg": "file", "description": "Load environment variables from a file" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "start": {
+      "description": "Start the production Next.js server",
+      "flags": [
+        { "names": ["-p", "--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["-H", "--hostname"], "arg": "string", "description": "Hostname to bind" },
+        { "names": ["--keepAliveTimeout"], "arg": "string", "description": "Keep-alive timeout in milliseconds" },
+        { "names": ["--keep-alive-timeout"], "arg": "string", "description": "Keep-alive timeout in milliseconds" },
+        { "names": ["--turbopack"], "arg": "none", "description": "Use Turbopack runtime" },
+        { "names": ["--turbo"], "arg": "none", "description": "Alias for --turbopack" },
+        { "names": ["--webpack"], "arg": "none", "description": "Use webpack runtime" },
+        { "names": ["--experimental-https"], "arg": "none", "description": "Start the server with HTTPS" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "export": {
+      "description": "Export the application as a static site",
+      "flags": [
+        { "names": ["-o", "--outdir"], "arg": "directory", "description": "Output directory for exported files" },
+        { "names": ["--debug"], "arg": "none", "description": "Enable debug mode" },
+        { "names": ["--threads"], "arg": "string", "description": "Number of worker threads for export" },
+        { "names": ["--turbopack"], "arg": "none", "description": "Use Turbopack for the export" },
+        { "names": ["--turbo"], "arg": "none", "description": "Alias for --turbopack" },
+        { "names": ["--webpack"], "arg": "none", "description": "Use webpack for the export" },
+        { "names": ["--env"], "arg": "file", "description": "Load environment variables from a file" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "lint": {
+      "description": "Run ESLint on the Next.js project",
+      "flags": [
+        { "names": ["--dir"], "arg": "directory", "description": "Directory to lint" },
+        { "names": ["--file"], "arg": "file", "description": "Specific file to lint" },
+        { "names": ["--ext"], "arg": "string", "description": "File extensions to lint" },
+        { "names": ["--fix"], "arg": "none", "description": "Automatically fix lint issues" },
+        { "names": ["--max-warnings"], "arg": "string", "description": "Maximum allowed warnings before failing" },
+        { "names": ["--quiet"], "arg": "none", "description": "Report errors only" },
+        { "names": ["--cwd"], "arg": "directory", "description": "Working directory for linting" }
+      ],
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "info": {
+      "description": "Print environment and Next.js diagnostics",
+      "flags": [
+        { "names": ["--verbose"], "arg": "none", "description": "Show detailed diagnostics" }
+      ]
+    },
+    "telemetry": {
+      "description": "Enable or disable Next.js telemetry",
+      "args": [{ "type": "choice", "description": "Telemetry action", "choices": [
+        { "value": "enable", "description": "Enable telemetry" },
+        { "value": "disable", "description": "Disable telemetry" }
+      ] }]
+    },
+    "typegen": {
+      "description": "Generate TypeScript types for routes and pages",
+      "args": [{ "type": "directory", "description": "Project directory" }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  },
+  "args": [{ "type": "directory", "description": "Project directory" }]
+}

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "command": "Measure-Object",
+  "description": "Calculate numeric properties of objects and text content",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Property"], "arg": "string", "description": "Property values to measure"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Objects to measure"},
+    {"names": ["-Sum"], "arg": "none", "description": "Calculate sum of property values"},
+    {"names": ["-Average"], "arg": "none", "description": "Calculate average of property values"},
+    {"names": ["-Maximum"], "arg": "none", "description": "Find maximum property value"},
+    {"names": ["-Minimum"], "arg": "none", "description": "Find minimum property value"},
+    {"names": ["-Line"], "arg": "none", "description": "Count number of lines"},
+    {"names": ["-Word"], "arg": "none", "description": "Count number of words"},
+    {"names": ["-Character"], "arg": "none", "description": "Count number of characters"},
+    {"names": ["-IgnoreWhiteSpace"], "arg": "none", "description": "Ignore whitespace in word count"},
+    {"names": ["-StandardDeviation"], "arg": "none", "description": "Calculate standard deviation"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Property names or objects to measure"}
+  ]
+}

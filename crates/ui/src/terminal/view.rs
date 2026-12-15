@@ -17,7 +17,9 @@ use gpui::{
     Window, div, point, prelude::*, px, size,
 };
 use souris_command_history::HistoryStore;
-use souris_completion::{CompletionEngine, DEFAULT_COMPLETION_LIMIT};
+use souris_completion::{
+    CompletionEngine, DEFAULT_COMPLETION_LIMIT, ShellContext, ShellFlavor, ShellPlatform,
+};
 use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
@@ -259,6 +261,46 @@ impl TerminalView {
         self.is_editor_active()
     }
 
+    /// Detects the active shell/platform context for shell-aware completion filtering.
+    fn completion_shell_context(&self) -> ShellContext {
+        let flavor = self
+            .session
+            .as_ref()
+            .and_then(PtySession::shell_flavor)
+            .map(|f| f.to_ascii_lowercase());
+        let flavor = flavor.as_deref();
+        if matches!(self.shell_kind, ShellKind::Wsl) {
+            let shell = match flavor {
+                Some("zsh") => ShellFlavor::WslZsh,
+                Some("bash") => ShellFlavor::WslBash,
+                _ => ShellFlavor::WslUnknown,
+            };
+            return ShellContext {
+                shell,
+                platform: ShellPlatform::Wsl,
+            };
+        }
+        let shell = match (flavor, self.shell_kind) {
+            (Some("bash"), _) => ShellFlavor::Bash,
+            (Some("zsh"), _) => ShellFlavor::Zsh,
+            (Some("pwsh"), _) => ShellFlavor::Pwsh,
+            (Some("powershell"), _) => ShellFlavor::WindowsPowerShell,
+            (Some("cmd"), _) => ShellFlavor::Cmd,
+            (_, ShellKind::Bash) => ShellFlavor::Bash,
+            (_, ShellKind::Zsh) => ShellFlavor::Zsh,
+            (_, ShellKind::Pwsh) => ShellFlavor::Pwsh,
+            (_, ShellKind::WindowsPowerShell) => ShellFlavor::WindowsPowerShell,
+            (_, ShellKind::Cmd) => ShellFlavor::Cmd,
+            _ => ShellFlavor::Unknown,
+        };
+        let platform = if cfg!(target_os = "windows") {
+            ShellPlatform::Windows
+        } else {
+            ShellPlatform::Linux
+        };
+        ShellContext { shell, platform }
+    }
+
     /// Returns the prompt integration state for this pane, if a session exists.
     pub fn prompt_state(&self) -> Option<PromptState> {
         self.session.as_ref().map(PtySession::prompt_state)
@@ -434,9 +476,10 @@ impl TerminalView {
         self.completion_popup.explicit_open = explicit;
 
         // 1. Instant zero-I/O in-memory path (history + JSON specs) for immediate ghost text.
-        let fast = self
-            .completion
-            .query_in_memory(&text, cursor, DEFAULT_COMPLETION_LIMIT);
+        let shell = self.completion_shell_context();
+        let fast =
+            self.completion
+                .query_in_memory_for(&text, cursor, DEFAULT_COMPLETION_LIMIT, shell);
         let auto_open = explicit || should_auto_open(&text, &fast.candidates);
         self.completion_popup.apply_response(fast, auto_open);
 
@@ -447,9 +490,13 @@ impl TerminalView {
             .and_then(PtySession::cwd)
             .map(PathBuf::from)
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
-        let (generation, rx) =
-            self.completion
-                .query_async(text.clone(), cursor, cwd, DEFAULT_COMPLETION_LIMIT);
+        let (generation, rx) = self.completion.query_async_for(
+            text.clone(),
+            cursor,
+            cwd,
+            DEFAULT_COMPLETION_LIMIT,
+            shell,
+        );
         self.completion_popup.generation = generation;
 
         cx.spawn(async move |this, cx| {

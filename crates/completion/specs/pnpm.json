@@ -1,0 +1,448 @@
+{
+  "version": 1,
+  "command": "pnpm",
+  "description": "Fast, disk space efficient package manager for JavaScript",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show pnpm version" },
+    { "names": ["-C", "--dir"], "arg": "directory", "description": "Run as if pnpm was started in the given directory" },
+    { "names": ["-F", "--filter"], "arg": "string", "description": "Filter packages in the workspace by selector" },
+    { "names": ["-r", "--recursive"], "arg": "none", "description": "Run the command recursively in all workspace packages" },
+    { "names": ["-w", "--workspace-root"], "arg": "none", "description": "Run the command in the workspace root" },
+    { "names": ["-g", "--global"], "arg": "none", "description": "Operate globally" },
+    { "names": ["-D", "--save-dev"], "arg": "none", "description": "Save dependency to devDependencies" },
+    { "names": ["-O", "--save-optional"], "arg": "none", "description": "Save dependency to optionalDependencies" },
+    { "names": ["-E", "--save-exact"], "arg": "none", "description": "Save dependency with exact version" },
+    { "names": ["--save-peer"], "arg": "none", "description": "Save dependency to peerDependencies" },
+    { "names": ["--save-prod"], "arg": "none", "description": "Save dependency to dependencies" },
+    { "names": ["--prod", "--production"], "arg": "none", "description": "Install only production dependencies" },
+    { "names": ["--dev"], "arg": "none", "description": "Install only dev dependencies" },
+    { "names": ["--frozen-lockfile"], "arg": "none", "description": "Do not generate a lockfile and fail if it is out of date" },
+    { "names": ["--no-frozen-lockfile"], "arg": "none", "description": "Allow updating the lockfile during install" },
+    { "names": ["--lockfile-only"], "arg": "none", "description": "Only update pnpm-lock.yaml" },
+    { "names": ["--prefer-offline"], "arg": "none", "description": "Prefer cached metadata and packages over the network" },
+    { "names": ["--offline"], "arg": "none", "description": "Use only cached packages without network access" },
+    { "names": ["--ignore-scripts"], "arg": "none", "description": "Do not execute lifecycle scripts" },
+    { "names": ["--ignore-workspace"], "arg": "none", "description": "Ignore workspace configuration" },
+    { "names": ["--workspace-concurrency"], "arg": "string", "description": "Maximum number of workspace tasks run concurrently" },
+    { "names": ["--stream"], "arg": "none", "description": "Stream output from child processes prefixed by package" },
+    { "names": ["--parallel"], "arg": "none", "description": "Run workspace scripts in parallel without ordering" },
+    { "names": ["--silent"], "arg": "none", "description": "Suppress all output except errors" },
+    { "names": ["--reporter"], "arg": "choice", "description": "Output reporter format", "choices": [
+      { "value": "default", "description": "Default human-readable output" },
+      { "value": "append-only", "description": "Append-only output for CI" },
+      { "value": "ndjson", "description": "Newline-delimited JSON output" }
+    ] },
+    { "names": ["--config"], "arg": "string", "description": "Set configuration key=value" },
+    { "names": ["--registry"], "arg": "string", "description": "Registry URL to use" },
+    { "names": ["--store-dir"], "arg": "directory", "description": "Location of the pnpm content-addressable store" },
+    { "names": ["--virtual-store-dir"], "arg": "directory", "description": "Location of the virtual store directory" },
+    { "names": ["--force"], "arg": "none", "description": "Force reinstall and recreate modules" },
+    { "names": ["--loglevel"], "arg": "choice", "description": "Set logging level", "choices": [
+      { "value": "debug", "description": "Debug logging" },
+      { "value": "info", "description": "Informational logging" },
+      { "value": "warn", "description": "Warnings only" },
+      { "value": "error", "description": "Errors only" },
+      { "value": "silent", "description": "No logging" }
+    ] }
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install all dependencies for a project",
+      "flags": [
+        { "names": ["-f", "--force"], "arg": "none", "description": "Force reinstall dependencies" },
+        { "names": ["--frozen-lockfile"], "arg": "none", "description": "Fail if lockfile is not up to date" },
+        { "names": ["--prod", "--production"], "arg": "none", "description": "Install only production dependencies" },
+        { "names": ["--dev"], "arg": "none", "description": "Install only dev dependencies" },
+        { "names": ["--no-optional"], "arg": "none", "description": "Do not install optional dependencies" },
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Do not run lifecycle scripts" },
+        { "names": ["--lockfile-only"], "arg": "none", "description": "Only update the lockfile" },
+        { "names": ["--offline"], "arg": "none", "description": "Use cached packages only" },
+        { "names": ["--prefer-offline"], "arg": "none", "description": "Prefer cached packages when available" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package names to install" }]
+    },
+    "add": {
+      "description": "Install packages and save them to package.json",
+      "flags": [
+        { "names": ["-D", "--save-dev"], "arg": "none", "description": "Save to devDependencies" },
+        { "names": ["-O", "--save-optional"], "arg": "none", "description": "Save to optionalDependencies" },
+        { "names": ["-E", "--save-exact"], "arg": "none", "description": "Save exact version" },
+        { "names": ["--save-peer"], "arg": "none", "description": "Save to peerDependencies" },
+        { "names": ["-g", "--global"], "arg": "none", "description": "Install globally" },
+        { "names": ["-w", "--workspace-root"], "arg": "none", "description": "Add to workspace root" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter target workspace packages" },
+        { "names": ["--workspace"], "arg": "none", "description": "Only add if package exists in workspace" }
+      ],
+      "args": [{ "type": "string", "description": "Package names, optionally with versions or tags" }]
+    },
+    "remove": {
+      "description": "Remove packages from node_modules and package.json",
+      "flags": [
+        { "names": ["-D", "--save-dev"], "arg": "none", "description": "Remove from devDependencies" },
+        { "names": ["-g", "--global"], "arg": "none", "description": "Remove globally installed package" },
+        { "names": ["-r", "--recursive"], "arg": "none", "description": "Remove from all workspace packages" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to remove" }]
+    },
+    "update": {
+      "description": "Update packages to their latest versions according to ranges",
+      "flags": [
+        { "names": ["-i", "--interactive"], "arg": "none", "description": "Choose versions interactively" },
+        { "names": ["-L", "--latest"], "arg": "none", "description": "Update to latest versions ignoring ranges" },
+        { "names": ["-r", "--recursive"], "arg": "none", "description": "Update dependencies in all workspace packages" },
+        { "names": ["--depth"], "arg": "string", "description": "Limit update depth" },
+        { "names": ["--no-save"], "arg": "none", "description": "Do not update package.json" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to update" }]
+    },
+    "run": {
+      "description": "Run a script defined in package.json",
+      "flags": [
+        { "names": ["-r", "--recursive"], "arg": "none", "description": "Run script in all workspace packages" },
+        { "names": ["-F", "--filter"], "arg": "string", "description": "Filter workspace packages" },
+        { "names": ["--parallel"], "arg": "none", "description": "Run in parallel without topological order" },
+        { "names": ["--stream"], "arg": "none", "description": "Stream output prefixed with package names" },
+        { "names": ["--if-present"], "arg": "none", "description": "Do not fail if script is missing" },
+        { "names": ["--silent"], "arg": "none", "description": "Suppress script output" },
+        { "names": ["--resume-from"], "arg": "string", "description": "Resume execution from the given package" },
+        { "names": ["--no-bail"], "arg": "none", "description": "Continue running despite failures" }
+      ],
+      "args": [
+        { "type": "string", "description": "Script name to run" },
+        { "type": "string", "description": "Arguments passed to the script" }
+      ]
+    },
+    "exec": {
+      "description": "Execute a shell command in the scope of the project",
+      "flags": [
+        { "names": ["-r", "--recursive"], "arg": "none", "description": "Execute in every workspace package" },
+        { "names": ["-F", "--filter"], "arg": "string", "description": "Filter workspace packages" },
+        { "names": ["--parallel"], "arg": "none", "description": "Run in parallel" },
+        { "names": ["-c", "--shell-mode"], "arg": "none", "description": "Execute inside a shell" },
+        { "names": ["--if-present"], "arg": "none", "description": "Skip packages where command is unavailable" }
+      ],
+      "args": [
+        { "type": "executable", "description": "Command to execute" },
+        { "type": "string", "description": "Arguments for the command" }
+      ]
+    },
+    "dlx": {
+      "description": "Fetch and execute a package without installing it in the project",
+      "flags": [
+        { "names": ["--package"], "arg": "string", "description": "Package to fetch and run" },
+        { "names": ["-c", "--shell-mode"], "arg": "none", "description": "Execute command in a shell" }
+      ],
+      "args": [
+        { "type": "executable", "description": "Package or command to execute" },
+        { "type": "string", "description": "Arguments passed to the command" }
+      ]
+    },
+    "test": {
+      "description": "Run the test script of the project",
+      "flags": [
+        { "names": ["-r", "--recursive"], "arg": "none", "description": "Run tests in all workspace packages" },
+        { "names": ["--if-present"], "arg": "none", "description": "Skip packages without a test script" }
+      ],
+      "args": [{ "type": "string", "description": "Arguments passed to the test script" }]
+    },
+    "start": {
+      "description": "Run the start script of the project",
+      "args": [{ "type": "string", "description": "Arguments passed to the start script" }]
+    },
+    "build": {
+      "description": "Run the build script of the project",
+      "args": [{ "type": "string", "description": "Arguments passed to the build script" }]
+    },
+    "publish": {
+      "description": "Publish packages to a registry",
+      "flags": [
+        { "names": ["--tag"], "arg": "string", "description": "Publish under the given dist-tag" },
+        { "names": ["--access"], "arg": "choice", "description": "Package access level", "choices": [
+          { "value": "public", "description": "Publicly accessible package" },
+          { "value": "restricted", "description": "Restricted access package" }
+        ] },
+        { "names": ["--no-git-checks"], "arg": "none", "description": "Do not verify git status before publishing" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show what would be published without publishing" },
+        { "names": ["--recursive"], "arg": "none", "description": "Publish all workspace packages that changed" },
+        { "names": ["--filter"], "arg": "string", "description": "Filter workspace packages" }
+      ],
+      "args": [{ "type": "directory", "description": "Package directory or tarball to publish" }]
+    },
+    "pack": {
+      "description": "Create a tarball from a package",
+      "flags": [
+        { "names": ["--pack-destination"], "arg": "directory", "description": "Directory to write the tarball to" },
+        { "names": ["--json"], "arg": "none", "description": "Output packed files as JSON" }
+      ]
+    },
+    "link": {
+      "description": "Connect a local package to node_modules",
+      "flags": [
+        { "names": ["-r", "--recursive"], "arg": "none", "description": "Link all workspace packages" }
+      ],
+      "args": [{ "type": "directory", "description": "Local package directory to link" }]
+    },
+    "unlink": {
+      "description": "Disconnect a linked package from node_modules",
+      "args": [{ "type": "string", "description": "Package names to unlink" }]
+    },
+    "list": {
+      "description": "List installed packages",
+      "flags": [
+        { "names": ["--depth"], "arg": "string", "description": "Limit dependency tree depth" },
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--long"], "arg": "none", "description": "Show full details" },
+        { "names": ["--global"], "arg": "none", "description": "List globally installed packages" },
+        { "names": ["--prod"], "arg": "none", "description": "List only production dependencies" },
+        { "names": ["--dev"], "arg": "none", "description": "List only dev dependencies" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package name filter" }]
+    },
+    "outdated": {
+      "description": "Check for outdated packages",
+      "flags": [
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "table", "description": "Human-readable table" },
+          { "value": "list", "description": "Plain list" },
+          { "value": "json", "description": "JSON output" }
+        ] },
+        { "names": ["--long"], "arg": "none", "description": "Include details in output" },
+        { "names": ["--recursive"], "arg": "none", "description": "Check all workspace packages" },
+        { "names": ["--global"], "arg": "none", "description": "Check globally installed packages" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package names to check" }]
+    },
+    "audit": {
+      "description": "Check installed packages for known vulnerabilities",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--audit-level"], "arg": "choice", "description": "Minimum severity that causes a failure", "choices": [
+          { "value": "low", "description": "Low severity" },
+          { "value": "moderate", "description": "Moderate severity" },
+          { "value": "high", "description": "High severity" },
+          { "value": "critical", "description": "Critical severity" }
+        ] },
+        { "names": ["--prod"], "arg": "none", "description": "Audit only production dependencies" },
+        { "names": ["--dev"], "arg": "none", "description": "Audit only dev dependencies" },
+        { "names": ["--fix"], "arg": "none", "description": "Apply fixes for vulnerable packages" }
+      ]
+    },
+    "why": {
+      "description": "Show why a package is installed",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--depth"], "arg": "string", "description": "Limit dependency chain depth" }
+      ],
+      "args": [{ "type": "string", "description": "Package name to explain" }]
+    },
+    "prune": {
+      "description": "Remove extraneous packages from node_modules",
+      "flags": [
+        { "names": ["--prod"], "arg": "none", "description": "Remove dev dependencies" },
+        { "names": ["--no-optional"], "arg": "none", "description": "Remove optional dependencies" }
+      ]
+    },
+    "dedupe": {
+      "description": "Deduplicate dependencies in the lockfile",
+      "flags": [
+        { "names": ["--check"], "arg": "none", "description": "Check whether dedupe would change the lockfile" }
+      ]
+    },
+    "store": {
+      "description": "Manage the pnpm content-addressable store",
+      "subcommands": {
+        "add": {
+          "description": "Add new packages to the store",
+          "args": [{ "type": "string", "description": "Package names to add" }]
+        },
+        "prune": {
+          "description": "Remove unreferenced packages from the store"
+        },
+        "path": {
+          "description": "Print the store path"
+        },
+        "status": {
+          "description": "Check store integrity",
+          "flags": [
+            { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+          ]
+        }
+      }
+    },
+    "cache": {
+      "description": "Manage pnpm metadata and package caches",
+      "subcommands": {
+        "add": {
+          "description": "Cache packages",
+          "args": [{ "type": "string", "description": "Packages to cache" }]
+        },
+        "list": {
+          "description": "List cached packages"
+        },
+        "delete": {
+          "description": "Delete cached packages",
+          "args": [{ "type": "string", "description": "Packages to delete" }]
+        }
+      }
+    },
+    "config": {
+      "description": "Get or set pnpm configuration values",
+      "flags": [
+        { "names": ["--global"], "arg": "none", "description": "Use global configuration" },
+        { "names": ["--location"], "arg": "choice", "description": "Configuration file location", "choices": [
+          { "value": "global", "description": "Global config file" },
+          { "value": "project", "description": "Project config file" }
+        ] },
+        { "names": ["--json"], "arg": "none", "description": "Output in JSON format" }
+      ],
+      "subcommands": {
+        "set": {
+          "description": "Set a configuration key",
+          "args": [
+            { "type": "string", "description": "Configuration key" },
+            { "type": "string", "description": "Configuration value" }
+          ]
+        },
+        "get": {
+          "description": "Print a configuration value",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "delete": {
+          "description": "Remove a configuration key",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "list": {
+          "description": "List configuration settings"
+        }
+      }
+    },
+    "init": {
+      "description": "Create a new package.json file"
+    },
+    "create": {
+      "description": "Create a project from a starter template",
+      "args": [
+        { "type": "string", "description": "Template package name" },
+        { "type": "string", "description": "Arguments passed to the generator" }
+      ]
+    },
+    "import": {
+      "description": "Generate pnpm-lock.yaml from another package manager lockfile",
+      "args": [{ "type": "file", "description": "Source lockfile to import" }]
+    },
+    "deploy": {
+      "description": "Deploy a package with its production dependencies to a directory",
+      "flags": [
+        { "names": ["--prod"], "arg": "none", "description": "Include production dependencies" },
+        { "names": ["--dev"], "arg": "none", "description": "Include dev dependencies" },
+        { "names": ["--no-optional"], "arg": "none", "description": "Exclude optional dependencies" }
+      ],
+      "args": [
+        { "type": "directory", "description": "Target deployment directory" },
+        { "type": "string", "description": "Source package directory or workspace package" }
+      ]
+    },
+    "server": {
+      "description": "Start a pnpm server for faster command execution",
+      "flags": [
+        { "names": ["--background"], "arg": "none", "description": "Run the server in the background" }
+      ]
+    },
+    "info": {
+      "description": "Display information about a package",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "view": {
+      "description": "View registry information for a package",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [
+        { "type": "string", "description": "Package name" },
+        { "type": "string", "description": "Field to display" }
+      ]
+    },
+    "licenses": {
+      "description": "List licenses of installed packages",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--long"], "arg": "none", "description": "Show full license details" }
+      ]
+    },
+    "patch": {
+      "description": "Prepare a package for patching and record the patch",
+      "flags": [
+        { "names": ["--edit-dir"], "arg": "directory", "description": "Directory used for editing the package" },
+        { "names": ["--ignore-existing"], "arg": "none", "description": "Ignore existing patches" }
+      ],
+      "args": [{ "type": "string", "description": "Package name and version to patch" }]
+    },
+    "patch-commit": {
+      "description": "Generate a patch file from an edited package directory",
+      "args": [{ "type": "directory", "description": "Directory containing package changes" }]
+    },
+    "patch-remove": {
+      "description": "Remove an existing patch from the lockfile",
+      "args": [{ "type": "string", "description": "Package name to stop patching" }]
+    },
+    "root": {
+      "description": "Print the node_modules directory path"
+    },
+    "bin": {
+      "description": "Print the directory of installed package binaries"
+    },
+    "env": {
+      "description": "Print pnpm environment information",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ]
+    },
+    "rebuild": {
+      "description": "Rebuild native packages or run lifecycle scripts",
+      "flags": [
+        { "names": ["--pending"], "arg": "none", "description": "Rebuild packages not yet built" },
+        { "names": ["--recursive"], "arg": "none", "description": "Rebuild in all workspace packages" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to rebuild" }]
+    },
+    "fetch": {
+      "description": "Fetch packages from the registry into the store",
+      "args": [{ "type": "string", "description": "Packages to fetch" }]
+    },
+    "repo": {
+      "description": "Manage the repository state of a package",
+      "subcommands": {
+        "create": {
+          "description": "Create a new repository"
+        },
+        "destroy": {
+          "description": "Destroy the repository"
+        },
+        "list": {
+          "description": "List packages in the repository"
+        }
+      }
+    },
+    "setup": {
+      "description": "Configure pnpm shell completion and environment"
+    },
+    "completion": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" },
+        { "value": "powershell", "description": "PowerShell completion" }
+      ] }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  },
+  "args": [{ "type": "string", "description": "Package or command when using implicit execution" }]
+}

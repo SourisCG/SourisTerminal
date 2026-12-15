@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "command": "xcopy",
+  "description": "Copy files and directory trees",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/a"], "arg": "none", "description": "Copy files with archive attribute set"},
+    {"names": ["/m"], "arg": "none", "description": "Copy archive files and clear archive attribute"},
+    {"names": ["/d"], "arg": "string", "description": "Copy files changed on or after date"},
+    {"names": ["/exclude"], "arg": "file", "description": "Exclude files listed in file"},
+    {"names": ["/p"], "arg": "none", "description": "Prompt before creating each file"},
+    {"names": ["/s"], "arg": "none", "description": "Copy subdirectories except empty ones"},
+    {"names": ["/e"], "arg": "none", "description": "Copy subdirectories including empty ones"},
+    {"names": ["/v"], "arg": "none", "description": "Verify each new file"},
+    {"names": ["/w"], "arg": "none", "description": "Prompt for key press before copying"},
+    {"names": ["/c"], "arg": "none", "description": "Continue copying even if errors occur"},
+    {"names": ["/i"], "arg": "none", "description": "Assume destination is a directory when copying multiple files"},
+    {"names": ["/q"], "arg": "none", "description": "Suppress display of copied file names"},
+    {"names": ["/f"], "arg": "none", "description": "Display full source and destination names"},
+    {"names": ["/l"], "arg": "none", "description": "List files that would be copied"},
+    {"names": ["/g"], "arg": "none", "description": "Allow copying of encrypted files to destination"},
+    {"names": ["/h"], "arg": "none", "description": "Copy hidden and system files"},
+    {"names": ["/r"], "arg": "none", "description": "Overwrite read-only files"},
+    {"names": ["/t"], "arg": "none", "description": "Copy directory structure only"},
+    {"names": ["/u"], "arg": "none", "description": "Copy files that exist in destination only"},
+    {"names": ["/k"], "arg": "none", "description": "Preserve read-only attribute"},
+    {"names": ["/n"], "arg": "none", "description": "Copy using short names"},
+    {"names": ["/o"], "arg": "none", "description": "Copy file ownership and ACL information"},
+    {"names": ["/x"], "arg": "none", "description": "Copy file audit settings"},
+    {"names": ["/y"], "arg": "none", "description": "Suppress overwrite confirmation prompt"},
+    {"names": ["/-y"], "arg": "none", "description": "Prompt before overwriting existing files"},
+    {"names": ["/z"], "arg": "none", "description": "Copy networked files in restartable mode"},
+    {"names": ["/b"], "arg": "none", "description": "Copy symbolic links as links"},
+    {"names": ["/j"], "arg": "none", "description": "Copy using unbuffered I/O"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source files or directory"},
+    {"type": "file", "description": "Destination path"}
+  ]
+}

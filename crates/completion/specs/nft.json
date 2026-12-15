@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "command": "nft",
+  "description": "Administration tool for nftables packet filtering framework",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-v", "--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["-c", "--check"], "arg": "none", "description": "Check commands but do not apply"},
+    {"names": ["-f", "--file"], "arg": "file", "description": "Read commands from file"},
+    {"names": ["-i", "--interactive"], "arg": "none", "description": "Read commands from interactive prompt"},
+    {"names": ["-I", "--includepath"], "arg": "directory", "description": "Set path for include files"},
+    {"names": ["-n", "--numeric"], "arg": "none", "description": "Print numeric addresses and ports"},
+    {"names": ["-s", "--stateless"], "arg": "none", "description": "Omit stateful information in output"},
+    {"names": ["-j", "--json"], "arg": "none", "description": "Output in JSON format"},
+    {"names": ["-a", "--handle"], "arg": "none", "description": "Output rule handles"},
+    {"names": ["-e", "--echo"], "arg": "none", "description": "Echo commands added"},
+    {"names": ["-o", "--optimize"], "arg": "none", "description": "Optimize ruleset"},
+    {"names": ["--debug"], "arg": "choice", "description": "Enable selected debug output", "choices": [
+      {"value": "scanner", "description": "Scanner debug"},
+      {"value": "parser", "description": "Parser debug"},
+      {"value": "eval", "description": "Evaluation debug"},
+      {"value": "netlink", "description": "Netlink debug"},
+      {"value": "mnl", "description": "Netlink messages debug"},
+      {"value": "proto", "description": "Protocol debug"},
+      {"value": "segtree", "description": "Segment tree debug"},
+      {"value": "all", "description": "All debug output"}
+    ]}
+  ],
+  "subcommands": {
+    "list": {
+      "description": "List ruleset objects",
+      "flags": [
+        {"names": ["-a", "--handle"], "arg": "none", "description": "Show rule handles"},
+        {"names": ["-j", "--json"], "arg": "none", "description": "Output in JSON"},
+        {"names": ["-n", "--numeric"], "arg": "none", "description": "Print numeric values"}
+      ],
+      "args": [
+        {"type": "choice", "description": "Object type to list", "choices": [
+          {"value": "ruleset", "description": "Complete ruleset"},
+          {"value": "tables", "description": "Tables"},
+          {"value": "table", "description": "Single table"},
+          {"value": "chains", "description": "Chains"},
+          {"value": "chain", "description": "Single chain"},
+          {"value": "rules", "description": "Rules"},
+          {"value": "set", "description": "Sets"},
+          {"value": "sets", "description": "All sets"},
+          {"value": "map", "description": "Maps"},
+          {"value": "maps", "description": "All maps"},
+          {"value": "flowtable", "description": "Flowtable"},
+          {"value": "flowtables", "description": "All flowtables"}
+        ]}
+      ]
+    },
+    "add": {
+      "description": "Add a table, chain, rule, set, or map",
+      "args": [
+        {"type": "string", "description": "nftables object specification"}
+      ]
+    },
+    "create": {
+      "description": "Create a table, chain, set, or map",
+      "args": [
+        {"type": "string", "description": "nftables object specification"}
+      ]
+    },
+    "insert": {
+      "description": "Insert a rule at specified position",
+      "args": [
+        {"type": "string", "description": "nftables rule specification"}
+      ]
+    },
+    "replace": {
+      "description": "Replace a rule",
+      "args": [
+        {"type": "string", "description": "nftables rule specification"}
+      ]
+    },
+    "delete": {
+      "description": "Delete an object from ruleset",
+      "args": [
+        {"type": "string", "description": "nftables object specification"}
+      ]
+    },
+    "destroy": {
+      "description": "Delete object without error if it does not exist",
+      "args": [
+        {"type": "string", "description": "nftables object specification"}
+      ]
+    },
+    "flush": {
+      "description": "Flush rules from chain or entire ruleset",
+      "args": [
+        {"type": "string", "description": "nftables object specification"}
+      ]
+    },
+    "monitor": {
+      "description": "Monitor changes to nftables ruleset"
+    },
+    "export": {
+      "description": "Export ruleset in a machine-readable format",
+      "flags": [
+        {"names": ["-f", "--file"], "arg": "file", "description": "Write output to file"}
+      ]
+    },
+    "describe": {
+      "description": "Describe a registered expression or statement",
+      "args": [
+        {"type": "string", "description": "Object name to describe"}
+      ]
+    },
+    "reset": {
+      "description": "Reset stateful objects counters",
+      "args": [
+        {"type": "string", "description": "Object specification"}
+      ]
+    },
+    "rename": {
+      "description": "Rename a chain",
+      "args": [
+        {"type": "string", "description": "Chain and new name specification"}
+      ]
+    }
+  }
+}

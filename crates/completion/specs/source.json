@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "command": "source",
+  "description": "Execute commands from a file in the current shell",
+  "kind": "builtin",
+  "shells": ["bash", "zsh", "wsl-bash", "wsl-zsh"],
+  "flags": [],
+  "args": [
+    {"type": "file", "description": "File to read and execute"},
+    {"type": "string", "description": "Positional parameters passed to script"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "command": "call",
+  "description": "Call one batch program from another without stopping",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Batch script or label to call"},
+    {"type": "string", "description": "Arguments passed to called script"}
+  ]
+}

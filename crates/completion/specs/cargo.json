@@ -3,62 +3,936 @@
   "command": "cargo",
   "description": "Rust package manager and build tool",
   "flags": [
-    { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Cargo version" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Enable verbose output" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Suppress output" },
+    { "names": ["--color"], "arg": "choice", "description": "Coloring mode for output", "choices": [
+      { "value": "auto", "description": "Detect terminal color support" },
+      { "value": "always", "description": "Always use colors" },
+      { "value": "never", "description": "Never use colors" }
+    ] },
+    { "names": ["--frozen"], "arg": "none", "description": "Require Cargo.lock and cache to be up to date" },
     { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock remains unchanged" },
-    { "names": ["--offline"], "arg": "none", "description": "Run without accessing the network" }
+    { "names": ["--offline"], "arg": "none", "description": "Run without accessing the network" },
+    { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+    { "names": ["-C", "--directory"], "arg": "directory", "description": "Change to the given directory before executing" },
+    { "names": ["--config"], "arg": "string", "description": "Override a configuration key=value" },
+    { "names": ["-Z", "--unstable"], "arg": "string", "description": "Enable an unstable nightly feature" },
+    { "names": ["--explain"], "arg": "string", "description": "Show explanation for a compiler error code" }
   ],
   "subcommands": {
     "build": {
       "description": "Compile the current package or workspace",
       "flags": [
         { "names": ["--release"], "arg": "none", "description": "Build artifacts in release mode with optimizations" },
+        { "names": ["--profile"], "arg": "string", "description": "Build with the given profile" },
         { "names": ["--workspace"], "arg": "none", "description": "Build all packages in the workspace" },
+        { "names": ["--all"], "arg": "none", "description": "Alias for --workspace" },
         { "names": ["-p", "--package"], "arg": "string", "description": "Package to build" },
-        { "names": ["--all-targets"], "arg": "none", "description": "Build all targets (lib, bins, tests, benches)" }
-      ]
-    },
-    "test": {
-      "description": "Execute unit and integration tests",
-      "flags": [
-        { "names": ["--workspace"], "arg": "none", "description": "Test all packages in the workspace" },
-        { "names": ["-p", "--package"], "arg": "string", "description": "Package to run tests for" },
-        { "names": ["--nocapture"], "arg": "none", "description": "Display test stdout/stderr output" }
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from the build" },
+        { "names": ["--all-targets"], "arg": "none", "description": "Build all targets (lib, bins, tests, benches)" },
+        { "names": ["--lib"], "arg": "none", "description": "Build only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Build only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Build all binary targets" },
+        { "names": ["--example"], "arg": "string", "description": "Build only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Build all example targets" },
+        { "names": ["--test"], "arg": "string", "description": "Build only the specified test target" },
+        { "names": ["--tests"], "arg": "none", "description": "Build all test targets" },
+        { "names": ["--bench"], "arg": "string", "description": "Build only the specified benchmark target" },
+        { "names": ["--benches"], "arg": "none", "description": "Build all benchmark targets" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Space or comma separated features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all available features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--target"], "arg": "string", "description": "Build for the given target triple" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--keep-going"], "arg": "none", "description": "Continue building dependencies after a failure" },
+        { "names": ["--message-format"], "arg": "choice", "description": "Format of compiler messages", "choices": [
+          { "value": "human", "description": "Human-readable messages" },
+          { "value": "short", "description": "Short messages" },
+          { "value": "json", "description": "JSON messages" },
+          { "value": "json-diagnostic-short", "description": "Short JSON diagnostic messages" },
+          { "value": "json-diagnostic-rendered-ansi", "description": "Rendered ANSI JSON diagnostics" }
+        ] },
+        { "names": ["--timings"], "arg": "none", "description": "Generate build timing information" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
       ]
     },
     "check": {
       "description": "Analyze the current package and report errors without building binaries",
       "flags": [
+        { "names": ["--release"], "arg": "none", "description": "Check in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Check with the given profile" },
         { "names": ["--workspace"], "arg": "none", "description": "Check all packages in the workspace" },
-        { "names": ["--all-targets"], "arg": "none", "description": "Check all targets" }
+        { "names": ["--all"], "arg": "none", "description": "Alias for --workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to check" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from checking" },
+        { "names": ["--all-targets"], "arg": "none", "description": "Check all targets" },
+        { "names": ["--lib"], "arg": "none", "description": "Check only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Check only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Check all binary targets" },
+        { "names": ["--example"], "arg": "string", "description": "Check only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Check all examples" },
+        { "names": ["--test"], "arg": "string", "description": "Check only the specified test target" },
+        { "names": ["--tests"], "arg": "none", "description": "Check all test targets" },
+        { "names": ["--bench"], "arg": "string", "description": "Check only the specified benchmark" },
+        { "names": ["--benches"], "arg": "none", "description": "Check all benchmarks" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--target"], "arg": "string", "description": "Check for the given target triple" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--keep-going"], "arg": "none", "description": "Continue checking after failures" },
+        { "names": ["--message-format"], "arg": "string", "description": "Format of compiler messages" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
       ]
+    },
+    "test": {
+      "description": "Execute unit and integration tests",
+      "flags": [
+        { "names": ["--release"], "arg": "none", "description": "Test in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Test with the given profile" },
+        { "names": ["--workspace"], "arg": "none", "description": "Test all packages in the workspace" },
+        { "names": ["--all"], "arg": "none", "description": "Alias for --workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to run tests for" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from testing" },
+        { "names": ["--lib"], "arg": "none", "description": "Test only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Test only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Test all binary targets" },
+        { "names": ["--example"], "arg": "string", "description": "Test only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Test all examples" },
+        { "names": ["--test"], "arg": "string", "description": "Test only the specified integration test" },
+        { "names": ["--tests"], "arg": "none", "description": "Test all integration tests" },
+        { "names": ["--bench"], "arg": "string", "description": "Test only the specified benchmark" },
+        { "names": ["--benches"], "arg": "none", "description": "Test all benchmarks" },
+        { "names": ["--doc"], "arg": "none", "description": "Test documentation examples only" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--target"], "arg": "string", "description": "Test for the given target triple" },
+        { "names": ["--no-run"], "arg": "none", "description": "Compile tests without running them" },
+        { "names": ["--no-fail-fast"], "arg": "none", "description": "Run all tests regardless of failures" },
+        { "names": ["--nocapture"], "arg": "none", "description": "Display test stdout/stderr output" },
+        { "names": ["--show-output"], "arg": "none", "description": "Show output of successful tests" },
+        { "names": ["--test-threads"], "arg": "string", "description": "Number of test threads" },
+        { "names": ["--exact"], "arg": "none", "description": "Match test names exactly" },
+        { "names": ["--ignored"], "arg": "none", "description": "Run only ignored tests" },
+        { "names": ["--include-ignored"], "arg": "none", "description": "Include ignored tests" },
+        { "names": ["--skip"], "arg": "string", "description": "Skip tests matching a substring" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel compilation jobs" },
+        { "names": ["--message-format"], "arg": "string", "description": "Format of compiler messages" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Test name filter or harness arguments" }]
+    },
+    "bench": {
+      "description": "Execute benchmarks of a local package",
+      "flags": [
+        { "names": ["--profile"], "arg": "string", "description": "Benchmark with the given profile" },
+        { "names": ["--workspace"], "arg": "none", "description": "Benchmark all packages in the workspace" },
+        { "names": ["--all"], "arg": "none", "description": "Alias for --workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to benchmark" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from benchmarks" },
+        { "names": ["--lib"], "arg": "none", "description": "Benchmark only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Benchmark only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Benchmark all binary targets" },
+        { "names": ["--example"], "arg": "string", "description": "Benchmark only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Benchmark all examples" },
+        { "names": ["--test"], "arg": "string", "description": "Benchmark only the specified test" },
+        { "names": ["--tests"], "arg": "none", "description": "Benchmark all tests" },
+        { "names": ["--bench"], "arg": "string", "description": "Benchmark only the specified benchmark" },
+        { "names": ["--benches"], "arg": "none", "description": "Benchmark all benchmark targets" },
+        { "names": ["--no-run"], "arg": "none", "description": "Compile benchmarks without running them" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--target"], "arg": "string", "description": "Benchmark for the given target triple" },
+        { "names": ["--nocapture"], "arg": "none", "description": "Display benchmark output" },
+        { "names": ["--test-threads"], "arg": "string", "description": "Number of test threads" },
+        { "names": ["--exact"], "arg": "none", "description": "Match benchmark names exactly" },
+        { "names": ["--ignored"], "arg": "none", "description": "Run only ignored benchmarks" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Benchmark filter or harness arguments" }]
     },
     "clippy": {
       "description": "Run Rust Clippy lint checks",
       "flags": [
         { "names": ["--workspace"], "arg": "none", "description": "Lint all packages in the workspace" },
+        { "names": ["--all"], "arg": "none", "description": "Alias for --workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to lint" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from linting" },
         { "names": ["--all-targets"], "arg": "none", "description": "Lint all targets" },
-        { "names": ["--fix"], "arg": "none", "description": "Automatically apply lint suggestions" }
+        { "names": ["--lib"], "arg": "none", "description": "Lint only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Lint only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Lint all binaries" },
+        { "names": ["--example"], "arg": "string", "description": "Lint only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Lint all examples" },
+        { "names": ["--test"], "arg": "string", "description": "Lint only the specified test" },
+        { "names": ["--tests"], "arg": "none", "description": "Lint all tests" },
+        { "names": ["--bench"], "arg": "string", "description": "Lint only the specified benchmark" },
+        { "names": ["--benches"], "arg": "none", "description": "Lint all benchmarks" },
+        { "names": ["--fix"], "arg": "none", "description": "Automatically apply lint suggestions" },
+        { "names": ["--allow-dirty"], "arg": "none", "description": "Allow fixing in a dirty working tree" },
+        { "names": ["--allow-staged"], "arg": "none", "description": "Allow fixing with staged changes" },
+        { "names": ["--allow-no-vcs"], "arg": "none", "description": "Allow fixing outside version control" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not lint dependencies" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--release"], "arg": "none", "description": "Lint in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Lint with the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Lint for the given target triple" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
       ]
     },
     "fmt": {
       "description": "Format Rust source code with rustfmt",
       "flags": [
         { "names": ["--all"], "arg": "none", "description": "Format all workspace packages" },
-        { "names": ["--check"], "arg": "none", "description": "Exit with error if formatting differs" }
+        { "names": ["--check"], "arg": "none", "description": "Exit with error if formatting differs" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to format" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from formatting" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "doc": {
+      "description": "Build documentation for a package",
+      "flags": [
+        { "names": ["--open"], "arg": "none", "description": "Open the documentation in a browser after building" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not build documentation for dependencies" },
+        { "names": ["--document-private-items"], "arg": "none", "description": "Document private items" },
+        { "names": ["--workspace"], "arg": "none", "description": "Document all packages in the workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to document" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from documentation" },
+        { "names": ["--lib"], "arg": "none", "description": "Document only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Document only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Document all binaries" },
+        { "names": ["--example"], "arg": "string", "description": "Document only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Document all examples" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--target"], "arg": "string", "description": "Document for the given target triple" },
+        { "names": ["--release"], "arg": "none", "description": "Document in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Document with the given profile" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
       ]
     },
     "run": {
       "description": "Run a binary or example of the local package",
       "flags": [
         { "names": ["--bin"], "arg": "string", "description": "Name of the binary target to run" },
-        { "names": ["--release"], "arg": "none", "description": "Run with release optimizations" }
+        { "names": ["--example"], "arg": "string", "description": "Name of the example target to run" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package containing the binary" },
+        { "names": ["--release"], "arg": "none", "description": "Run with release optimizations" },
+        { "names": ["--profile"], "arg": "string", "description": "Run with the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Run for the given target triple" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Arguments passed to the binary" }]
+    },
+    "clean": {
+      "description": "Remove the target directory",
+      "flags": [
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to clean" },
+        { "names": ["--workspace"], "arg": "none", "description": "Clean all workspace packages" },
+        { "names": ["--release"], "arg": "none", "description": "Clean release artifacts" },
+        { "names": ["--profile"], "arg": "string", "description": "Clean artifacts for the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Clean artifacts for the given target" },
+        { "names": ["--doc"], "arg": "none", "description": "Clean generated documentation" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Print what would be removed without deleting" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
       ]
     },
-    "bench": {
-      "description": "Execute benchmarks of a local package",
+    "add": {
+      "description": "Add dependencies to Cargo.toml",
       "flags": [
-        { "names": ["--workspace"], "arg": "none", "description": "Benchmark all packages in the workspace" }
+        { "names": ["--dev"], "arg": "none", "description": "Add as a development dependency" },
+        { "names": ["--build"], "arg": "none", "description": "Add as a build dependency" },
+        { "names": ["--target"], "arg": "string", "description": "Add dependency for the given target" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to enable for the dependency" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Disable default features for the dependency" },
+        { "names": ["--default-features"], "arg": "none", "description": "Enable default features for the dependency" },
+        { "names": ["--optional"], "arg": "none", "description": "Mark the dependency as optional" },
+        { "names": ["--no-optional"], "arg": "none", "description": "Mark the dependency as not optional" },
+        { "names": ["--rename"], "arg": "string", "description": "Rename the dependency in Cargo.toml" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to modify" },
+        { "names": ["--path"], "arg": "directory", "description": "Filesystem path to the dependency" },
+        { "names": ["--git"], "arg": "string", "description": "Git repository URL for the dependency" },
+        { "names": ["--branch"], "arg": "string", "description": "Git branch to use" },
+        { "names": ["--tag"], "arg": "string", "description": "Git tag to use" },
+        { "names": ["--rev"], "arg": "string", "description": "Git revision to use" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry to use for the dependency" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show changes without modifying Cargo.toml" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Crate name with optional version or path specification" }]
+    },
+    "remove": {
+      "description": "Remove dependencies from Cargo.toml",
+      "flags": [
+        { "names": ["--dev"], "arg": "none", "description": "Remove from development dependencies" },
+        { "names": ["--build"], "arg": "none", "description": "Remove from build dependencies" },
+        { "names": ["--target"], "arg": "string", "description": "Remove dependency for the given target" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to modify" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show changes without modifying Cargo.toml" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Dependency crate names to remove" }]
+    },
+    "install": {
+      "description": "Install a Rust binary crate",
+      "flags": [
+        { "names": ["--version"], "arg": "string", "description": "Version of the crate to install" },
+        { "names": ["--git"], "arg": "string", "description": "Git repository URL to install from" },
+        { "names": ["--branch"], "arg": "string", "description": "Git branch to install from" },
+        { "names": ["--tag"], "arg": "string", "description": "Git tag to install from" },
+        { "names": ["--rev"], "arg": "string", "description": "Git revision to install from" },
+        { "names": ["--path"], "arg": "directory", "description": "Local path to the crate" },
+        { "names": ["--root"], "arg": "directory", "description": "Installation root directory" },
+        { "names": ["--bin"], "arg": "string", "description": "Install only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Install all binaries" },
+        { "names": ["--example"], "arg": "string", "description": "Install only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Install all examples" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--debug"], "arg": "none", "description": "Install with debug profile" },
+        { "names": ["--release"], "arg": "none", "description": "Install with release profile" },
+        { "names": ["--profile"], "arg": "string", "description": "Install with the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Install for the given target triple" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--force"], "arg": "none", "description": "Force installation, overwriting existing binaries" },
+        { "names": ["--no-track"], "arg": "none", "description": "Do not track the installed crate" },
+        { "names": ["--list"], "arg": "none", "description": "List installed packages" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry to install from" },
+        { "names": ["--index"], "arg": "string", "description": "Registry index URL" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Crate name and optional version to install" }]
+    },
+    "uninstall": {
+      "description": "Remove a Rust binary installed with cargo install",
+      "flags": [
+        { "names": ["--root"], "arg": "directory", "description": "Installation root directory" },
+        { "names": ["--bin"], "arg": "string", "description": "Uninstall only the specified binary" },
+        { "names": ["--debug"], "arg": "none", "description": "Uninstall debug binaries" },
+        { "names": ["--release"], "arg": "none", "description": "Uninstall release binaries" },
+        { "names": ["--profile"], "arg": "string", "description": "Profile whose binaries are uninstalled" },
+        { "names": ["--target"], "arg": "string", "description": "Target triple of the binaries" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Installed crate name to remove" }]
+    },
+    "update": {
+      "description": "Update dependencies as recorded in Cargo.lock",
+      "flags": [
+        { "names": ["--workspace"], "arg": "none", "description": "Update all workspace packages" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to update" },
+        { "names": ["--aggressive"], "arg": "none", "description": "Update dependencies aggressively" },
+        { "names": ["--precise"], "arg": "string", "description": "Update to a specific version" },
+        { "names": ["--recursive"], "arg": "none", "description": "Update dependencies recursively" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show updates without applying them" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Package specification to update" }]
+    },
+    "publish": {
+      "description": "Upload a package to the registry",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Perform all checks without uploading" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry to publish to" },
+        { "names": ["--index"], "arg": "string", "description": "Registry index URL" },
+        { "names": ["--token"], "arg": "string", "description": "Authentication token for the registry" },
+        { "names": ["--allow-dirty"], "arg": "none", "description": "Allow publishing from a dirty working tree" },
+        { "names": ["--no-verify"], "arg": "none", "description": "Do not verify the package before publishing" },
+        { "names": ["--no-metadata"], "arg": "none", "description": "Do not include metadata in the package" },
+        { "names": ["--target"], "arg": "string", "description": "Target triple for the package" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
       ]
+    },
+    "package": {
+      "description": "Assemble a local crate into a distributable package",
+      "flags": [
+        { "names": ["--list"], "arg": "none", "description": "List files included in the package" },
+        { "names": ["--no-verify"], "arg": "none", "description": "Do not verify the package by building it" },
+        { "names": ["--allow-dirty"], "arg": "none", "description": "Allow packaging from a dirty working tree" },
+        { "names": ["--no-metadata"], "arg": "none", "description": "Do not include metadata in the package" },
+        { "names": ["--target"], "arg": "string", "description": "Target triple for verification" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate during verification" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features during verification" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "search": {
+      "description": "Search packages on crates.io",
+      "flags": [
+        { "names": ["--limit"], "arg": "string", "description": "Maximum number of results" },
+        { "names": ["--index"], "arg": "string", "description": "Registry index URL" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry to search" },
+        { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "human", "description": "Human-readable output" },
+          { "value": "json", "description": "JSON output" }
+        ] },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Search query for crates" }]
+    },
+    "info": {
+      "description": "Display information about a package in the registry",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry to query" },
+        { "names": ["--index"], "arg": "string", "description": "Registry index URL" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Package specification to inspect" }]
+    },
+    "metadata": {
+      "description": "Output workspace metadata and resolved dependencies as JSON",
+      "flags": [
+        { "names": ["--format-version"], "arg": "string", "description": "Metadata output format version" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not include dependency information" },
+        { "names": ["--filter-platform"], "arg": "string", "description": "Filter dependencies for a target platform" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "tree": {
+      "description": "Display the dependency tree of a package",
+      "flags": [
+        { "names": ["--workspace"], "arg": "none", "description": "Display the whole workspace dependency tree" },
+        { "names": ["--all"], "arg": "none", "description": "Alias for --workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package whose tree is displayed" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from the tree" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--target"], "arg": "string", "description": "Filter tree for the given target" },
+        { "names": ["-i", "--invert"], "arg": "string", "description": "Invert tree to show dependents of a package" },
+        { "names": ["-e", "--edges"], "arg": "string", "description": "Edge kinds to display in the tree" },
+        { "names": ["--depth"], "arg": "string", "description": "Maximum tree depth to display" },
+        { "names": ["--prefix"], "arg": "choice", "description": "Tree prefix style", "choices": [
+          { "value": "indent", "description": "Indented prefix" },
+          { "value": "depth", "description": "Depth number prefix" },
+          { "value": "none", "description": "No prefix" }
+        ] },
+        { "names": ["--no-dedupe"], "arg": "none", "description": "Do not deduplicate repeated dependencies" },
+        { "names": ["-d", "--duplicates"], "arg": "none", "description": "Show only dependencies with multiple versions" },
+        { "names": ["--charset"], "arg": "choice", "description": "Character set for tree drawing", "choices": [
+          { "value": "utf8", "description": "UTF-8 box drawing characters" },
+          { "value": "ascii", "description": "ASCII characters" }
+        ] },
+        { "names": ["--format"], "arg": "string", "description": "Format string for each package" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Optional package specification to display" }]
+    },
+    "vendor": {
+      "description": "Vendor all dependencies into a local directory",
+      "flags": [
+        { "names": ["--no-delete"], "arg": "none", "description": "Do not delete existing vendored directories" },
+        { "names": ["--respect-source-config"], "arg": "none", "description": "Respect source replacement configuration" },
+        { "names": ["--versioned-dirs"], "arg": "none", "description": "Always include version numbers in directory names" },
+        { "names": ["--sync"], "arg": "file", "description": "Sync Cargo.toml with the given vendor directory" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "directory", "description": "Directory to vendor dependencies into" }]
+    },
+    "generate-lockfile": {
+      "description": "Generate Cargo.lock for the current package",
+      "flags": [
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "fetch": {
+      "description": "Fetch dependencies of a package from the network",
+      "flags": [
+        { "names": ["--target"], "arg": "string", "description": "Fetch dependencies for the given target triple" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "rustc": {
+      "description": "Compile a package and pass extra arguments to rustc",
+      "flags": [
+        { "names": ["--crate-type"], "arg": "string", "description": "Comma-separated crate types to compile" },
+        { "names": ["--emit"], "arg": "string", "description": "Comma-separated compiler artifacts to emit" },
+        { "names": ["--print"], "arg": "string", "description": "Print compiler information instead of compiling" },
+        { "names": ["--cfg"], "arg": "string", "description": "Enable a cfg option for compilation" },
+        { "names": ["--check-cfg"], "arg": "string", "description": "Configure expected cfg values for checking" },
+        { "names": ["--edition"], "arg": "string", "description": "Rust edition to compile with" },
+        { "names": ["--crate-name"], "arg": "string", "description": "Name of the crate being compiled" },
+        { "names": ["--extern"], "arg": "string", "description": "Pass an external crate to rustc" },
+        { "names": ["--lib"], "arg": "none", "description": "Compile only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Compile only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Compile all binaries" },
+        { "names": ["--example"], "arg": "string", "description": "Compile only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Compile all examples" },
+        { "names": ["--test"], "arg": "string", "description": "Compile only the specified test" },
+        { "names": ["--tests"], "arg": "none", "description": "Compile all tests" },
+        { "names": ["--bench"], "arg": "string", "description": "Compile only the specified benchmark" },
+        { "names": ["--benches"], "arg": "none", "description": "Compile all benchmarks" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--release"], "arg": "none", "description": "Compile in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Compile with the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Compile for the given target triple" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to compile" },
+        { "names": ["--workspace"], "arg": "none", "description": "Compile all workspace packages" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from compilation" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Extra arguments passed to rustc" }]
+    },
+    "rustdoc": {
+      "description": "Build documentation and pass extra arguments to rustdoc",
+      "flags": [
+        { "names": ["--open"], "arg": "none", "description": "Open documentation in a browser after building" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Do not document dependencies" },
+        { "names": ["--document-private-items"], "arg": "none", "description": "Document private items" },
+        { "names": ["--lib"], "arg": "none", "description": "Document only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Document only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Document all binaries" },
+        { "names": ["--example"], "arg": "string", "description": "Document only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Document all examples" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--release"], "arg": "none", "description": "Document in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Document with the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Document for the given target triple" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to document" },
+        { "names": ["--workspace"], "arg": "none", "description": "Document all workspace packages" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from documentation" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Extra arguments passed to rustdoc" }]
+    },
+    "new": {
+      "description": "Create a new Cargo package",
+      "flags": [
+        { "names": ["--bin"], "arg": "none", "description": "Create a package with a binary target" },
+        { "names": ["--lib"], "arg": "none", "description": "Create a package with a library target" },
+        { "names": ["--name"], "arg": "string", "description": "Set the package name" },
+        { "names": ["--vcs"], "arg": "choice", "description": "Version control system to initialize", "choices": [
+          { "value": "git", "description": "Git repository" },
+          { "value": "hg", "description": "Mercurial repository" },
+          { "value": "pijul", "description": "Pijul repository" },
+          { "value": "fossil", "description": "Fossil repository" },
+          { "value": "none", "description": "No version control" }
+        ] },
+        { "names": ["--edition"], "arg": "string", "description": "Rust edition for the new package" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry for the new package" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" }
+      ],
+      "args": [{ "type": "directory", "description": "Path of the new package" }]
+    },
+    "init": {
+      "description": "Create a new Cargo package in an existing directory",
+      "flags": [
+        { "names": ["--bin"], "arg": "none", "description": "Create a package with a binary target" },
+        { "names": ["--lib"], "arg": "none", "description": "Create a package with a library target" },
+        { "names": ["--name"], "arg": "string", "description": "Set the package name" },
+        { "names": ["--vcs"], "arg": "choice", "description": "Version control system to initialize", "choices": [
+          { "value": "git", "description": "Git repository" },
+          { "value": "hg", "description": "Mercurial repository" },
+          { "value": "pijul", "description": "Pijul repository" },
+          { "value": "fossil", "description": "Fossil repository" },
+          { "value": "none", "description": "No version control" }
+        ] },
+        { "names": ["--edition"], "arg": "string", "description": "Rust edition for the package" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry for the package" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" }
+      ],
+      "args": [{ "type": "directory", "description": "Directory to initialize the package in" }]
+    },
+    "login": {
+      "description": "Log in to a registry",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry to log in to" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [{ "type": "string", "description": "Authentication token" }]
+    },
+    "logout": {
+      "description": "Remove an API token from the registry locally",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry to log out from" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "owner": {
+      "description": "Manage owners of a crate on the registry",
+      "flags": [
+        { "names": ["--registry"], "arg": "string", "description": "Registry to use" },
+        { "names": ["--index"], "arg": "string", "description": "Registry index URL" },
+        { "names": ["--token"], "arg": "string", "description": "Authentication token" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List owners of a crate",
+          "args": [{ "type": "string", "description": "Crate name" }]
+        },
+        "add": {
+          "description": "Add an owner to a crate",
+          "args": [
+            { "type": "string", "description": "User to add as owner" },
+            { "type": "string", "description": "Crate name" }
+          ]
+        },
+        "remove": {
+          "description": "Remove an owner from a crate",
+          "args": [
+            { "type": "string", "description": "User to remove as owner" },
+            { "type": "string", "description": "Crate name" }
+          ]
+        }
+      }
+    },
+    "yank": {
+      "description": "Remove a crate version from the registry index",
+      "flags": [
+        { "names": ["--undo"], "arg": "none", "description": "Undo a yank operation" },
+        { "names": ["--registry"], "arg": "string", "description": "Registry to use" },
+        { "names": ["--index"], "arg": "string", "description": "Registry index URL" },
+        { "names": ["--token"], "arg": "string", "description": "Authentication token" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ],
+      "args": [
+        { "type": "string", "description": "Crate name and optional version" },
+        { "type": "string", "description": "Version to yank" }
+      ]
+    },
+    "fix": {
+      "description": "Automatically fix lint warnings reported by rustc",
+      "flags": [
+        { "names": ["--broken-code"], "arg": "none", "description": "Apply suggestions even if code does not compile" },
+        { "names": ["--edition"], "arg": "none", "description": "Fix code to be compatible with the next edition" },
+        { "names": ["--edition-idioms"], "arg": "none", "description": "Fix code to follow edition idioms" },
+        { "names": ["--allow-no-vcs"], "arg": "none", "description": "Allow fixing outside version control" },
+        { "names": ["--allow-dirty"], "arg": "none", "description": "Allow fixing in a dirty working tree" },
+        { "names": ["--allow-staged"], "arg": "none", "description": "Allow fixing with staged changes" },
+        { "names": ["--lib"], "arg": "none", "description": "Fix only the library target" },
+        { "names": ["--bin"], "arg": "string", "description": "Fix only the specified binary" },
+        { "names": ["--bins"], "arg": "none", "description": "Fix all binaries" },
+        { "names": ["--example"], "arg": "string", "description": "Fix only the specified example" },
+        { "names": ["--examples"], "arg": "none", "description": "Fix all examples" },
+        { "names": ["--test"], "arg": "string", "description": "Fix only the specified test" },
+        { "names": ["--tests"], "arg": "none", "description": "Fix all tests" },
+        { "names": ["--bench"], "arg": "string", "description": "Fix only the specified benchmark" },
+        { "names": ["--benches"], "arg": "none", "description": "Fix all benchmarks" },
+        { "names": ["--all-targets"], "arg": "none", "description": "Fix all targets" },
+        { "names": ["-F", "--features"], "arg": "string", "description": "Features to activate" },
+        { "names": ["--all-features"], "arg": "none", "description": "Activate all features" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not activate default features" },
+        { "names": ["--release"], "arg": "none", "description": "Fix in release mode" },
+        { "names": ["--profile"], "arg": "string", "description": "Fix with the given profile" },
+        { "names": ["--target"], "arg": "string", "description": "Fix for the given target triple" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to fix" },
+        { "names": ["--workspace"], "arg": "none", "description": "Fix all workspace packages" },
+        { "names": ["--exclude"], "arg": "string", "description": "Exclude packages from fixing" },
+        { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+        { "names": ["--offline"], "arg": "none", "description": "Run without network access" },
+        { "names": ["--frozen"], "arg": "none", "description": "Require lockfile and cache to be unchanged" },
+        { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock is unchanged" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--quiet"], "arg": "none", "description": "Suppress output" }
+      ]
+    },
+    "tauri": {
+      "description": "Build and manage Tauri applications through Cargo",
+      "flags": [
+        { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+        { "names": ["-V", "--version"], "arg": "none", "description": "Show cargo-tauri version" },
+        { "names": ["-c", "--config"], "arg": "file", "description": "JSON string or path to a Tauri config file" },
+        { "names": ["-d", "--debug"], "arg": "none", "description": "Build with debug profile" },
+        { "names": ["-v", "--verbose"], "arg": "none", "description": "Enable verbose output" },
+        { "names": ["--release"], "arg": "none", "description": "Build with release profile" },
+        { "names": ["-t", "--target"], "arg": "string", "description": "Rust target triple to build for" },
+        { "names": ["-f", "--features"], "arg": "string", "description": "Comma-separated Cargo features to enable" },
+        { "names": ["--no-default-features"], "arg": "none", "description": "Do not enable default Cargo features" },
+        { "names": ["-b", "--bundles"], "arg": "choice", "description": "Bundle formats to create", "choices": [
+          { "value": "app", "description": "macOS application bundle" },
+          { "value": "dmg", "description": "macOS disk image" },
+          { "value": "deb", "description": "Debian package" },
+          { "value": "rpm", "description": "RPM package" },
+          { "value": "appimage", "description": "AppImage bundle" },
+          { "value": "msi", "description": "Windows installer" },
+          { "value": "nsis", "description": "NSIS installer" }
+        ] },
+        { "names": ["--no-bundle"], "arg": "none", "description": "Build the binary without bundling" },
+        { "names": ["--runner"], "arg": "string", "description": "Command to run the built binary" },
+        { "names": ["--ci"], "arg": "none", "description": "Run in CI mode" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel build jobs" },
+        { "names": ["--profile"], "arg": "string", "description": "Build with the given Cargo profile" }
+      ],
+      "subcommands": {
+        "dev": {
+          "description": "Run the Tauri application in development mode",
+          "flags": [
+            { "names": ["-p", "--port"], "arg": "string", "description": "Port for the development server" },
+            { "names": ["-H", "--host"], "arg": "string", "description": "Hostname for the development server" },
+            { "names": ["-c", "--config"], "arg": "file", "description": "JSON string or path to a Tauri config file" },
+            { "names": ["--debug"], "arg": "none", "description": "Build with debug profile" },
+            { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+            { "names": ["--no-watch"], "arg": "none", "description": "Disable file watching" },
+            { "names": ["--no-dev-server"], "arg": "none", "description": "Do not start the frontend dev server" },
+            { "names": ["--exit-on-reload"], "arg": "none", "description": "Exit when a reload is requested" },
+            { "names": ["--open"], "arg": "none", "description": "Open the app in the browser or device" }
+          ],
+          "args": [{ "type": "string", "description": "Arguments passed to the application" }]
+        },
+        "build": {
+          "description": "Build the Tauri application and its bundles",
+          "flags": [
+            { "names": ["-c", "--config"], "arg": "file", "description": "JSON string or path to a Tauri config file" },
+            { "names": ["-d", "--debug"], "arg": "none", "description": "Build in debug mode" },
+            { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" },
+            { "names": ["-t", "--target"], "arg": "string", "description": "Rust target triple to build for" },
+            { "names": ["-f", "--features"], "arg": "string", "description": "Comma-separated Cargo features to enable" },
+            { "names": ["-b", "--bundles"], "arg": "choice", "description": "Bundle formats to create", "choices": [
+              { "value": "app", "description": "macOS application bundle" },
+              { "value": "dmg", "description": "macOS disk image" },
+              { "value": "deb", "description": "Debian package" },
+              { "value": "rpm", "description": "RPM package" },
+              { "value": "appimage", "description": "AppImage bundle" },
+              { "value": "msi", "description": "Windows installer" },
+              { "value": "nsis", "description": "NSIS installer" }
+            ] },
+            { "names": ["--no-bundle"], "arg": "none", "description": "Build the binary without bundling" },
+            { "names": ["--ci"], "arg": "none", "description": "Run in CI mode" },
+            { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel build jobs" }
+          ]
+        },
+        "init": {
+          "description": "Initialize a new Tauri project",
+          "flags": [
+            { "names": ["-D", "--directory"], "arg": "directory", "description": "Target directory for the project" },
+            { "names": ["--template"], "arg": "string", "description": "Frontend template to use" },
+            { "names": ["--force"], "arg": "none", "description": "Overwrite existing files" },
+            { "names": ["--ci"], "arg": "none", "description": "Run non-interactively" }
+          ],
+          "args": [{ "type": "string", "description": "Project name" }]
+        },
+        "icon": {
+          "description": "Generate application icons from a source image",
+          "flags": [
+            { "names": ["-o", "--output"], "arg": "directory", "description": "Directory to write generated icons to" },
+            { "names": ["--png"], "arg": "string", "description": "Comma-separated PNG sizes to generate" },
+            { "names": ["--ico"], "arg": "none", "description": "Generate an ICO icon" },
+            { "names": ["--icns"], "arg": "none", "description": "Generate an ICNS icon" }
+          ],
+          "args": [{ "type": "file", "description": "Source icon image file" }]
+        },
+        "info": {
+          "description": "Show environment and Tauri project information",
+          "flags": [
+            { "names": ["--verbose"], "arg": "none", "description": "Show detailed toolchain information" }
+          ]
+        },
+        "add": {
+          "description": "Add a Tauri plugin or dependency",
+          "flags": [
+            { "names": ["-D", "--dev"], "arg": "none", "description": "Add as a development dependency" },
+            { "names": ["--build"], "arg": "none", "description": "Add to build dependencies" },
+            { "names": ["--no-fmt"], "arg": "none", "description": "Skip formatting modified Cargo.toml" },
+            { "names": ["--restart"], "arg": "none", "description": "Restart development process after adding" }
+          ],
+          "args": [{ "type": "string", "description": "Plugin or dependency name" }]
+        },
+        "android": {
+          "description": "Develop and build Android applications with Tauri",
+          "subcommands": {
+            "init": {
+              "description": "Initialize the Android project"
+            },
+            "dev": {
+              "description": "Run the Android application in development mode",
+              "flags": [
+                { "names": ["-p", "--port"], "arg": "string", "description": "Development server port" },
+                { "names": ["--host"], "arg": "string", "description": "Development server host" },
+                { "names": ["--open"], "arg": "none", "description": "Open on device or emulator" }
+              ]
+            },
+            "build": {
+              "description": "Build the Android application",
+              "flags": [
+                { "names": ["--debug"], "arg": "none", "description": "Build in debug mode" },
+                { "names": ["--apk"], "arg": "none", "description": "Generate an APK package" },
+                { "names": ["--aab"], "arg": "none", "description": "Generate an Android App Bundle" },
+                { "names": ["-t", "--target"], "arg": "string", "description": "Android compilation target" }
+              ]
+            }
+          }
+        },
+        "ios": {
+          "description": "Develop and build iOS applications with Tauri",
+          "subcommands": {
+            "init": {
+              "description": "Initialize the iOS project"
+            },
+            "dev": {
+              "description": "Run the iOS application in development mode",
+              "flags": [
+                { "names": ["-p", "--port"], "arg": "string", "description": "Development server port" },
+                { "names": ["--host"], "arg": "string", "description": "Development server host" },
+                { "names": ["--open"], "arg": "none", "description": "Open on device or simulator" }
+              ]
+            },
+            "build": {
+              "description": "Build the iOS application",
+              "flags": [
+                { "names": ["--debug"], "arg": "none", "description": "Build in debug mode" },
+                { "names": ["-t", "--target"], "arg": "string", "description": "iOS compilation target" }
+              ]
+            }
+          }
+        }
+      }
     }
   }
 }

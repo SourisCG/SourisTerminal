@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "command": "dir",
+  "description": "Display a list of files and subdirectories in a directory",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/a"], "arg": "string", "description": "Display files with specified attributes"},
+    {"names": ["/b"], "arg": "none", "description": "Use bare format with no heading or summary"},
+    {"names": ["/d"], "arg": "none", "description": "Display in bare format in columns"},
+    {"names": ["/l"], "arg": "none", "description": "Display lowercase names"},
+    {"names": ["/n"], "arg": "none", "description": "Display long list format with numeric owner"},
+    {"names": ["/o"], "arg": "choice", "description": "Sort listing by specified order", "choices": [
+      {"value": "n", "description": "Sort by name alphabetically"},
+      {"value": "-n", "description": "Sort by name reverse"},
+      {"value": "s", "description": "Sort by size smallest first"},
+      {"value": "-s", "description": "Sort by size largest first"},
+      {"value": "e", "description": "Sort by extension alphabetically"},
+      {"value": "-e", "description": "Sort by extension reverse"},
+      {"value": "d", "description": "Sort by date oldest first"},
+      {"value": "-d", "description": "Sort by date newest first"},
+      {"value": "g", "description": "Group directories first"},
+      {"value": "-g", "description": "Group directories last"}
+    ]},
+    {"names": ["/p"], "arg": "none", "description": "Pause after each screen of output"},
+    {"names": ["/q"], "arg": "none", "description": "Display file ownership information"},
+    {"names": ["/r"], "arg": "none", "description": "Display alternate data streams"},
+    {"names": ["/s"], "arg": "none", "description": "Display files in subdirectories recursively"},
+    {"names": ["/t"], "arg": "choice", "description": "Select time field to display or sort", "choices": [
+      {"value": "a", "description": "Last access time"},
+      {"value": "c", "description": "Creation time"},
+      {"value": "w", "description": "Last write time"}
+    ]},
+    {"names": ["/w"], "arg": "none", "description": "Display in wide list format"},
+    {"names": ["/x"], "arg": "none", "description": "Display short names for non-8dot3 files"},
+    {"names": ["/4"], "arg": "none", "description": "Display four-digit year"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "directory", "description": "Directory or pattern to list"}
+  ]
+}

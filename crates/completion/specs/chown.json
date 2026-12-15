@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "command": "chown",
+  "description": "Change file owner and group",
+  "kind": "command",
+  "flags": [
+    {"names": ["-c", "--changes"], "arg": "none", "description": "Report only when a change is made"},
+    {"names": ["-f", "--silent", "--quiet"], "arg": "none", "description": "Suppress most error messages"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Output a diagnostic for every processed file"},
+    {"names": ["-R", "--recursive"], "arg": "none", "description": "Change files and directories recursively"},
+    {"names": ["-h", "--no-dereference"], "arg": "none", "description": "Affect symbolic links instead of referenced files"},
+    {"names": ["--from"], "arg": "string", "description": "Change owner only if current owner matches"},
+    {"names": ["--reference"], "arg": "file", "description": "Use owner and group of reference file"},
+    {"names": ["-H"], "arg": "none", "description": "Traverse command-line symlinks with -R"},
+    {"names": ["-L"], "arg": "none", "description": "Traverse every symbolic link with -R"},
+    {"names": ["-P"], "arg": "none", "description": "Do not traverse symbolic links with -R"},
+    {"names": ["--preserve-root"], "arg": "none", "description": "Do not operate recursively on root"},
+    {"names": ["--no-preserve-root"], "arg": "none", "description": "Do not treat root specially"},
+    {"names": ["--dereference"], "arg": "none", "description": "Affect referenced file rather than symlink"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Owner and optional group, such as user:group"},
+    {"type": "file", "description": "File or directory to change"}
+  ]
+}

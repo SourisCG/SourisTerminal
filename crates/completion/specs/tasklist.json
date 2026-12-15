@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "command": "tasklist",
+  "description": "Display processes running on a local or remote computer",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/s"], "arg": "string", "description": "Specify remote system to connect to"},
+    {"names": ["/u"], "arg": "string", "description": "Specify user context for remote system"},
+    {"names": ["/p"], "arg": "string", "description": "Specify password for user context"},
+    {"names": ["/m"], "arg": "string", "description": "List loaded modules for matching processes"},
+    {"names": ["/svc"], "arg": "none", "description": "Show services hosted in each process"},
+    {"names": ["/v"], "arg": "none", "description": "Display verbose task information"},
+    {"names": ["/fi"], "arg": "string", "description": "Filter tasks matching specified criteria"},
+    {"names": ["/fo"], "arg": "choice", "description": "Specify output format", "choices": [
+      {"value": "TABLE", "description": "Tabular output"},
+      {"value": "LIST", "description": "List output"},
+      {"value": "CSV", "description": "Comma-separated values"}
+    ]},
+    {"names": ["/nh"], "arg": "none", "description": "Suppress column headers"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": []
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "command": "du",
+  "description": "Estimate file space usage",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a", "--all"], "arg": "none", "description": "Write counts for all files, not just directories"},
+    {"names": ["-B", "--block-size"], "arg": "string", "description": "Scale sizes by specified block size"},
+    {"names": ["-b", "--bytes"], "arg": "none", "description": "Equivalent to --apparent-size --block-size=1"},
+    {"names": ["-c", "--total"], "arg": "none", "description": "Produce grand total"},
+    {"names": ["-d", "--max-depth"], "arg": "string", "description": "Limit recursion depth"},
+    {"names": ["-h", "--human-readable"], "arg": "none", "description": "Print sizes in human-readable format"},
+    {"names": ["-H", "--dereference-args"], "arg": "none", "description": "Dereference only command-line symlinks"},
+    {"names": ["-k"], "arg": "none", "description": "Use 1024-byte blocks"},
+    {"names": ["-L", "--dereference"], "arg": "none", "description": "Dereference all symbolic links"},
+    {"names": ["-l", "--count-links"], "arg": "none", "description": "Count sizes many times if hard linked"},
+    {"names": ["-m"], "arg": "none", "description": "Use megabyte blocks"},
+    {"names": ["-P", "--no-dereference"], "arg": "none", "description": "Do not follow symbolic links"},
+    {"names": ["-s", "--summarize"], "arg": "none", "description": "Display only a total for each argument"},
+    {"names": ["-S", "--separate-dirs"], "arg": "none", "description": "Do not include size of subdirectories"},
+    {"names": ["-x", "--one-file-system"], "arg": "none", "description": "Skip directories on different filesystems"},
+    {"names": ["-X", "--exclude-from"], "arg": "file", "description": "Exclude files matching patterns in file"},
+    {"names": ["--exclude"], "arg": "string", "description": "Exclude files matching pattern"},
+    {"names": ["--apparent-size"], "arg": "none", "description": "Print apparent sizes rather than disk usage"},
+    {"names": ["--inodes"], "arg": "none", "description": "List inode usage instead of blocks"},
+    {"names": ["--time"], "arg": "none", "description": "Show time of last modification of any file"},
+    {"names": ["--time-style"], "arg": "string", "description": "Show times using specified style"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "File or directory to measure"}
+  ]
+}

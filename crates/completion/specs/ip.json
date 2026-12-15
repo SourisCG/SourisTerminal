@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "command": "ip",
+  "description": "Show and manipulate routing, network devices, and tunnels",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-4"], "arg": "none", "description": "Use IPv4"},
+    {"names": ["-6"], "arg": "none", "description": "Use IPv6"},
+    {"names": ["-s", "--stats"], "arg": "none", "description": "Output more information"},
+    {"names": ["-d", "--details"], "arg": "none", "description": "Output more detailed information"},
+    {"names": ["-j", "--json"], "arg": "none", "description": "Output in JSON format"},
+    {"names": ["-p", "--pretty"], "arg": "none", "description": "Pretty-print JSON output"},
+    {"names": ["-br", "--brief"], "arg": "none", "description": "Print only basic information in tabular format"},
+    {"names": ["-c", "--color"], "arg": "choice", "description": "Configure color output", "choices": [
+      {"value": "auto", "description": "Automatic color"},
+      {"value": "always", "description": "Always use color"},
+      {"value": "never", "description": "Never use color"}
+    ]},
+    {"names": ["-o", "--oneline"], "arg": "none", "description": "Print each record on a single line"},
+    {"names": ["-n", "--netns"], "arg": "string", "description": "Switch to network namespace"},
+    {"names": ["-B", "--batch"], "arg": "file", "description": "Read commands from file"},
+    {"names": ["-force"], "arg": "none", "description": "Do not terminate on errors in batch mode"},
+    {"names": ["-rc", "--rcvbuf"], "arg": "string", "description": "Set receive socket buffer size"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "subcommands": {
+    "address": {
+      "description": "Manage network interface addresses",
+      "flags": [
+        {"names": ["-4"], "arg": "none", "description": "Use IPv4"},
+        {"names": ["-6"], "arg": "none", "description": "Use IPv6"},
+        {"names": ["-s", "--stats"], "arg": "none", "description": "Show statistics"}
+      ],
+      "subcommands": {
+        "show": {
+          "description": "Show addresses",
+          "flags": [
+            {"names": ["--up"], "arg": "none", "description": "Only show running interfaces"},
+            {"names": ["--dynamic"], "arg": "none", "description": "Only show dynamic addresses"},
+            {"names": ["--permanent"], "arg": "none", "description": "Only show permanent addresses"},
+            {"names": ["--primary"], "arg": "none", "description": "Only show primary addresses"},
+            {"names": ["--secondary"], "arg": "none", "description": "Only show secondary addresses"},
+            {"names": ["--label"], "arg": "string", "description": "Filter by label"},
+            {"names": ["--brief"], "arg": "none", "description": "Print brief output"},
+            {"names": ["--json"], "arg": "none", "description": "Output in JSON"}
+          ],
+          "args": [
+            {"type": "string", "description": "Device name"}
+          ]
+        },
+        "add": {
+          "description": "Add an address to an interface",
+          "flags": [
+            {"names": ["--label"], "arg": "string", "description": "Set address label"},
+            {"names": ["--broadcast"], "arg": "string", "description": "Set broadcast address"},
+            {"names": ["--scope"], "arg": "choice", "description": "Set address scope", "choices": [
+              {"value": "global", "description": "Global scope"},
+              {"value": "link", "description": "Link scope"},
+              {"value": "host", "description": "Host scope"},
+              {"value": "site", "description": "Site scope"}
+            ]},
+            {"names": ["--valid_lft"], "arg": "string", "description": "Set valid lifetime"},
+            {"names": ["--preferred_lft"], "arg": "string", "description": "Set preferred lifetime"},
+            {"names": ["--noprefixroute"], "arg": "none", "description": "Do not create prefix route"}
+          ],
+          "args": [
+            {"type": "string", "description": "Address in CIDR format"},
+            {"type": "string", "description": "Device name"}
+          ]
+        },
+        "del": {
+          "description": "Delete an address from an interface",
+          "args": [
+            {"type": "string", "description": "Address in CIDR format"},
+            {"type": "string", "description": "Device name"}
+          ]
+        },
+        "flush": {
+          "description": "Flush addresses from an interface",
+          "args": [
+            {"type": "string", "description": "Address prefix or device name"}
+          ]
+        }
+      }
+    },
+    "link": {
+      "description": "Manage network interfaces",
+      "subcommands": {
+        "show": {
+          "description": "Show network interfaces",
+          "flags": [
+            {"names": ["--up"], "arg": "none", "description": "Only show running interfaces"},
+            {"names": ["--brief"], "arg": "none", "description": "Print brief output"},
+            {"names": ["--json"], "arg": "none", "description": "Output in JSON"},
+            {"names": ["--stats"], "arg": "none", "description": "Show interface statistics"}
+          ],
+          "args": [
+            {"type": "string", "description": "Device name"}
+          ]
+        },
+        "add": {
+          "description": "Add a virtual network interface",
+          "flags": [
+            {"names": ["--type"], "arg": "choice", "description": "Interface type", "choices": [
+              {"value": "bridge", "description": "Bridge device"},
+              {"value": "bond", "description": "Bonding device"},
+              {"value": "vlan", "description": "VLAN device"},
+              {"value": "veth", "description": "Virtual Ethernet pair"},
+              {"value": "vxlan", "description": "VXLAN tunnel"},
+              {"value": "dummy", "description": "Dummy interface"},
+              {"value": "tun", "description": "TUN device"},
+              {"value": "wireguard", "description": "WireGuard device"}
+            ]},
+            {"names": ["--link"], "arg": "string", "description": "Underlying device"},
+            {"names": ["--address"], "arg": "string", "description": "Configure MAC address"},
+            {"names": ["--mtu"], "arg": "string", "description": "Set maximum transmission unit"},
+            {"names": ["--peer"], "arg": "string", "description": "Configure peer device"}
+          ],
+          "args": [
+            {"type": "string", "description": "Interface name"}
+          ]
+        },
+        "set": {
+          "description": "Change network interface attributes",
+          "flags": [
+            {"names": ["--up"], "arg": "none", "description": "Set interface up"},
+            {"names": ["--down"], "arg": "none", "description": "Set interface down"},
+            {"names": ["--mtu"], "arg": "string", "description": "Set maximum transmission unit"},
+            {"names": ["--name"], "arg": "string", "description": "Rename interface"},
+            {"names": ["--address"], "arg": "string", "description": "Set MAC address"},
+            {"names": ["--txqueuelen"], "arg": "string", "description": "Set transmit queue length"},
+            {"names": ["--master"], "arg": "string", "description": "Set master device"},
+            {"names": ["--alias"], "arg": "string", "description": "Set interface alias"}
+          ],
+          "args": [
+            {"type": "string", "description": "Device name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a network interface",
+          "args": [
+            {"type": "string", "description": "Device name"}
+          ]
+        }
+      }
+    },
+    "route": {
+      "description": "Manage routing table entries",
+      "subcommands": {
+        "show": {
+          "description": "Show routing table entries",
+          "flags": [
+            {"names": ["--json"], "arg": "none", "description": "Output in JSON"},
+            {"names": ["--table"], "arg": "string", "description": "Routing table to show"},
+            {"names": ["--dev"], "arg": "string", "description": "Filter by device"},
+            {"names": ["--via"], "arg": "string", "description": "Filter by gateway"},
+            {"names": ["--scope"], "arg": "string", "description": "Filter by scope"},
+            {"names": ["--proto"], "arg": "string", "description": "Filter by protocol"}
+          ],
+          "args": [
+            {"type": "string", "description": "Route prefix"}
+          ]
+        },
+        "add": {
+          "description": "Add a new route",
+          "flags": [
+            {"names": ["--dev"], "arg": "string", "description": "Output device"},
+            {"names": ["--via"], "arg": "string", "description": "Gateway address"},
+            {"names": ["--src"], "arg": "string", "description": "Preferred source address"},
+            {"names": ["--metric"], "arg": "string", "description": "Route metric"},
+            {"names": ["--table"], "arg": "string", "description": "Routing table"},
+            {"names": ["--proto"], "arg": "choice", "description": "Route protocol", "choices": [
+              {"value": "kernel", "description": "Kernel route"},
+              {"value": "boot", "description": "Boot route"},
+              {"value": "static", "description": "Static route"},
+              {"value": "ra", "description": "Router advertisement"},
+              {"value": "dhcp", "description": "DHCP route"}
+            ]},
+            {"names": ["--scope"], "arg": "choice", "description": "Route scope", "choices": [
+              {"value": "global", "description": "Global scope"},
+              {"value": "link", "description": "Link scope"},
+              {"value": "host", "description": "Host scope"},
+              {"value": "site", "description": "Site scope"}
+            ]},
+            {"names": ["--blackhole"], "arg": "none", "description": "Create blackhole route"},
+            {"names": ["--unreachable"], "arg": "none", "description": "Create unreachable route"},
+            {"names": ["--prohibit"], "arg": "none", "description": "Create prohibit route"}
+          ],
+          "args": [
+            {"type": "string", "description": "Destination prefix"}
+          ]
+        },
+        "del": {
+          "description": "Delete a route",
+          "args": [
+            {"type": "string", "description": "Destination prefix"}
+          ]
+        },
+        "flush": {
+          "description": "Flush routes",
+          "args": [
+            {"type": "string", "description": "Route selector"}
+          ]
+        },
+        "get": {
+          "description": "Get a single route",
+          "args": [
+            {"type": "string", "description": "Destination address"}
+          ]
+        }
+      }
+    },
+    "rule": {
+      "description": "Manage routing policy rules",
+      "subcommands": {
+        "show": {
+          "description": "Show routing policy rules",
+          "flags": [
+            {"names": ["--json"], "arg": "none", "description": "Output in JSON"}
+          ]
+        },
+        "add": {
+          "description": "Add a routing policy rule",
+          "flags": [
+            {"names": ["--from"], "arg": "string", "description": "Source prefix"},
+            {"names": ["--to"], "arg": "string", "description": "Destination prefix"},
+            {"names": ["--table"], "arg": "string", "description": "Routing table"},
+            {"names": ["--priority"], "arg": "string", "description": "Rule priority"},
+            {"names": ["--iif"], "arg": "string", "description": "Incoming interface"},
+            {"names": ["--oif"], "arg": "string", "description": "Outgoing interface"},
+            {"names": ["--fwmark"], "arg": "string", "description": "Firewall mark"}
+          ]
+        },
+        "del": {
+          "description": "Delete a routing policy rule",
+          "flags": [
+            {"names": ["--priority"], "arg": "string", "description": "Rule priority"}
+          ]
+        }
+      }
+    },
+    "neigh": {
+      "description": "Manage neighbor table entries",
+      "subcommands": {
+        "show": {
+          "description": "Show neighbor entries",
+          "args": [{"type": "string", "description": "Device name"}]
+        },
+        "add": {
+          "description": "Add a neighbor entry",
+          "flags": [
+            {"names": ["--dev"], "arg": "string", "description": "Device name"},
+            {"names": ["--lladdr"], "arg": "string", "description": "Link-layer address"},
+            {"names": ["--nud"], "arg": "choice", "description": "Neighbor unreachability detection state", "choices": [
+              {"value": "permanent", "description": "Permanent entry"},
+              {"value": "noarp", "description": "No ARP"},
+              {"value": "stale", "description": "Stale entry"},
+              {"value": "reachable", "description": "Reachable entry"}
+            ]}
+          ],
+          "args": [{"type": "string", "description": "Neighbor address"}]
+        },
+        "del": {
+          "description": "Delete a neighbor entry",
+          "args": [{"type": "string", "description": "Neighbor address"}]
+        }
+      }
+    },
+    "tunnel": {
+      "description": "Manage IP tunnels",
+      "subcommands": {
+        "show": {
+          "description": "Show tunnel devices"
+        },
+        "add": {
+          "description": "Add a tunnel device",
+          "flags": [
+            {"names": ["--remote"], "arg": "string", "description": "Remote endpoint"},
+            {"names": ["--local"], "arg": "string", "description": "Local endpoint"},
+            {"names": ["--ttl"], "arg": "string", "description": "Time to live"},
+            {"names": ["--dev"], "arg": "string", "description": "Device name"}
+          ]
+        },
+        "del": {
+          "description": "Delete a tunnel device",
+          "args": [{"type": "string", "description": "Device name"}]
+        }
+      }
+    },
+    "netns": {
+      "description": "Manage network namespaces",
+      "subcommands": {
+        "list": {
+          "description": "List network namespaces",
+          "flags": [{"names": ["--json"], "arg": "none", "description": "Output in JSON"}]
+        },
+        "add": {
+          "description": "Create a network namespace",
+          "args": [{"type": "string", "description": "Namespace name"}]
+        },
+        "delete": {
+          "description": "Delete a network namespace",
+          "args": [{"type": "string", "description": "Namespace name"}]
+        },
+        "exec": {
+          "description": "Execute a command in a network namespace",
+          "args": [
+            {"type": "string", "description": "Namespace name"},
+            {"type": "executable", "description": "Command to execute"}
+          ]
+        },
+        "identify": {
+          "description": "Identify network namespace of a process",
+          "args": [{"type": "string", "description": "Process ID"}]
+        }
+      }
+    },
+    "monitor": {
+      "description": "Monitor network state changes",
+      "flags": [
+        {"names": ["-t", "-ts"], "arg": "none", "description": "Show timestamps"},
+        {"names": ["-all"], "arg": "none", "description": "Monitor all objects"}
+      ]
+    }
+  }
+}

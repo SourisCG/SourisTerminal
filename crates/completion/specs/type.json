@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "command": "type",
+  "description": "Display the contents of a text file",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "File or files to display"}
+  ]
+}

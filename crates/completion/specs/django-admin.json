@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "command": "django-admin",
+  "description": "Django command-line administration utility",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--version"], "arg": "none", "description": "Show Django version and exit" },
+    { "names": ["--settings"], "arg": "string", "description": "Python path to a Django settings module" },
+    { "names": ["--pythonpath"], "arg": "directory", "description": "Directory to add to the Python import path" },
+    { "names": ["--traceback"], "arg": "none", "description": "Raise on command errors instead of exiting" },
+    { "names": ["--no-color"], "arg": "none", "description": "Do not colorize command output" },
+    { "names": ["--force-color"], "arg": "none", "description": "Force colorization of command output" },
+    { "names": ["--skip-checks"], "arg": "none", "description": "Skip system checks before running the command" },
+    { "names": ["--verbosity"], "arg": "choice", "description": "Set output verbosity level", "choices": [
+      { "value": "0", "description": "Minimal output" },
+      { "value": "1", "description": "Normal output" },
+      { "value": "2", "description": "Verbose output" },
+      { "value": "3", "description": "Very verbose output" }
+    ] }
+  ],
+  "subcommands": {
+    "check": {
+      "description": "Run system checks",
+      "flags": [
+        { "names": ["--tag"], "arg": "string", "description": "Run only checks in the given tag" },
+        { "names": ["--database"], "arg": "string", "description": "Database alias for database-related checks" },
+        { "names": ["--deploy"], "arg": "none", "description": "Include deployment checks" },
+        { "names": ["--fail-level"], "arg": "choice", "description": "Minimum message level that causes failure", "choices": [
+          { "value": "DEBUG", "description": "Fail on debug messages or higher" },
+          { "value": "INFO", "description": "Fail on info messages or higher" },
+          { "value": "WARNING", "description": "Fail on warnings or higher" },
+          { "value": "ERROR", "description": "Fail on errors or higher" },
+          { "value": "CRITICAL", "description": "Fail on critical messages" }
+        ] }
+      ]
+    },
+    "compilemessages": {
+      "description": "Compile translation message files into binary form",
+      "flags": [
+        { "names": ["-l", "--locale"], "arg": "string", "description": "Locale to process" },
+        { "names": ["-x", "--exclude"], "arg": "string", "description": "Locales to exclude" },
+        { "names": ["--ignore"], "arg": "string", "description": "Glob pattern of files to ignore" },
+        { "names": ["-f", "--use-fuzzy"], "arg": "none", "description": "Include fuzzy translations" }
+      ]
+    },
+    "createcachetable": {
+      "description": "Create database table for the cache backend",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to use" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show SQL without creating tables" }
+      ],
+      "args": [{ "type": "string", "description": "Cache table name" }]
+    },
+    "dbshell": {
+      "description": "Open a database shell for the default database",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to connect to" }
+      ]
+    },
+    "diffsettings": {
+      "description": "Display differences between current settings and defaults",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "Show all settings, not only modified ones" },
+        { "names": ["--default"], "arg": "string", "description": "Module containing default settings" },
+        { "names": ["--output"], "arg": "choice", "description": "Output format", "choices": [
+          { "value": "unified", "description": "Unified diff format" },
+          { "value": "hash", "description": "Hash-based format" }
+        ] }
+      ]
+    },
+    "dumpdata": {
+      "description": "Dump database contents as serialized data",
+      "flags": [
+        { "names": ["-f", "--format"], "arg": "choice", "description": "Serialization format", "choices": [
+          { "value": "json", "description": "JSON format" },
+          { "value": "jsonl", "description": "JSON lines format" },
+          { "value": "xml", "description": "XML format" },
+          { "value": "yaml", "description": "YAML format" }
+        ] },
+        { "names": ["-i", "--indent"], "arg": "string", "description": "Number of spaces used for indentation" },
+        { "names": ["-e", "--exclude"], "arg": "string", "description": "App or model to exclude" },
+        { "names": ["--database"], "arg": "string", "description": "Database alias to dump" },
+        { "names": ["--natural-foreign"], "arg": "none", "description": "Use natural keys for foreign key relations" },
+        { "names": ["--natural-primary"], "arg": "none", "description": "Omit primary keys for models with natural keys" },
+        { "names": ["-a", "--all"], "arg": "none", "description": "Dump all models including those with default managers" },
+        { "names": ["--pks"], "arg": "string", "description": "Comma-separated list of primary keys to dump" },
+        { "names": ["-o", "--output"], "arg": "file", "description": "Write serialized data to the given file" }
+      ],
+      "args": [{ "type": "string", "description": "App labels or model labels to dump" }]
+    },
+    "flush": {
+      "description": "Remove all data from the database and re-run sync",
+      "flags": [
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for confirmation" },
+        { "names": ["--database"], "arg": "string", "description": "Database alias to flush" },
+        { "names": ["--allow-cascade"], "arg": "none", "description": "Allow cascade deletion during flush" }
+      ]
+    },
+    "inspectdb": {
+      "description": "Introspect database tables and output Django model code",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to introspect" },
+        { "names": ["-t", "--table"], "arg": "string", "description": "Table to introspect" },
+        { "names": ["--include-partitions"], "arg": "none", "description": "Include partitioned tables" },
+        { "names": ["--include-views"], "arg": "none", "description": "Include database views" }
+      ],
+      "args": [{ "type": "string", "description": "Table names to introspect" }]
+    },
+    "loaddata": {
+      "description": "Load data from fixture files into the database",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to load data into" },
+        { "names": ["-i", "--ignorenonexistent"], "arg": "none", "description": "Ignore missing models and fields" },
+        { "names": ["-a", "--app"], "arg": "string", "description": "App label to search for fixtures" },
+        { "names": ["--format"], "arg": "string", "description": "Serialization format of fixture files" },
+        { "names": ["--exclude"], "arg": "string", "description": "App or model to exclude" }
+      ],
+      "args": [{ "type": "file", "description": "Fixture file or fixture name" }]
+    },
+    "makemessages": {
+      "description": "Create or update translation message files",
+      "flags": [
+        { "names": ["-l", "--locale"], "arg": "string", "description": "Locale to process" },
+        { "names": ["-x", "--exclude"], "arg": "string", "description": "Locales to exclude" },
+        { "names": ["-d", "--domain"], "arg": "choice", "description": "Translation domain", "choices": [
+          { "value": "django", "description": "Django template and Python strings" },
+          { "value": "djangojs", "description": "JavaScript strings" }
+        ] },
+        { "names": ["-a", "--all"], "arg": "none", "description": "Update all available locales" },
+        { "names": ["-e", "--extension"], "arg": "string", "description": "File extensions to scan" },
+        { "names": ["-s", "--symlinks"], "arg": "none", "description": "Follow symlinks to directories" },
+        { "names": ["--ignore"], "arg": "string", "description": "Glob pattern of files to ignore" },
+        { "names": ["--no-location"], "arg": "none", "description": "Do not write location comments in message files" },
+        { "names": ["--no-obsolete"], "arg": "none", "description": "Remove obsolete message strings" },
+        { "names": ["--keep-pot"], "arg": "none", "description": "Keep generated temporary .pot files" },
+        { "names": ["--add-location"], "arg": "choice", "description": "Control location comments", "choices": [
+          { "value": "full", "description": "Include full file locations" },
+          { "value": "file", "description": "Include file names only" },
+          { "value": "never", "description": "Omit location comments" }
+        ] }
+      ]
+    },
+    "makemigrations": {
+      "description": "Create new database migrations based on model changes",
+      "flags": [
+        { "names": ["-a", "--all"], "arg": "none", "description": "Create migrations for all apps" },
+        { "names": ["--app-label"], "arg": "string", "description": "Create migrations for a specific app" },
+        { "names": ["--dry-run"], "arg": "none", "description": "Show migrations without writing files" },
+        { "names": ["--merge"], "arg": "none", "description": "Enable fixing of migration conflicts" },
+        { "names": ["--empty"], "arg": "none", "description": "Create an empty migration" },
+        { "names": ["-n", "--name"], "arg": "string", "description": "Set the migration name" },
+        { "names": ["--exit"], "arg": "none", "description": "Exit with a non-zero status if changes are missing" },
+        { "names": ["--check"], "arg": "none", "description": "Exit with status indicating missing migrations" },
+        { "names": ["--check-changes"], "arg": "none", "description": "Check whether model changes exist without creating migrations" },
+        { "names": ["--no-header"], "arg": "none", "description": "Do not include generated header comments" },
+        { "names": ["--no-input"], "arg": "none", "description": "Do not prompt for input" }
+      ],
+      "args": [{ "type": "string", "description": "App labels to create migrations for" }]
+    },
+    "migrate": {
+      "description": "Apply or unapply database migrations",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to migrate" },
+        { "names": ["--fake"], "arg": "none", "description": "Mark migrations as applied without running them" },
+        { "names": ["--fake-initial"], "arg": "none", "description": "Detect and fake initial migrations for existing tables" },
+        { "names": ["--plan"], "arg": "none", "description": "Show the migration plan" },
+        { "names": ["--run-syncdb"], "arg": "none", "description": "Create tables for apps without migrations" },
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" },
+        { "names": ["--check"], "arg": "none", "description": "Exit with status indicating unapplied migrations" },
+        { "names": ["--prune"], "arg": "none", "description": "Attempt to delete nonexistent migrations from the table" }
+      ],
+      "args": [{ "type": "string", "description": "App label and optional migration name" }]
+    },
+    "optimizemigration": {
+      "description": "Optimize an existing migration's operations",
+      "flags": [
+        { "names": ["--check"], "arg": "none", "description": "Check whether the migration can be optimized" }
+      ],
+      "args": [
+        { "type": "string", "description": "App label" },
+        { "type": "string", "description": "Migration name" }
+      ]
+    },
+    "runserver": {
+      "description": "Run the Django development web server",
+      "flags": [
+        { "names": ["-6", "--ipv6"], "arg": "none", "description": "Use IPv6 address" },
+        { "names": ["--noreload"], "arg": "none", "description": "Disable the auto-reloader" },
+        { "names": ["--nothreading"], "arg": "none", "description": "Disable the thread-based server" },
+        { "names": ["--insecure"], "arg": "none", "description": "Serve static files even with DEBUG disabled" }
+      ],
+      "args": [{ "type": "string", "description": "Address and port to listen on" }]
+    },
+    "sendtestemail": {
+      "description": "Send a test email to confirm email configuration",
+      "flags": [
+        { "names": ["--managers"], "arg": "none", "description": "Send email to MANAGERS" },
+        { "names": ["--admins"], "arg": "none", "description": "Send email to ADMINS" },
+        { "names": ["--database"], "arg": "string", "description": "Database alias to use" }
+      ],
+      "args": [{ "type": "string", "description": "Recipient email address" }]
+    },
+    "shell": {
+      "description": "Run an interactive Python shell with Django loaded",
+      "flags": [
+        { "names": ["-i", "--interface"], "arg": "choice", "description": "Shell interface to use", "choices": [
+          { "value": "ipython", "description": "IPython shell" },
+          { "value": "bpython", "description": "bpython shell" },
+          { "value": "python", "description": "Plain Python shell" }
+        ] },
+        { "names": ["-c", "--command"], "arg": "string", "description": "Execute command as a string" },
+        { "names": ["--no-startup"], "arg": "none", "description": "Do not execute startup imports" },
+        { "names": ["--plain"], "arg": "none", "description": "Force a plain Python REPL" },
+        { "names": ["--database"], "arg": "string", "description": "Default database alias" }
+      ]
+    },
+    "showmigrations": {
+      "description": "Show a list of project migrations and their status",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to inspect" },
+        { "names": ["-p", "--plan"], "arg": "none", "description": "Show the migration plan" },
+        { "names": ["-l", "--list"], "arg": "none", "description": "List the migrations" }
+      ],
+      "args": [{ "type": "string", "description": "App labels to show" }]
+    },
+    "sqlflush": {
+      "description": "Print SQL statements required to flush database tables",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to target" }
+      ]
+    },
+    "sqlmigrate": {
+      "description": "Print SQL for a named migration",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to target" },
+        { "names": ["--backwards"], "arg": "none", "description": "Generate SQL for unapplying the migration" },
+        { "names": ["--verbosity"], "arg": "choice", "description": "Set output verbosity level", "choices": [
+          { "value": "0", "description": "Minimal output" },
+          { "value": "1", "description": "Normal output" },
+          { "value": "2", "description": "Verbose output" },
+          { "value": "3", "description": "Very verbose output" }
+        ] }
+      ],
+      "args": [
+        { "type": "string", "description": "App label" },
+        { "type": "string", "description": "Migration name" }
+      ]
+    },
+    "sqlsequencereset": {
+      "description": "Print SQL for resetting database sequences for an app",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to target" }
+      ],
+      "args": [{ "type": "string", "description": "App labels to reset sequences for" }]
+    },
+    "squashmigrations": {
+      "description": "Squash a set of migrations into fewer migrations",
+      "flags": [
+        { "names": ["--no-optimization"], "arg": "none", "description": "Do not optimize the squashed migration" },
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" }
+      ],
+      "args": [
+        { "type": "string", "description": "App label" },
+        { "type": "string", "description": "Migration name" }
+      ]
+    },
+    "startapp": {
+      "description": "Create a new Django application directory structure",
+      "flags": [
+        { "names": ["--template"], "arg": "file", "description": "Directory or archive to use as an app template" },
+        { "names": ["-e", "--extension"], "arg": "string", "description": "File extension to render as a template" },
+        { "names": ["-n", "--name"], "arg": "string", "description": "File name to render as a template" },
+        { "names": ["-x", "--exclude"], "arg": "string", "description": "Glob pattern of files to exclude" }
+      ],
+      "args": [{ "type": "string", "description": "Application name" }]
+    },
+    "startproject": {
+      "description": "Create a new Django project directory structure",
+      "flags": [
+        { "names": ["--template"], "arg": "file", "description": "Directory or archive to use as a project template" },
+        { "names": ["-e", "--extension"], "arg": "string", "description": "File extension to render as a template" },
+        { "names": ["-n", "--name"], "arg": "string", "description": "File name to render as a template" },
+        { "names": ["-x", "--exclude"], "arg": "string", "description": "Glob pattern of files to exclude" }
+      ],
+      "args": [{ "type": "string", "description": "Project name" }]
+    },
+    "test": {
+      "description": "Run tests for installed Django applications",
+      "flags": [
+        { "names": ["-v", "--verbosity"], "arg": "choice", "description": "Set output verbosity level", "choices": [
+          { "value": "0", "description": "Minimal output" },
+          { "value": "1", "description": "Normal output" },
+          { "value": "2", "description": "Verbose output" },
+          { "value": "3", "description": "Very verbose output" }
+        ] },
+        { "names": ["--settings"], "arg": "string", "description": "Python path to a Django settings module" },
+        { "names": ["--pythonpath"], "arg": "directory", "description": "Directory to add to the Python import path" },
+        { "names": ["-f", "--failfast"], "arg": "none", "description": "Stop running tests after the first failure" },
+        { "names": ["-k", "--keepdb"], "arg": "none", "description": "Preserve the test database between runs" },
+        { "names": ["-r", "--reverse"], "arg": "none", "description": "Run test cases in reverse order" },
+        { "names": ["--debug-mode"], "arg": "none", "description": "Set DEBUG to True before running tests" },
+        { "names": ["--debug-sql"], "arg": "none", "description": "Print SQL queries for failing tests" },
+        { "names": ["-p", "--parallel"], "arg": "string", "description": "Run tests in parallel processes" },
+        { "names": ["-t", "--tag"], "arg": "string", "description": "Run only tests with the given tag" },
+        { "names": ["-T", "--exclude-tag"], "arg": "string", "description": "Exclude tests with the given tag" },
+        { "names": ["--pattern"], "arg": "string", "description": "Test file name pattern to discover" },
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" }
+      ],
+      "args": [{ "type": "string", "description": "Test label or dotted path to run" }]
+    },
+    "testserver": {
+      "description": "Run the development server with data loaded from fixtures",
+      "flags": [
+        { "names": ["--addrport"], "arg": "string", "description": "Address and port to listen on" },
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" }
+      ],
+      "args": [{ "type": "file", "description": "Fixture file to load" }]
+    },
+    "changepassword": {
+      "description": "Change the password of a user account",
+      "flags": [
+        { "names": ["--database"], "arg": "string", "description": "Database alias to use" }
+      ],
+      "args": [{ "type": "string", "description": "Username to change password for" }]
+    },
+    "createsuperuser": {
+      "description": "Create a superuser account",
+      "flags": [
+        { "names": ["--username"], "arg": "string", "description": "Superuser username" },
+        { "names": ["--email"], "arg": "string", "description": "Superuser email address" },
+        { "names": ["--database"], "arg": "string", "description": "Database alias to use" },
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" }
+      ]
+    },
+    "collectstatic": {
+      "description": "Collect static files into the static root directory",
+      "flags": [
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" },
+        { "names": ["--clear"], "arg": "none", "description": "Clear the static root directory before collecting" },
+        { "names": ["-n", "--dry-run"], "arg": "none", "description": "Show what would be done without collecting" },
+        { "names": ["-l", "--link"], "arg": "none", "description": "Create symbolic links to static files" },
+        { "names": ["--ignore"], "arg": "string", "description": "Glob pattern of static files to ignore" }
+      ]
+    },
+    "findstatic": {
+      "description": "Find static files in configured static directories",
+      "flags": [
+        { "names": ["--first"], "arg": "none", "description": "Stop after the first matching file" },
+        { "names": ["-v", "--verbosity"], "arg": "choice", "description": "Set output verbosity level", "choices": [
+          { "value": "0", "description": "Minimal output" },
+          { "value": "1", "description": "Normal output" },
+          { "value": "2", "description": "Verbose output" },
+          { "value": "3", "description": "Very verbose output" }
+        ] }
+      ],
+      "args": [{ "type": "string", "description": "Static file path to find" }]
+    },
+    "remove_stale_contenttypes": {
+      "description": "Delete stale content types from the database",
+      "flags": [
+        { "names": ["--noinput", "--no-input"], "arg": "none", "description": "Do not prompt for input" },
+        { "names": ["--database"], "arg": "string", "description": "Database alias to use" }
+      ]
+    },
+    "clearsessions": {
+      "description": "Remove expired sessions from the database"
+    },
+    "help": {
+      "description": "Show help for a management command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  }
+}

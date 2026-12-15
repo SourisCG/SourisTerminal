@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "command": "Select-String",
+  "description": "Find text and patterns in strings and files",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Pattern"], "arg": "string", "description": "Text or regex pattern to find"},
+    {"names": ["-Path"], "arg": "string", "description": "Path to files to search"},
+    {"names": ["-LiteralPath"], "arg": "string", "description": "Path used literally without wildcard expansion"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Object containing text to search"},
+    {"names": ["-SimpleMatch"], "arg": "none", "description": "Use simple string match instead of regex"},
+    {"names": ["-CaseSensitive"], "arg": "none", "description": "Make matching case-sensitive"},
+    {"names": ["-Context"], "arg": "string", "description": "Capture lines before and after match"},
+    {"names": ["-AllMatches"], "arg": "none", "description": "Find all matches in each line"},
+    {"names": ["-NotMatch"], "arg": "none", "description": "Find lines not matching pattern"},
+    {"names": ["-Quiet"], "arg": "none", "description": "Return boolean result instead of matches"},
+    {"names": ["-List"], "arg": "none", "description": "Return only first match per file"},
+    {"names": ["-Raw"], "arg": "none", "description": "Return only matched strings"},
+    {"names": ["-Encoding"], "arg": "choice", "description": "Encoding used to read files", "choices": [
+      {"value": "ascii", "description": "ASCII encoding"},
+      {"value": "bigendianunicode", "description": "UTF-16 big-endian"},
+      {"value": "oem", "description": "Default OEM code page"},
+      {"value": "unicode", "description": "UTF-16 little-endian"},
+      {"value": "utf7", "description": "UTF-7 encoding"},
+      {"value": "utf8", "description": "UTF-8 encoding"},
+      {"value": "utf8BOM", "description": "UTF-8 with byte order mark"},
+      {"value": "utf8NoBOM", "description": "UTF-8 without byte order mark"},
+      {"value": "utf32", "description": "UTF-32 encoding"},
+      {"value": "ansi", "description": "System ANSI code page"}
+    ]},
+    {"names": ["-Include"], "arg": "string", "description": "Include only files matching pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude files matching pattern"},
+    {"names": ["-Culture"], "arg": "string", "description": "Culture for case-insensitive matching"},
+    {"names": ["-NoEmphasis"], "arg": "none", "description": "Do not highlight matching text"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Pattern to match"},
+    {"type": "file", "description": "File to search"}
+  ]
+}

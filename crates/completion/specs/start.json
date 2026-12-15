@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "command": "start",
+  "description": "Start a separate window to run a program or command",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/d"], "arg": "directory", "description": "Specify startup directory"},
+    {"names": ["/i"], "arg": "none", "description": "Start command with original environment"},
+    {"names": ["/min"], "arg": "none", "description": "Start window minimized"},
+    {"names": ["/max"], "arg": "none", "description": "Start window maximized"},
+    {"names": ["/low"], "arg": "none", "description": "Start process with low priority"},
+    {"names": ["/normal"], "arg": "none", "description": "Start process with normal priority"},
+    {"names": ["/high"], "arg": "none", "description": "Start process with high priority"},
+    {"names": ["/realtime"], "arg": "none", "description": "Start process with real-time priority"},
+    {"names": ["/abovenormal"], "arg": "none", "description": "Start process with above-normal priority"},
+    {"names": ["/belownormal"], "arg": "none", "description": "Start process with below-normal priority"},
+    {"names": ["/affinity"], "arg": "string", "description": "Set processor affinity mask"},
+    {"names": ["/b"], "arg": "none", "description": "Start application without opening new window"},
+    {"names": ["/wait"], "arg": "none", "description": "Wait for started application to exit"},
+    {"names": ["/machine"], "arg": "string", "description": "Specify machine architecture"},
+    {"names": ["/node"], "arg": "string", "description": "Specify preferred NUMA node"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Program, command, or URL to start"},
+    {"type": "string", "description": "Arguments passed to started program"}
+  ]
+}

@@ -1,0 +1,700 @@
+{
+  "version": 1,
+  "command": "dpkg",
+  "description": "Debian package manager",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-i", "--install"], "arg": "file", "description": "Install or upgrade packages"},
+    {"names": ["--unpack"], "arg": "file", "description": "Unpack a package"},
+    {"names": ["--configure"], "arg": "string", "description": "Configure unpacked packages"},
+    {"names": ["-r", "--remove"], "arg": "string", "description": "Remove packages"},
+    {"names": ["-P", "--purge"], "arg": "string", "description": "Remove packages and configuration files"},
+    {"names": ["--triggers-only"], "arg": "string", "description": "Process only triggers"},
+    {"names": ["-V", "--verify"], "arg": "string", "description": "Verify package integrity"},
+    {"names": ["-C", "--audit"], "arg": "none", "description": "Check for missing files"},
+    {"names": ["-l", "--list"], "arg": "string", "description": "List packages matching pattern"},
+    {"names": ["-L", "--listfiles"], "arg": "string", "description": "List files owned by packages"},
+    {"names": ["-s", "--status"], "arg": "string", "description": "Show package status"},
+    {"names": ["-S", "--search"], "arg": "file", "description": "Find packages owning files"},
+    {"names": ["-I", "--info"], "arg": "file", "description": "Show package control information"},
+    {"names": ["-c", "--contents"], "arg": "file", "description": "List package contents"},
+    {"names": ["-x", "--extract"], "arg": "file", "description": "Extract package files"},
+    {"names": ["-X", "--vextract"], "arg": "file", "description": "Extract package files verbosely"},
+    {"names": ["-b", "--build"], "arg": "directory", "description": "Build a Debian package"},
+    {"names": ["-e", "--control"], "arg": "file", "description": "Extract control information"},
+    {"names": ["--get-selections"], "arg": "none", "description": "List package selections"},
+    {"names": ["--set-selections"], "arg": "none", "description": "Set package selections from stdin"},
+    {"names": ["--clear-selections"], "arg": "none", "description": "Clear package selections"},
+    {"names": ["--update-avail"], "arg": "file", "description": "Update available package information"},
+    {"names": ["--merge-avail"], "arg": "file", "description": "Merge available package information"},
+    {"names": ["--print-architecture"], "arg": "none", "description": "Print dpkg architecture"},
+    {"names": ["--print-foreign-architectures"], "arg": "none", "description": "Print foreign architectures"},
+    {"names": ["--add-architecture"], "arg": "string", "description": "Add a foreign architecture"},
+    {"names": ["--remove-architecture"], "arg": "string", "description": "Remove a foreign architecture"},
+    {"names": ["--compare-versions"], "arg": "string", "description": "Compare version numbers"},
+    {"names": ["--assert-feature"], "arg": "string", "description": "Test support for a feature"},
+    {"names": ["--assert-supported"], "arg": "string", "description": "Check whether feature is supported"},
+    {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+    {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+    {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+    {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+    {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+    {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+    {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+    {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+    {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+    {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+    {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+    {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+    {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+    {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+    {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+    {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+    {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+    {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+    {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+    {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+    {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+    {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install or upgrade packages",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian packages"}
+      ]
+    },
+    "unpack": {
+      "description": "Unpack a package without configuring it",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian packages"}
+      ]
+    },
+    "configure": {
+      "description": "Configure unpacked packages",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "remove": {
+      "description": "Remove installed packages",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "purge": {
+      "description": "Remove packages and configuration files",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "triggers-only": {
+      "description": "Process only triggers",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "verify": {
+      "description": "Verify package integrity",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "audit": {
+      "description": "Check for missing files",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "list": {
+      "description": "List packages matching pattern",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Pattern"}
+      ]
+    },
+    "listfiles": {
+      "description": "List files owned by packages",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "status": {
+      "description": "Show package status",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "string", "description": "Packages"}
+      ]
+    },
+    "search": {
+      "description": "Find packages owning files",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Files"}
+      ]
+    },
+    "info": {
+      "description": "Show package control information",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian packages"}
+      ]
+    },
+    "contents": {
+      "description": "List contents of package files",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian packages"}
+      ]
+    },
+    "extract": {
+      "description": "Extract package files",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian packages"}
+      ]
+    },
+    "vextract": {
+      "description": "Extract package files verbosely",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian packages"}
+      ]
+    },
+    "build": {
+      "description": "Build a Debian package",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Package directory"}
+      ]
+    },
+    "control": {
+      "description": "Extract control information",
+      "flags": [
+        {"names": ["--root"], "arg": "directory", "description": "Use the given directory as root"},
+        {"names": ["--admindir"], "arg": "directory", "description": "Use the given administrative directory"},
+        {"names": ["--instdir"], "arg": "directory", "description": "Use the given installation directory"},
+        {"names": ["--log"], "arg": "file", "description": "Log status changes to the given file"},
+        {"names": ["--no-act", "--simulate", "--dry-run"], "arg": "none", "description": "Do not perform any changes"},
+        {"names": ["--force-depends"], "arg": "none", "description": "Ignore dependency errors"},
+        {"names": ["--force-confnew"], "arg": "none", "description": "Use new configuration file on conflict"},
+        {"names": ["--force-confold"], "arg": "none", "description": "Keep old configuration file on conflict"},
+        {"names": ["--force-overwrite"], "arg": "none", "description": "Overwrite files from other packages"},
+        {"names": ["--force-remove-reinstreq"], "arg": "none", "description": "Remove packages marked reinst-required"},
+        {"names": ["--force-architecture"], "arg": "none", "description": "Force architecture mismatch"},
+        {"names": ["--force-bad-path"], "arg": "none", "description": "Allow paths with leading slash"},
+        {"names": ["--force-all"], "arg": "none", "description": "Force all operations"},
+        {"names": ["--refuse-downgrade"], "arg": "none", "description": "Refuse to downgrade packages"},
+        {"names": ["--no-debsig"], "arg": "none", "description": "Do not verify package signatures"},
+        {"names": ["--no-triggers"], "arg": "none", "description": "Do not run trigger processing"},
+        {"names": ["--no-pager"], "arg": "none", "description": "Do not use a pager"},
+        {"names": ["--ignore-depends"], "arg": "string", "description": "Ignore dependency on the package"},
+        {"names": ["--auto-deconfigure"], "arg": "none", "description": "Deconfigure packages affected by removal"},
+        {"names": ["--status-fd"], "arg": "string", "description": "Send status messages to file descriptor"},
+        {"names": ["--debug"], "arg": "string", "description": "Enable debugging"},
+        {"names": ["--verify-format"], "arg": "choice", "description": "Set verify output format", "choices": [{"value": "rpm", "description": "RPM-style verify output"}]},
+        {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+        {"names": ["--version"], "arg": "none", "description": "Show version information"}
+      ],
+      "args": [
+        {"type": "file", "description": "Debian package"}
+      ]
+    },
+    "compare-versions": {
+      "description": "Compare Debian version numbers",
+      "args": [
+        {"type": "string", "description": "First version"},
+        {"type": "string", "description": "Comparison operator"},
+        {"type": "string", "description": "Second version"}
+      ]
+    },
+    "get-selections": {
+      "description": "List package selections"
+    },
+    "set-selections": {
+      "description": "Set package selections from stdin"
+    },
+    "clear-selections": {
+      "description": "Clear package selections"
+    },
+    "update-avail": {
+      "description": "Update available package information",
+      "args": [
+        {"type": "file", "description": "Packages file"}
+      ]
+    },
+    "merge-avail": {
+      "description": "Merge available package information",
+      "args": [
+        {"type": "file", "description": "Packages file"}
+      ]
+    },
+    "print-architecture": {
+      "description": "Print dpkg architecture"
+    },
+    "print-foreign-architectures": {
+      "description": "Print foreign architectures"
+    },
+    "add-architecture": {
+      "description": "Add a foreign architecture",
+      "args": [
+        {"type": "string", "description": "Architecture"}
+      ]
+    },
+    "remove-architecture": {
+      "description": "Remove a foreign architecture",
+      "args": [
+        {"type": "string", "description": "Architecture"}
+      ]
+    },
+    "assert-feature": {
+      "description": "Test whether dpkg supports a feature",
+      "args": [
+        {"type": "string", "description": "Feature"}
+      ]
+    },
+    "assert-supported": {
+      "description": "Check whether a feature is supported",
+      "args": [
+        {"type": "string", "description": "Feature"}
+      ]
+    }
+  }
+}

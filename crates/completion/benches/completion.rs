@@ -5,7 +5,7 @@ use std::sync::Arc;
 use criterion::{Criterion, criterion_group, criterion_main};
 use souris_command_history::{HistoryConfig, HistoryStore};
 use souris_completion::{
-    CompletionEngine, CompletionRequest, DEFAULT_COMPLETION_LIMIT, SpecRegistry,
+    CompletionEngine, CompletionRequest, DEFAULT_COMPLETION_LIMIT, ShellContext, SpecRegistry,
 };
 
 fn bench_completion_query(c: &mut Criterion) {
@@ -36,6 +36,7 @@ fn bench_completion_query(c: &mut Criterion) {
         cursor_byte: 14,
         cwd: PathBuf::from(dir.path()),
         limit: DEFAULT_COMPLETION_LIMIT,
+        shell: ShellContext::any(),
     };
     c.bench_function("completion_full_sync_query", |b| {
         b.iter(|| {

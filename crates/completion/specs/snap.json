@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "command": "snap",
+  "description": "Snap package manager",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show snap version"},
+    {"names": ["--verbose"], "arg": "none", "description": "Show more verbose output"},
+    {"names": ["--debug"], "arg": "none", "description": "Enable debug output"},
+    {"names": ["--color"], "arg": "choice", "description": "Control color output", "choices": [{"value": "auto", "description": "Use color when appropriate"}, {"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}]},
+    {"names": ["--unicode"], "arg": "choice", "description": "Control Unicode output", "choices": [{"value": "auto", "description": "Use Unicode when appropriate"}, {"value": "always", "description": "Always use Unicode"}, {"value": "never", "description": "Never use Unicode"}]}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install snaps",
+      "flags": [
+        {"names": ["--classic"], "arg": "none", "description": "Use classic confinement"},
+        {"names": ["--devmode"], "arg": "none", "description": "Use devmode confinement"},
+        {"names": ["--jailmode"], "arg": "none", "description": "Use jailmode confinement"},
+        {"names": ["--dangerous"], "arg": "none", "description": "Install without verification"},
+        {"names": ["--channel"], "arg": "string", "description": "Channel to install from"},
+        {"names": ["--revision"], "arg": "string", "description": "Revision to install"},
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for installation to finish"},
+        {"names": ["--no-confirm"], "arg": "none", "description": "Do not ask for confirmation"},
+        {"names": ["--ignore-running"], "arg": "none", "description": "Ignore running snap processes"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps to install"}
+      ]
+    },
+    "remove": {
+      "description": "Remove snaps",
+      "flags": [
+        {"names": ["--purge"], "arg": "none", "description": "Remove the snap's data"},
+        {"names": ["--revision"], "arg": "string", "description": "Revision to remove"},
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for removal to finish"},
+        {"names": ["--no-confirm"], "arg": "none", "description": "Do not ask for confirmation"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps to remove"}
+      ]
+    },
+    "refresh": {
+      "description": "Refresh snaps",
+      "flags": [
+        {"names": ["--channel"], "arg": "string", "description": "Channel to refresh from"},
+        {"names": ["--revision"], "arg": "string", "description": "Revision to refresh to"},
+        {"names": ["--classic"], "arg": "none", "description": "Use classic confinement"},
+        {"names": ["--devmode"], "arg": "none", "description": "Use devmode confinement"},
+        {"names": ["--jailmode"], "arg": "none", "description": "Use jailmode confinement"},
+        {"names": ["--dangerous"], "arg": "none", "description": "Refresh without verification"},
+        {"names": ["--hold"], "arg": "none", "description": "Hold automatic refreshes"},
+        {"names": ["--unhold"], "arg": "none", "description": "Remove refresh hold"},
+        {"names": ["--amend"], "arg": "none", "description": "Amend refresh configuration"},
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for refresh to finish"},
+        {"names": ["--no-confirm"], "arg": "none", "description": "Do not ask for confirmation"},
+        {"names": ["--list"], "arg": "none", "description": "List held snaps"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps to refresh"}
+      ]
+    },
+    "revert": {
+      "description": "Revert snaps to a previous revision",
+      "flags": [
+        {"names": ["--revision"], "arg": "string", "description": "Revision to revert to"},
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for revert to finish"},
+        {"names": ["--no-confirm"], "arg": "none", "description": "Do not ask for confirmation"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps to revert"}
+      ]
+    },
+    "list": {
+      "description": "List installed snaps",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all snaps"},
+        {"names": ["--wide"], "arg": "none", "description": "Show more columns"},
+        {"names": ["--abs-time"], "arg": "none", "description": "Show absolute times"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snap names"}
+      ]
+    },
+    "info": {
+      "description": "Show snap information",
+      "flags": [
+        {"names": ["--verbose"], "arg": "none", "description": "Show more details"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps"}
+      ]
+    },
+    "find": {
+      "description": "Find snaps in the store",
+      "flags": [
+        {"names": ["--section"], "arg": "string", "description": "Restrict search to a section"},
+        {"names": ["--wide"], "arg": "none", "description": "Show more columns"},
+        {"names": ["--private"], "arg": "none", "description": "Search private snaps"},
+        {"names": ["--devmode"], "arg": "none", "description": "Search devmode snaps"},
+        {"names": ["--channel"], "arg": "string", "description": "Search in a specific channel"}
+      ],
+      "args": [
+        {"type": "string", "description": "Search query"}
+      ]
+    },
+    "search": {
+      "description": "Search for snaps in the store",
+      "args": [
+        {"type": "string", "description": "Search query"}
+      ]
+    },
+    "changes": {
+      "description": "List changes",
+      "flags": [
+        {"names": ["--abs-time"], "arg": "none", "description": "Show absolute times"},
+        {"names": ["--filter"], "arg": "choice", "description": "Filter changes", "choices": [{"value": "all", "description": "All changes"}, {"value": "ready", "description": "Ready changes"}, {"value": "in-progress", "description": "In-progress changes"}]}
+      ],
+      "args": [
+        {"type": "string", "description": "Change IDs"}
+      ]
+    },
+    "tasks": {
+      "description": "List tasks for changes",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all tasks"}
+      ],
+      "args": [
+        {"type": "string", "description": "Change IDs"}
+      ]
+    },
+    "abort": {
+      "description": "Abort changes",
+      "args": [
+        {"type": "string", "description": "Change IDs"}
+      ]
+    },
+    "disable": {
+      "description": "Disable snaps",
+      "flags": [
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for completion"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps"}
+      ]
+    },
+    "enable": {
+      "description": "Enable snaps",
+      "flags": [
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for completion"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps"}
+      ]
+    },
+    "start": {
+      "description": "Start snap services",
+      "flags": [
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for start"}
+      ],
+      "args": [
+        {"type": "string", "description": "Services"}
+      ]
+    },
+    "stop": {
+      "description": "Stop snap services",
+      "flags": [
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for stop"}
+      ],
+      "args": [
+        {"type": "string", "description": "Services"}
+      ]
+    },
+    "restart": {
+      "description": "Restart snap services",
+      "flags": [
+        {"names": ["--no-wait"], "arg": "none", "description": "Do not wait for restart"},
+        {"names": ["--reload"], "arg": "none", "description": "Reload services instead of restarting"}
+      ],
+      "args": [
+        {"type": "string", "description": "Services"}
+      ]
+    },
+    "services": {
+      "description": "Manage snap services",
+      "flags": [
+        {"names": ["--enable"], "arg": "none", "description": "Enable services"},
+        {"names": ["--disable"], "arg": "none", "description": "Disable services"}
+      ],
+      "args": [
+        {"type": "string", "description": "Services"}
+      ]
+    },
+    "logs": {
+      "description": "Show snap logs",
+      "flags": [
+        {"names": ["--follow"], "arg": "none", "description": "Follow log output"},
+        {"names": ["-n"], "arg": "string", "description": "Number of lines to show"},
+        {"names": ["--abs-time"], "arg": "none", "description": "Show absolute times"}
+      ],
+      "args": [
+        {"type": "string", "description": "Services"}
+      ]
+    },
+    "connect": {
+      "description": "Connect plugs and slots",
+      "args": [
+        {"type": "string", "description": "Snap and plug or slot"}
+      ]
+    },
+    "disconnect": {
+      "description": "Disconnect plugs and slots",
+      "args": [
+        {"type": "string", "description": "Snap and plug or slot"}
+      ]
+    },
+    "interfaces": {
+      "description": "List interfaces",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all interfaces"},
+        {"names": ["--no-essential"], "arg": "none", "description": "Do not list essential interfaces"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps"}
+      ]
+    },
+    "connections": {
+      "description": "List connections",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all connections"},
+        {"names": ["--no-essential"], "arg": "none", "description": "Do not list essential interfaces"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps"}
+      ]
+    },
+    "run": {
+      "description": "Run a snap command",
+      "args": [
+        {"type": "string", "description": "Snap and command"}
+      ]
+    },
+    "try": {
+      "description": "Try a snap temporarily",
+      "flags": [
+        {"names": ["--devmode"], "arg": "none", "description": "Use devmode confinement"},
+        {"names": ["--classic"], "arg": "none", "description": "Use classic confinement"},
+        {"names": ["--jailmode"], "arg": "none", "description": "Use jailmode confinement"},
+        {"names": ["--dangerous"], "arg": "none", "description": "Try without verification"}
+      ],
+      "args": [
+        {"type": "file", "description": "Snap file"}
+      ]
+    },
+    "pack": {
+      "description": "Pack a snap directory into a snap file",
+      "flags": [
+        {"names": ["--check-skeleton"], "arg": "none", "description": "Validate snapcraft.yaml only"},
+        {"names": ["--filename"], "arg": "file", "description": "Output snap filename"}
+      ],
+      "args": [
+        {"type": "directory", "description": "Snap source directory"}
+      ]
+    },
+    "sign": {
+      "description": "Sign a snap",
+      "args": [
+        {"type": "file", "description": "Snap file"}
+      ]
+    },
+    "known": {
+      "description": "List known store sections",
+      "flags": [
+        {"names": ["--remote"], "arg": "none", "description": "Show remote sections"},
+        {"names": ["--all"], "arg": "none", "description": "Show all sections"}
+      ]
+    },
+    "download": {
+      "description": "Download snaps from the store",
+      "flags": [
+        {"names": ["--channel"], "arg": "string", "description": "Channel to download from"},
+        {"names": ["--revision"], "arg": "string", "description": "Revision to download"},
+        {"names": ["--basename"], "arg": "string", "description": "Base name for downloaded file"},
+        {"names": ["--target-directory"], "arg": "directory", "description": "Directory to download into"},
+        {"names": ["--no-progress"], "arg": "none", "description": "Do not show progress"}
+      ],
+      "args": [
+        {"type": "string", "description": "Snaps to download"}
+      ]
+    },
+    "watch": {
+      "description": "Watch a change",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Watch all changes"}
+      ],
+      "args": [
+        {"type": "string", "description": "Change IDs"}
+      ]
+    },
+    "warnings": {
+      "description": "List warnings",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all warnings"},
+        {"names": ["--abs-time"], "arg": "none", "description": "Show absolute times"}
+      ]
+    },
+    "okay": {
+      "description": "Acknowledge warnings",
+      "args": [
+        {"type": "string", "description": "Warning keys"}
+      ]
+    },
+    "wait": {
+      "description": "Wait for a change to complete",
+      "args": [
+        {"type": "string", "description": "Change ID"}
+      ]
+    },
+    "model": {
+      "description": "Show the device model"
+    },
+    "confinement": {
+      "description": "Show the confinement mode"
+    },
+    "get": {
+      "description": "Show snap configuration options",
+      "args": [
+        {"type": "string", "description": "Snap and keys"}
+      ]
+    },
+    "set": {
+      "description": "Set snap configuration options",
+      "args": [
+        {"type": "string", "description": "Snap and key=value pairs"}
+      ]
+    },
+    "unset": {
+      "description": "Unset snap configuration options",
+      "args": [
+        {"type": "string", "description": "Snap and keys"}
+      ]
+    },
+    "alias": {
+      "description": "Create command aliases",
+      "args": [
+        {"type": "string", "description": "Snap and aliases"}
+      ]
+    },
+    "unalias": {
+      "description": "Remove command aliases",
+      "args": [
+        {"type": "string", "description": "Snap and aliases"}
+      ]
+    },
+    "prefer": {
+      "description": "Prefer aliases from a snap",
+      "args": [
+        {"type": "string", "description": "Snap"}
+      ]
+    },
+    "version": {
+      "description": "Show snap version"
+    },
+    "help": {
+      "description": "Show help information",
+      "args": [
+        {"type": "string", "description": "Command"}
+      ]
+    },
+    "debug": {
+      "description": "Debug snap operations",
+      "args": [
+        {"type": "string", "description": "Subcommand"}
+      ]
+    },
+    "api": {
+      "description": "Access the local snapd API",
+      "args": [
+        {"type": "string", "description": "API endpoint"}
+      ]
+    }
+  }
+}

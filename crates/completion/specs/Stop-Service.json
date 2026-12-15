@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "command": "Stop-Service",
+  "description": "Stop one or more running services",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Service names to stop"},
+    {"names": ["-DisplayName"], "arg": "string", "description": "Display names of services to stop"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Service object to stop"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return stopped services to pipeline"},
+    {"names": ["-Force"], "arg": "none", "description": "Stop service even with dependent services"},
+    {"names": ["-NoWait"], "arg": "none", "description": "Return immediately without waiting for stop"},
+    {"names": ["-Include"], "arg": "string", "description": "Include services matching pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude services matching pattern"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without executing"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before execution"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Service name to stop"}
+  ]
+}

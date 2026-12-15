@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "command": "vite",
+  "description": "Next generation frontend tooling and development server",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show Vite version" },
+    { "names": ["-c", "--config"], "arg": "file", "description": "Use a specific config file" },
+    { "names": ["--configLoader"], "arg": "choice", "description": "Config loading strategy", "choices": [
+      { "value": "runner", "description": "Load config in a separate runner process" },
+      { "value": "native", "description": "Load config natively" },
+      { "value": "bundle", "description": "Bundle config before loading" }
+    ] },
+    { "names": ["--base"], "arg": "string", "description": "Public base path" },
+    { "names": ["-d", "--debug"], "arg": "string", "description": "Enable debug output and optional filter" },
+    { "names": ["-f", "--filter"], "arg": "string", "description": "Filter debug logs by pattern" },
+    { "names": ["--clearScreen"], "arg": "none", "description": "Allow or disable clearing the screen" },
+    { "names": ["--profile"], "arg": "none", "description": "Start the built-in CPU profiler" },
+    { "names": ["-l", "--logLevel"], "arg": "choice", "description": "Set log level", "choices": [
+      { "value": "info", "description": "Informational logs" },
+      { "value": "warn", "description": "Warnings and errors" },
+      { "value": "error", "description": "Errors only" },
+      { "value": "silent", "description": "No logs" }
+    ] },
+    { "names": ["--root"], "arg": "directory", "description": "Project root directory" }
+  ],
+  "subcommands": {
+    "dev": {
+      "description": "Start the Vite development server",
+      "flags": [
+        { "names": ["-c", "--config"], "arg": "file", "description": "Use a specific config file" },
+        { "names": ["--configLoader"], "arg": "choice", "description": "Config loading strategy", "choices": [
+          { "value": "runner", "description": "Load config in a separate runner process" },
+          { "value": "native", "description": "Load config natively" },
+          { "value": "bundle", "description": "Bundle config before loading" }
+        ] },
+        { "names": ["--host", "-H"], "arg": "string", "description": "Hostname or IP address to listen on" },
+        { "names": ["--port", "-p"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--strictPort"], "arg": "none", "description": "Exit if the specified port is already in use" },
+        { "names": ["--https"], "arg": "none", "description": "Use HTTPS" },
+        { "names": ["--open", "-o"], "arg": "string", "description": "Open the app in the browser on startup" },
+        { "names": ["--cors"], "arg": "none", "description": "Enable CORS for the dev server" },
+        { "names": ["--force"], "arg": "none", "description": "Force dependency pre-bundling" },
+        { "names": ["--mode", "-m"], "arg": "string", "description": "Set environment mode" },
+        { "names": ["--base"], "arg": "string", "description": "Public base path" },
+        { "names": ["--clearScreen"], "arg": "none", "description": "Allow or disable clearing the screen" },
+        { "names": ["--debug", "-d"], "arg": "string", "description": "Enable debug output and optional filter" },
+        { "names": ["--filter", "-f"], "arg": "string", "description": "Filter debug logs by pattern" },
+        { "names": ["--logLevel", "-l"], "arg": "choice", "description": "Set log level", "choices": [
+          { "value": "info", "description": "Informational logs" },
+          { "value": "warn", "description": "Warnings and errors" },
+          { "value": "error", "description": "Errors only" },
+          { "value": "silent", "description": "No logs" }
+        ] },
+        { "names": ["--profile"], "arg": "none", "description": "Start the built-in CPU profiler" },
+        { "names": ["--root"], "arg": "directory", "description": "Project root directory" }
+      ],
+      "args": [{ "type": "directory", "description": "Project root directory" }]
+    },
+    "build": {
+      "description": "Build the project for production",
+      "flags": [
+        { "names": ["-c", "--config"], "arg": "file", "description": "Use a specific config file" },
+        { "names": ["--configLoader"], "arg": "choice", "description": "Config loading strategy", "choices": [
+          { "value": "runner", "description": "Load config in a separate runner process" },
+          { "value": "native", "description": "Load config natively" },
+          { "value": "bundle", "description": "Bundle config before loading" }
+        ] },
+        { "names": ["--target"], "arg": "string", "description": "Browser compatibility target" },
+        { "names": ["--outDir"], "arg": "directory", "description": "Output directory for build artifacts" },
+        { "names": ["--assetsDir"], "arg": "directory", "description": "Directory for generated assets" },
+        { "names": ["--assetsInlineLimit"], "arg": "string", "description": "Asset size limit for inlining in bytes" },
+        { "names": ["--sourcemap"], "arg": "string", "description": "Generate source maps" },
+        { "names": ["--minify"], "arg": "string", "description": "Minification strategy or tool" },
+        { "names": ["--manifest"], "arg": "none", "description": "Generate a build manifest" },
+        { "names": ["--ssrManifest"], "arg": "none", "description": "Generate an SSR manifest" },
+        { "names": ["--ssr"], "arg": "string", "description": "Build an SSR entry point" },
+        { "names": ["--watch"], "arg": "none", "description": "Rebuild on source file changes" },
+        { "names": ["--emptyOutDir"], "arg": "none", "description": "Clear the output directory before building" },
+        { "names": ["--copyPublicDir"], "arg": "none", "description": "Copy the public directory to output" },
+        { "names": ["--lib"], "arg": "string", "description": "Build in library mode" },
+        { "names": ["--cssCodeSplit"], "arg": "none", "description": "Split CSS by async chunk" },
+        { "names": ["--cssTarget"], "arg": "string", "description": "CSS browser compatibility target" },
+        { "names": ["--mode", "-m"], "arg": "string", "description": "Set environment mode" },
+        { "names": ["--base"], "arg": "string", "description": "Public base path" },
+        { "names": ["--clearScreen"], "arg": "none", "description": "Allow or disable clearing the screen" },
+        { "names": ["--debug", "-d"], "arg": "string", "description": "Enable debug output and optional filter" },
+        { "names": ["--filter", "-f"], "arg": "string", "description": "Filter debug logs by pattern" },
+        { "names": ["--logLevel", "-l"], "arg": "choice", "description": "Set log level", "choices": [
+          { "value": "info", "description": "Informational logs" },
+          { "value": "warn", "description": "Warnings and errors" },
+          { "value": "error", "description": "Errors only" },
+          { "value": "silent", "description": "No logs" }
+        ] },
+        { "names": ["--profile"], "arg": "none", "description": "Start the built-in CPU profiler" },
+        { "names": ["--root"], "arg": "directory", "description": "Project root directory" }
+      ],
+      "args": [{ "type": "directory", "description": "Project root directory" }]
+    },
+    "preview": {
+      "description": "Preview the production build locally",
+      "flags": [
+        { "names": ["-c", "--config"], "arg": "file", "description": "Use a specific config file" },
+        { "names": ["--host", "-H"], "arg": "string", "description": "Hostname or IP address to listen on" },
+        { "names": ["--port", "-p"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--strictPort"], "arg": "none", "description": "Exit if the specified port is already in use" },
+        { "names": ["--https"], "arg": "none", "description": "Use HTTPS" },
+        { "names": ["--open", "-o"], "arg": "string", "description": "Open the app in the browser on startup" },
+        { "names": ["--outDir"], "arg": "directory", "description": "Build output directory to serve" },
+        { "names": ["--mode", "-m"], "arg": "string", "description": "Set environment mode" },
+        { "names": ["--base"], "arg": "string", "description": "Public base path" },
+        { "names": ["--clearScreen"], "arg": "none", "description": "Allow or disable clearing the screen" },
+        { "names": ["--debug", "-d"], "arg": "string", "description": "Enable debug output and optional filter" },
+        { "names": ["--filter", "-f"], "arg": "string", "description": "Filter debug logs by pattern" },
+        { "names": ["--logLevel", "-l"], "arg": "choice", "description": "Set log level", "choices": [
+          { "value": "info", "description": "Informational logs" },
+          { "value": "warn", "description": "Warnings and errors" },
+          { "value": "error", "description": "Errors only" },
+          { "value": "silent", "description": "No logs" }
+        ] },
+        { "names": ["--profile"], "arg": "none", "description": "Start the built-in CPU profiler" },
+        { "names": ["--root"], "arg": "directory", "description": "Project root directory" }
+      ],
+      "args": [{ "type": "directory", "description": "Project root directory" }]
+    },
+    "optimize": {
+      "description": "Pre-bundle dependencies for faster dev server startup",
+      "flags": [
+        { "names": ["-c", "--config"], "arg": "file", "description": "Use a specific config file" },
+        { "names": ["--force"], "arg": "none", "description": "Force re-bundling dependencies" },
+        { "names": ["--mode", "-m"], "arg": "string", "description": "Set environment mode" },
+        { "names": ["--base"], "arg": "string", "description": "Public base path" },
+        { "names": ["--logLevel", "-l"], "arg": "choice", "description": "Set log level", "choices": [
+          { "value": "info", "description": "Informational logs" },
+          { "value": "warn", "description": "Warnings and errors" },
+          { "value": "error", "description": "Errors only" },
+          { "value": "silent", "description": "No logs" }
+        ] }
+      ],
+      "args": [{ "type": "directory", "description": "Project root directory" }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  },
+  "args": [{ "type": "directory", "description": "Project root directory" }]
+}

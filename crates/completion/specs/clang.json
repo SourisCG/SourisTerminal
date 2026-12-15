@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "command": "clang",
+  "description": "C, C++, Objective-C, and Objective-C++ compiler frontend",
+  "kind": "command",
+  "flags": [
+    {"names": ["-o"], "arg": "file", "description": "Write output to specified file"},
+    {"names": ["-c"], "arg": "none", "description": "Run compile and assemble stages only"},
+    {"names": ["-S"], "arg": "none", "description": "Run preprocess and compile stages only"},
+    {"names": ["-E"], "arg": "none", "description": "Run preprocessor only"},
+    {"names": ["-g"], "arg": "none", "description": "Generate debug information"},
+    {"names": ["-O"], "arg": "choice", "description": "Set optimization level", "choices": [
+      {"value": "0", "description": "No optimization"},
+      {"value": "1", "description": "Basic optimization"},
+      {"value": "2", "description": "More optimization"},
+      {"value": "3", "description": "Aggressive optimization"},
+      {"value": "fast", "description": "Fast optimization"},
+      {"value": "s", "description": "Optimize for size"},
+      {"value": "z", "description": "Aggressively optimize for size"}
+    ]},
+    {"names": ["-Wall"], "arg": "none", "description": "Enable most warnings"},
+    {"names": ["-Wextra"], "arg": "none", "description": "Enable extra warnings"},
+    {"names": ["-Weverything"], "arg": "none", "description": "Enable all warnings"},
+    {"names": ["-Werror"], "arg": "none", "description": "Treat warnings as errors"},
+    {"names": ["-pedantic"], "arg": "none", "description": "Issue warnings for non-standard constructs"},
+    {"names": ["-std"], "arg": "choice", "description": "Select language standard", "choices": [
+      {"value": "c89", "description": "ISO C89"},
+      {"value": "c99", "description": "ISO C99"},
+      {"value": "c11", "description": "ISO C11"},
+      {"value": "c17", "description": "ISO C17"},
+      {"value": "c23", "description": "ISO C23"},
+      {"value": "gnu11", "description": "GNU C11"},
+      {"value": "gnu17", "description": "GNU C17"},
+      {"value": "c++11", "description": "ISO C++11"},
+      {"value": "c++14", "description": "ISO C++14"},
+      {"value": "c++17", "description": "ISO C++17"},
+      {"value": "c++20", "description": "ISO C++20"},
+      {"value": "c++23", "description": "ISO C++23"},
+      {"value": "gnu++17", "description": "GNU C++17"},
+      {"value": "gnu++20", "description": "GNU C++20"}
+    ]},
+    {"names": ["-stdlib"], "arg": "choice", "description": "Select C++ standard library", "choices": [
+      {"value": "libc++", "description": "LLVM libc++"},
+      {"value": "libstdc++", "description": "GNU libstdc++"},
+      {"value": "platform", "description": "Platform default"}
+    ]},
+    {"names": ["-I"], "arg": "directory", "description": "Add directory to include search path"},
+    {"names": ["-isystem"], "arg": "directory", "description": "Add directory to system include search path"},
+    {"names": ["-isysroot"], "arg": "directory", "description": "Set system root directory"},
+    {"names": ["-L"], "arg": "directory", "description": "Add directory to linker search path"},
+    {"names": ["-l"], "arg": "string", "description": "Link with specified library"},
+    {"names": ["-D"], "arg": "string", "description": "Define preprocessor macro"},
+    {"names": ["-U"], "arg": "string", "description": "Undefine preprocessor macro"},
+    {"names": ["-x"], "arg": "choice", "description": "Specify input language", "choices": [
+      {"value": "c", "description": "C language"},
+      {"value": "c++", "description": "C++ language"},
+      {"value": "objective-c", "description": "Objective-C"},
+      {"value": "objective-c++", "description": "Objective-C++"},
+      {"value": "assembler", "description": "Assembler"},
+      {"value": "none", "description": "Infer from file extension"}
+    ]},
+    {"names": ["-shared"], "arg": "none", "description": "Build a shared library"},
+    {"names": ["-fPIC"], "arg": "none", "description": "Generate position-independent code"},
+    {"names": ["-pthread"], "arg": "none", "description": "Support POSIX threads"},
+    {"names": ["-fsyntax-only"], "arg": "none", "description": "Check syntax only without generating code"},
+    {"names": ["-target"], "arg": "string", "description": "Set target triple"},
+    {"names": ["-arch"], "arg": "choice", "description": "Specify target architecture", "choices": [
+      {"value": "x86_64", "description": "x86-64 architecture"},
+      {"value": "arm64", "description": "ARM64 architecture"},
+      {"value": "arm64e", "description": "ARM64e architecture"},
+      {"value": "i386", "description": "32-bit x86 architecture"}
+    ]},
+    {"names": ["-emit-llvm"], "arg": "none", "description": "Emit LLVM IR instead of native code"},
+    {"names": ["-fcolor-diagnostics"], "arg": "none", "description": "Use colors in diagnostics"},
+    {"names": ["-fno-color-diagnostics"], "arg": "none", "description": "Do not use colors in diagnostics"},
+    {"names": ["-Xclang"], "arg": "string", "description": "Pass argument to clang frontend"},
+    {"names": ["-MJ"], "arg": "file", "description": "Write compilation database entry to file"},
+    {"names": ["-Wl"], "arg": "string", "description": "Pass option to linker"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source or object files to compile"}
+  ]
+}

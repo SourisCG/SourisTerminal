@@ -70,6 +70,17 @@ pub struct SubcommandSpec {
     pub args: Vec<ArgSpec>,
 }
 
+/// Declarative classification of a spec entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SpecKind {
+    #[default]
+    Command,
+    Builtin,
+    Cmdlet,
+    Alias,
+}
+
 /// Root JSON v1 command completion specification.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,6 +89,18 @@ pub struct CommandSpec {
     pub command: String,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub kind: SpecKind,
+    /// Shell flavors where this spec applies (`bash`, `zsh`, `pwsh`, `powershell`, `cmd`, `wsl-bash`, ...).
+    /// Empty means shell-agnostic external command.
+    #[serde(default)]
+    pub shells: Vec<String>,
+    /// Platforms where this spec applies (`linux`, `windows`, `wsl`). Empty means any.
+    #[serde(default)]
+    pub platforms: Vec<String>,
+    /// Alternate command names resolving to this spec.
+    #[serde(default)]
+    pub aliases: Vec<String>,
     #[serde(default)]
     pub flags: Vec<FlagSpec>,
     #[serde(default)]

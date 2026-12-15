@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "command": "rm",
+  "description": "Remove files and directories",
+  "kind": "command",
+  "flags": [
+    {"names": ["-f", "--force"], "arg": "none", "description": "Ignore nonexistent files and missing arguments"},
+    {"names": ["-i"], "arg": "none", "description": "Prompt before every removal"},
+    {"names": ["-I"], "arg": "none", "description": "Prompt once before removing many files"},
+    {"names": ["-r", "-R", "--recursive"], "arg": "none", "description": "Remove directories and their contents recursively"},
+    {"names": ["-d", "--dir"], "arg": "none", "description": "Remove empty directories"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Explain what is being done"},
+    {"names": ["--interactive"], "arg": "choice", "description": "Prompt according to frequency", "choices": [
+      {"value": "never", "description": "Never prompt"},
+      {"value": "once", "description": "Prompt once before removing more than three files"},
+      {"value": "always", "description": "Prompt before every removal"}
+    ]},
+    {"names": ["--one-file-system"], "arg": "none", "description": "Stay on this file system when removing recursively"},
+    {"names": ["--preserve-root"], "arg": "none", "description": "Do not remove the root directory"},
+    {"names": ["--no-preserve-root"], "arg": "none", "description": "Do not treat the root directory specially"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Files or directories to remove"}
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "command": "pyenv",
+  "description": "Simple Python version management",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show pyenv version and exit" }
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install a Python version",
+      "flags": [
+        { "names": ["-l", "--list"], "arg": "none", "description": "List all available Python versions" },
+        { "names": ["-s", "--skip-existing"], "arg": "none", "description": "Skip already installed versions" },
+        { "names": ["-v", "--verbose"], "arg": "none", "description": "Show verbose installation output" },
+        { "names": ["-k", "--keep"], "arg": "none", "description": "Keep the source directory after installation" },
+        { "names": ["--patch"], "arg": "none", "description": "Apply patches from the patch directory" }
+      ],
+      "args": [{ "type": "string", "description": "Python version to install" }]
+    },
+    "uninstall": {
+      "description": "Uninstall a Python version",
+      "flags": [
+        { "names": ["-f", "--force"], "arg": "none", "description": "Attempt to remove even if in use" }
+      ],
+      "args": [{ "type": "string", "description": "Python version to uninstall" }]
+    },
+    "versions": {
+      "description": "List installed Python versions",
+      "flags": [
+        { "names": ["--bare"], "arg": "none", "description": "Print only version names" },
+        { "names": ["--skip-aliases"], "arg": "none", "description": "Skip symlinked version aliases" }
+      ]
+    },
+    "version": {
+      "description": "Show the current Python version"
+    },
+    "commands": {
+      "description": "List all available pyenv commands"
+    },
+    "global": {
+      "description": "Set or show the global Python version",
+      "args": [{ "type": "string", "description": "Python version" }]
+    },
+    "local": {
+      "description": "Set or show the local directory Python version",
+      "args": [{ "type": "string", "description": "Python version" }]
+    },
+    "shell": {
+      "description": "Set or show the shell-specific Python version",
+      "flags": [
+        { "names": ["-u", "--unset"], "arg": "none", "description": "Unset the shell-specific version" }
+      ],
+      "args": [{ "type": "string", "description": "Python version" }]
+    },
+    "prefix": {
+      "description": "Show the installation prefix for a Python version",
+      "args": [{ "type": "string", "description": "Python version" }]
+    },
+    "exec": {
+      "description": "Run a command using a specified Python version",
+      "args": [{ "type": "executable", "description": "Command to execute" }]
+    },
+    "root": {
+      "description": "Show the pyenv root directory"
+    },
+    "rehash": {
+      "description": "Rebuild pyenv shim executables"
+    },
+    "which": {
+      "description": "Show the full path to an executable",
+      "args": [{ "type": "executable", "description": "Executable name" }]
+    },
+    "doctor": {
+      "description": "Verify pyenv installation and environment"
+    },
+    "completions": {
+      "description": "Generate shell completion script",
+      "args": [{ "type": "choice", "description": "Shell to generate completions for", "choices": [
+        { "value": "bash", "description": "Bash shell" },
+        { "value": "zsh", "description": "Zsh shell" },
+        { "value": "fish", "description": "Fish shell" }
+      ] }]
+    },
+    "init": {
+      "description": "Configure shell integration",
+      "flags": [
+        { "names": ["--no-rehash"], "arg": "none", "description": "Skip automatic rehash on shell init" }
+      ],
+      "args": [{ "type": "choice", "description": "Shell to initialize", "choices": [
+        { "value": "bash", "description": "Bash shell" },
+        { "value": "zsh", "description": "Zsh shell" },
+        { "value": "fish", "description": "Fish shell" },
+        { "value": "pwsh", "description": "PowerShell shell" }
+      ] }]
+    },
+    "hooks": {
+      "description": "List hook scripts for a pyenv command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    },
+    "latest": {
+      "description": "Show the latest installed Python version",
+      "args": [{ "type": "string", "description": "Version prefix" }]
+    }
+  }
+}

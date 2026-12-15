@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "command": "tox",
+  "description": "Virtual environment management and test command runner",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--version"], "arg": "none", "description": "Show tox version and exit" },
+    { "names": ["-c", "--conf"], "arg": "file", "description": "Use the given tox configuration file" },
+    { "names": ["-e", "--env"], "arg": "string", "description": "Run the specified tox environments" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Increase verbosity" },
+    { "names": ["-q", "--quiet"], "arg": "none", "description": "Decrease verbosity" },
+    { "names": ["--colored"], "arg": "choice", "description": "Control colored output", "choices": [
+      { "value": "yes", "description": "Always use colors" },
+      { "value": "no", "description": "Never use colors" }
+    ] },
+    { "names": ["--no-color"], "arg": "none", "description": "Disable colored output" },
+    { "names": ["-r", "--recreate"], "arg": "none", "description": "Force recreation of tox environments" },
+    { "names": ["--no-recreate"], "arg": "none", "description": "Do not recreate existing environments" },
+    { "names": ["--skip-pkg-install"], "arg": "none", "description": "Skip installing the package" },
+    { "names": ["--result-json"], "arg": "file", "description": "Write machine-readable results to the given file" },
+    { "names": ["--workdir"], "arg": "directory", "description": "Set the tox working directory" },
+    { "names": ["--override"], "arg": "string", "description": "Override configuration values" },
+    { "names": ["--root"], "arg": "directory", "description": "Set the project root directory" },
+    { "names": ["-p", "--parallel"], "arg": "string", "description": "Run environments in parallel" },
+    { "names": ["--showconfig"], "arg": "none", "description": "Show resolved configuration" },
+    { "names": ["--listenvs"], "arg": "none", "description": "List configured environments" }
+  ],
+  "subcommands": {
+    "run": {
+      "description": "Run tox environments",
+      "flags": [
+        { "names": ["-e", "--env"], "arg": "string", "description": "Run the specified tox environments" },
+        { "names": ["-c", "--conf"], "arg": "file", "description": "Use the given tox configuration file" },
+        { "names": ["-r", "--recreate"], "arg": "none", "description": "Force recreation of tox environments" },
+        { "names": ["--skip-pkg-install"], "arg": "none", "description": "Skip installing the package" },
+        { "names": ["--result-json"], "arg": "file", "description": "Write machine-readable results to the given file" },
+        { "names": ["--override"], "arg": "string", "description": "Override configuration values" },
+        { "names": ["-p", "--parallel"], "arg": "string", "description": "Run environments in parallel" }
+      ],
+      "args": [{ "type": "string", "description": "Additional arguments passed to the test command" }]
+    },
+    "list": {
+      "description": "List configured tox environments",
+      "flags": [
+        { "names": ["-c", "--conf"], "arg": "file", "description": "Use the given tox configuration file" },
+        { "names": ["--default"], "arg": "none", "description": "List environments from the default tox.ini" },
+        { "names": ["--no-desc"], "arg": "none", "description": "Do not show environment descriptions" }
+      ]
+    },
+    "config": {
+      "description": "Show resolved tox configuration",
+      "flags": [
+        { "names": ["-e", "--env"], "arg": "string", "description": "Show configuration for the specified environments" },
+        { "names": ["-c", "--conf"], "arg": "file", "description": "Use the given tox configuration file" },
+        { "names": ["--override"], "arg": "string", "description": "Override configuration values" }
+      ]
+    },
+    "exec": {
+      "description": "Execute a command within a tox environment",
+      "flags": [
+        { "names": ["-e", "--env"], "arg": "string", "description": "Environment to execute the command in" },
+        { "names": ["-c", "--conf"], "arg": "file", "description": "Use the given tox configuration file" }
+      ],
+      "args": [{ "type": "executable", "description": "Command to execute" }]
+    },
+    "depends": {
+      "description": "Show dependencies for tox environments",
+      "args": [{ "type": "string", "description": "Environment names" }]
+    },
+    "devenv": {
+      "description": "Create a development environment",
+      "flags": [
+        { "names": ["-e", "--env"], "arg": "string", "description": "Environment to create" },
+        { "names": ["-c", "--conf"], "arg": "file", "description": "Use the given tox configuration file" }
+      ]
+    },
+    "quickstart": {
+      "description": "Create a new tox configuration interactively"
+    },
+    "legacy": {
+      "description": "Run tox using the legacy command-line interface",
+      "args": [{ "type": "string", "description": "Legacy tox arguments" }]
+    }
+  }
+}

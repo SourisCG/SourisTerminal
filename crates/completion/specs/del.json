@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "command": "del",
+  "description": "Delete one or more files",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/p"], "arg": "none", "description": "Prompt for confirmation before deleting each file"},
+    {"names": ["/f"], "arg": "none", "description": "Force deletion of read-only files"},
+    {"names": ["/s"], "arg": "none", "description": "Delete specified files from all subdirectories"},
+    {"names": ["/q"], "arg": "none", "description": "Quiet mode without confirmation for wildcard deletes"},
+    {"names": ["/a"], "arg": "string", "description": "Delete files with specified attributes"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Files or patterns to delete"}
+  ]
+}

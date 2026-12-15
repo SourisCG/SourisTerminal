@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "command": "alias",
+  "description": "Define or display shell command aliases",
+  "kind": "builtin",
+  "shells": ["bash", "zsh", "wsl-bash", "wsl-zsh"],
+  "flags": [
+    {"names": ["-p"], "arg": "none", "description": "Print all aliases in reusable format"},
+    {"names": ["-g"], "arg": "none", "description": "Define global alias expanded anywhere on line"},
+    {"names": ["-s"], "arg": "none", "description": "Define suffix alias"}
+  ],
+  "args": [
+    {"type": "string", "description": "Alias name or name=value definition"}
+  ]
+}

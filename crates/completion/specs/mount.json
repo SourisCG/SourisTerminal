@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "command": "mount",
+  "description": "Mount a filesystem",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a", "--all"], "arg": "none", "description": "Mount all filesystems mentioned in fstab"},
+    {"names": ["-f", "--fake"], "arg": "none", "description": "Dry run; do not call mount system call"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Verbose mode"},
+    {"names": ["-n", "--no-mtab"], "arg": "none", "description": "Do not write to /etc/mtab"},
+    {"names": ["-l", "--show-labels"], "arg": "none", "description": "Show filesystem labels in mount output"},
+    {"names": ["-r", "--read-only"], "arg": "none", "description": "Mount filesystem read-only"},
+    {"names": ["-w", "--rw", "--read-write"], "arg": "none", "description": "Mount filesystem read-write"},
+    {"names": ["-t", "--types"], "arg": "choice", "description": "Limit to filesystem types", "choices": [
+      {"value": "ext2", "description": "ext2 filesystem"},
+      {"value": "ext3", "description": "ext3 filesystem"},
+      {"value": "ext4", "description": "ext4 filesystem"},
+      {"value": "xfs", "description": "XFS filesystem"},
+      {"value": "btrfs", "description": "Btrfs filesystem"},
+      {"value": "vfat", "description": "FAT filesystem"},
+      {"value": "ntfs", "description": "NTFS filesystem"},
+      {"value": "tmpfs", "description": "Temporary memory filesystem"},
+      {"value": "nfs", "description": "Network filesystem"},
+      {"value": "cifs", "description": "SMB/CIFS filesystem"},
+      {"value": "iso9660", "description": "ISO 9660 filesystem"}
+    ]},
+    {"names": ["-o", "--options"], "arg": "string", "description": "Comma-separated mount options"},
+    {"names": ["-L", "--label"], "arg": "string", "description": "Mount filesystem by label"},
+    {"names": ["-U", "--uuid"], "arg": "string", "description": "Mount filesystem by UUID"},
+    {"names": ["-T", "--fstab"], "arg": "file", "description": "Use alternate fstab file"},
+    {"names": ["-B", "--bind"], "arg": "none", "description": "Remount a subtree as a bind mount"},
+    {"names": ["-M", "--move"], "arg": "none", "description": "Move a subtree to another place"},
+    {"names": ["-R", "--rbind"], "arg": "none", "description": "Recursive bind mount"},
+    {"names": ["-N", "--namespace"], "arg": "string", "description": "Perform mount in another mount namespace"},
+    {"names": ["-i", "--internal-only"], "arg": "none", "description": "Do not call mount helpers"},
+    {"names": ["-c", "--no-canonicalize"], "arg": "none", "description": "Do not canonicalize paths"},
+    {"names": ["--source"], "arg": "string", "description": "Source device or path"},
+    {"names": ["--target"], "arg": "directory", "description": "Mount point directory"},
+    {"names": ["--make-shared"], "arg": "none", "description": "Mark mount point as shared"},
+    {"names": ["--make-private"], "arg": "none", "description": "Mark mount point as private"},
+    {"names": ["--make-slave"], "arg": "none", "description": "Mark mount point as slave"},
+    {"names": ["--make-unbindable"], "arg": "none", "description": "Mark mount point as unbindable"},
+    {"names": ["--make-rshared"], "arg": "none", "description": "Recursively mark mount point as shared"},
+    {"names": ["--make-rprivate"], "arg": "none", "description": "Recursively mark mount point as private"},
+    {"names": ["--make-rslave"], "arg": "none", "description": "Recursively mark mount point as slave"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Device or remote filesystem to mount"},
+    {"type": "directory", "description": "Mount point directory"}
+  ]
+}

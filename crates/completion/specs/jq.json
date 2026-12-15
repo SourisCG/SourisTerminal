@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "command": "jq",
+  "description": "Command-line JSON processor",
+  "kind": "command",
+  "flags": [
+    {"names": ["-r", "--raw-output"], "arg": "none", "description": "Output raw strings without JSON quotes"},
+    {"names": ["-R", "--raw-input"], "arg": "none", "description": "Read raw strings instead of JSON"},
+    {"names": ["-s", "--slurp"], "arg": "none", "description": "Read entire input into a single array"},
+    {"names": ["-n", "--null-input"], "arg": "none", "description": "Use null as single input value"},
+    {"names": ["-c", "--compact-output"], "arg": "none", "description": "Compact output instead of pretty-printing"},
+    {"names": ["-C", "--color-output"], "arg": "none", "description": "Force color output"},
+    {"names": ["-M", "--monochrome-output"], "arg": "none", "description": "Disable color output"},
+    {"names": ["-a", "--ascii-output"], "arg": "none", "description": "Output only ASCII characters"},
+    {"names": ["-S", "--sort-keys"], "arg": "none", "description": "Sort object keys in output"},
+    {"names": ["-j", "--join-output"], "arg": "none", "description": "Do not print newline after each output"},
+    {"names": ["-e", "--exit-status"], "arg": "none", "description": "Set exit status based on last output"},
+    {"names": ["-f", "--from-file"], "arg": "file", "description": "Read filter from file"},
+    {"names": ["--arg"], "arg": "string", "description": "Set string variable from argument"},
+    {"names": ["--argjson"], "arg": "string", "description": "Set JSON variable from argument"},
+    {"names": ["--slurpfile"], "arg": "string", "description": "Set variable to array of JSON contents from file"},
+    {"names": ["--rawfile"], "arg": "string", "description": "Set variable to raw contents of file"},
+    {"names": ["--args"], "arg": "none", "description": "Remaining arguments are string arguments"},
+    {"names": ["--jsonargs"], "arg": "none", "description": "Remaining arguments are JSON arguments"},
+    {"names": ["--tab"], "arg": "none", "description": "Use tabs for indentation"},
+    {"names": ["--indent"], "arg": "string", "description": "Use specified number of spaces for indentation"},
+    {"names": ["-L", "--library-path"], "arg": "directory", "description": "Prepend directory to module search path"},
+    {"names": ["--stream"], "arg": "none", "description": "Parse input in streaming fashion"},
+    {"names": ["--seq"], "arg": "none", "description": "Use RFC 7464 JSON text sequence format"},
+    {"names": ["--stream-errors"], "arg": "none", "description": "Include stream parse errors in output"},
+    {"names": ["--unbuffered"], "arg": "none", "description": "Flush output after each result"},
+    {"names": ["--run-tests"], "arg": "none", "description": "Run tests from filter file"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "string", "description": "JSON filter expression"},
+    {"type": "file", "description": "Input JSON file"}
+  ]
+}

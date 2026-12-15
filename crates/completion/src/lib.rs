@@ -11,6 +11,7 @@ pub mod candidate;
 pub mod context;
 pub mod engine;
 pub mod ranking;
+pub mod shell;
 pub mod sources;
 pub mod spec;
 
@@ -19,6 +20,9 @@ pub use context::CompletionContext;
 pub use engine::{
     CompletionEngine, CompletionRequest, CompletionResponse, DEFAULT_COMPLETION_LIMIT,
 };
+pub use shell::{ShellContext, ShellFlavor, ShellPlatform};
 pub use spec::loader::{SpecLoadError, load_spec_file, parse_spec_str};
 pub use spec::registry::SpecRegistry;
-pub use spec::schema::{ArgSpec, ArgType, ChoiceSpec, CommandSpec, FlagSpec, SubcommandSpec};
+pub use spec::schema::{
+    ArgSpec, ArgType, ChoiceSpec, CommandSpec, FlagSpec, SpecKind, SubcommandSpec,
+};

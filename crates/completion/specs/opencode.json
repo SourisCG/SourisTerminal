@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "command": "opencode",
+  "description": "AI coding agent in the terminal",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Print version and exit" },
+    { "names": ["-m", "--model"], "arg": "string", "description": "Model to use in provider/model format" },
+    { "names": ["--agent"], "arg": "string", "description": "Agent to use for the session" },
+    { "names": ["-s", "--session"], "arg": "string", "description": "Session ID to continue" },
+    { "names": ["-c", "--continue"], "arg": "none", "description": "Continue the last session" },
+    { "names": ["--prompt"], "arg": "string", "description": "Initial prompt to send" },
+    { "names": ["--share"], "arg": "none", "description": "Share the session" },
+    { "names": ["--print"], "arg": "none", "description": "Print response without interactive UI" },
+    { "names": ["--quiet"], "arg": "none", "description": "Suppress non-essential output" },
+    { "names": ["--log-level"], "arg": "choice", "description": "Set log verbosity", "choices": [
+      { "value": "debug", "description": "Debug logging" },
+      { "value": "info", "description": "Info logging" },
+      { "value": "warn", "description": "Warning logging" },
+      { "value": "error", "description": "Error logging" }
+    ] }
+  ],
+  "subcommands": {
+    "run": {
+      "description": "Run opencode non-interactively with a prompt",
+      "flags": [
+        { "names": ["-m", "--model"], "arg": "string", "description": "Model to use" },
+        { "names": ["--agent"], "arg": "string", "description": "Agent to use" },
+        { "names": ["-s", "--session"], "arg": "string", "description": "Session ID to use" },
+        { "names": ["-c", "--continue"], "arg": "none", "description": "Continue the last session" },
+        { "names": ["--share"], "arg": "none", "description": "Share the session" },
+        { "names": ["--print"], "arg": "none", "description": "Print the final response" },
+        { "names": ["--title"], "arg": "string", "description": "Title for the session" }
+      ],
+      "args": [{ "type": "string", "description": "Prompt to send" }]
+    },
+    "auth": {
+      "description": "Manage provider authentication credentials",
+      "subcommands": {
+        "login": {
+          "description": "Log in to a provider",
+          "args": [{ "type": "string", "description": "Provider name" }]
+        },
+        "logout": {
+          "description": "Log out from a provider",
+          "args": [{ "type": "string", "description": "Provider name" }]
+        },
+        "list": {
+          "description": "List authenticated providers"
+        }
+      }
+    },
+    "models": {
+      "description": "List available models",
+      "flags": [
+        { "names": ["--provider"], "arg": "string", "description": "Filter models by provider" },
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Model search filter" }]
+    },
+    "agent": {
+      "description": "Manage opencode agents",
+      "subcommands": {
+        "create": {
+          "description": "Create a new agent configuration"
+        },
+        "list": {
+          "description": "List configured agents"
+        }
+      }
+    },
+    "mcp": {
+      "description": "Manage Model Context Protocol servers",
+      "subcommands": {
+        "add": {
+          "description": "Add an MCP server",
+          "args": [{ "type": "string", "description": "MCP server name or command" }]
+        },
+        "list": {
+          "description": "List configured MCP servers"
+        },
+        "auth": {
+          "description": "Authenticate an MCP server",
+          "args": [{ "type": "string", "description": "MCP server name" }]
+        },
+        "remove": {
+          "description": "Remove an MCP server",
+          "args": [{ "type": "string", "description": "MCP server name" }]
+        },
+        "debug": {
+          "description": "Debug an MCP server connection",
+          "args": [{ "type": "string", "description": "MCP server name" }]
+        }
+      }
+    },
+    "serve": {
+      "description": "Start the opencode headless HTTP server",
+      "flags": [
+        { "names": ["--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--hostname"], "arg": "string", "description": "Hostname to bind" },
+        { "names": ["--mdns"], "arg": "none", "description": "Enable mDNS discovery" },
+        { "names": ["--cors"], "arg": "string", "description": "Additional allowed CORS origin" }
+      ]
+    },
+    "web": {
+      "description": "Start the opencode web interface",
+      "flags": [
+        { "names": ["--port"], "arg": "string", "description": "Port to listen on" },
+        { "names": ["--hostname"], "arg": "string", "description": "Hostname to bind" },
+        { "names": ["--mdns"], "arg": "none", "description": "Enable mDNS discovery" }
+      ]
+    },
+    "github": {
+      "description": "Run opencode from GitHub workflows",
+      "subcommands": {
+        "install": {
+          "description": "Install the opencode GitHub app or workflow",
+          "flags": [
+            { "names": ["--repo"], "arg": "string", "description": "Repository to configure" },
+            { "names": ["--force"], "arg": "none", "description": "Overwrite existing workflow files" }
+          ]
+        },
+        "run": {
+          "description": "Run opencode for a GitHub event",
+          "flags": [
+            { "names": ["--event"], "arg": "file", "description": "Path to the GitHub event JSON payload" },
+            { "names": ["--token"], "arg": "string", "description": "GitHub access token" }
+          ]
+        }
+      }
+    },
+    "export": {
+      "description": "Export a session as JSON",
+      "args": [{ "type": "string", "description": "Session ID to export" }]
+    },
+    "import": {
+      "description": "Import a previously exported session",
+      "args": [{ "type": "file", "description": "Session JSON file to import" }]
+    },
+    "stats": {
+      "description": "Show usage statistics",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--days"], "arg": "string", "description": "Limit statistics to a number of days" }
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade opencode to the latest version",
+      "flags": [
+        { "names": ["--method"], "arg": "choice", "description": "Installation method to use", "choices": [
+          { "value": "curl", "description": "Upgrade via install script" },
+          { "value": "npm", "description": "Upgrade via npm" },
+          { "value": "pnpm", "description": "Upgrade via pnpm" },
+          { "value": "brew", "description": "Upgrade via Homebrew" },
+          { "value": "scoop", "description": "Upgrade via Scoop" },
+          { "value": "choco", "description": "Upgrade via Chocolatey" }
+        ] }
+      ]
+    },
+    "uninstall": {
+      "description": "Uninstall opencode"
+    },
+    "debug": {
+      "description": "Debug opencode internals",
+      "subcommands": {
+        "config": {
+          "description": "Show resolved configuration"
+        },
+        "paths": {
+          "description": "Show opencode data and config paths"
+        },
+        "lsp": {
+          "description": "Show language server status"
+        }
+      }
+    },
+    "completion": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" },
+        { "value": "powershell", "description": "PowerShell completion" }
+      ] }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  },
+  "args": [{ "type": "string", "description": "Initial prompt or project path" }]
+}

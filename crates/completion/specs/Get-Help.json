@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "command": "Get-Help",
+  "description": "Display information about PowerShell commands and concepts",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Name of command or help topic"},
+    {"names": ["-Category"], "arg": "choice", "description": "Filter help by category", "choices": [
+      {"value": "Alias", "description": "Aliases"},
+      {"value": "Cmdlet", "description": "Cmdlets"},
+      {"value": "Provider", "description": "Providers"},
+      {"value": "General", "description": "General help"},
+      {"value": "FAQ", "description": "Frequently asked questions"},
+      {"value": "Glossary", "description": "Glossary entries"},
+      {"value": "HelpFile", "description": "Help files"},
+      {"value": "ScriptCommand", "description": "Script commands"},
+      {"value": "Function", "description": "Functions"},
+      {"value": "Filter", "description": "Filters"},
+      {"value": "ExternalScript", "description": "External scripts"},
+      {"value": "All", "description": "All categories"}
+    ]},
+    {"names": ["-Component"], "arg": "string", "description": "Filter by component name"},
+    {"names": ["-Functionality"], "arg": "string", "description": "Filter by functionality"},
+    {"names": ["-Role"], "arg": "string", "description": "Filter by user role"},
+    {"names": ["-Parameter"], "arg": "string", "description": "Show help for specified parameter"},
+    {"names": ["-Detailed"], "arg": "none", "description": "Show detailed help including examples"},
+    {"names": ["-Examples"], "arg": "none", "description": "Show only examples"},
+    {"names": ["-Full"], "arg": "none", "description": "Show full help including parameter details"},
+    {"names": ["-Online"], "arg": "none", "description": "Open online help in browser"},
+    {"names": ["-ShowWindow"], "arg": "none", "description": "Show help in separate window"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Command name or help topic"}
+  ]
+}

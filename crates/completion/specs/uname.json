@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "command": "uname",
+  "description": "Print system information",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a", "--all"], "arg": "none", "description": "Print all system information"},
+    {"names": ["-s", "--kernel-name"], "arg": "none", "description": "Print kernel name"},
+    {"names": ["-n", "--nodename"], "arg": "none", "description": "Print network node hostname"},
+    {"names": ["-r", "--kernel-release"], "arg": "none", "description": "Print kernel release"},
+    {"names": ["-v", "--kernel-version"], "arg": "none", "description": "Print kernel version"},
+    {"names": ["-m", "--machine"], "arg": "none", "description": "Print machine hardware name"},
+    {"names": ["-p", "--processor"], "arg": "none", "description": "Print processor type"},
+    {"names": ["-i", "--hardware-platform"], "arg": "none", "description": "Print hardware platform"},
+    {"names": ["-o", "--operating-system"], "arg": "none", "description": "Print operating system name"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": []
+}

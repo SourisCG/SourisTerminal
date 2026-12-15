@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "command": "umount",
+  "description": "Unmount filesystems",
+  "kind": "command",
+  "flags": [
+    {"names": ["-a", "--all"], "arg": "none", "description": "Unmount all mounted filesystems except proc and /"},
+    {"names": ["-t", "--types"], "arg": "string", "description": "Limit to filesystem types"},
+    {"names": ["-O", "--test-opts"], "arg": "string", "description": "Limit to filesystems with specified options"},
+    {"names": ["-R", "--recursive"], "arg": "none", "description": "Unmount directories recursively"},
+    {"names": ["-f", "--fake"], "arg": "none", "description": "Dry run; do not call umount system call"},
+    {"names": ["-v", "--verbose"], "arg": "none", "description": "Verbose mode"},
+    {"names": ["-n", "--no-mtab"], "arg": "none", "description": "Do not update /etc/mtab"},
+    {"names": ["-l", "--lazy"], "arg": "none", "description": "Detach filesystem now and clean up later"},
+    {"names": ["-r", "--read-only"], "arg": "none", "description": "Remount read-only if unmount fails"},
+    {"names": ["-d", "--detach-loop"], "arg": "none", "description": "Also free loop device if used"},
+    {"names": ["-c", "--no-canonicalize"], "arg": "none", "description": "Do not canonicalize paths"},
+    {"names": ["-i", "--internal-only"], "arg": "none", "description": "Do not call mount helpers"},
+    {"names": ["--all-targets"], "arg": "none", "description": "Unmount all mountpoints associated with device"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Device, file, or mount point to unmount"}
+  ]
+}

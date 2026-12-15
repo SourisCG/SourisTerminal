@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "command": "hostnamectl",
+  "description": "Query and change system hostname and related settings",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-H", "--host"], "arg": "string", "description": "Operate on remote host"},
+    {"names": ["-M", "--machine"], "arg": "string", "description": "Operate on local container"},
+    {"names": ["--transient"], "arg": "none", "description": "Show transient hostname only"},
+    {"names": ["--static"], "arg": "none", "description": "Show static hostname only"},
+    {"names": ["--pretty"], "arg": "none", "description": "Show pretty hostname only"},
+    {"names": ["--json"], "arg": "choice", "description": "Output in JSON format", "choices": [
+      {"value": "short", "description": "Short JSON output"},
+      {"value": "pretty", "description": "Pretty JSON output"},
+      {"value": "off", "description": "Disable JSON output"}
+    ]},
+    {"names": ["--no-ask-password"], "arg": "none", "description": "Do not query for passwords"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "subcommands": {
+    "status": {
+      "description": "Show current hostname and system settings"
+    },
+    "hostname": {
+      "description": "Get or set system hostname",
+      "args": [
+        {"type": "string", "description": "New hostname"}
+      ]
+    },
+    "set-hostname": {
+      "description": "Set system hostname",
+      "flags": [
+        {"names": ["--static"], "arg": "none", "description": "Set static hostname"},
+        {"names": ["--transient"], "arg": "none", "description": "Set transient hostname"},
+        {"names": ["--pretty"], "arg": "none", "description": "Set pretty hostname"}
+      ],
+      "args": [
+        {"type": "string", "description": "Hostname value"}
+      ]
+    },
+    "set-icon-name": {
+      "description": "Set icon name for host",
+      "args": [
+        {"type": "string", "description": "Icon name"}
+      ]
+    },
+    "set-chassis": {
+      "description": "Set chassis type for host",
+      "args": [
+        {"type": "choice", "description": "Chassis type", "choices": [
+          {"value": "desktop", "description": "Desktop"},
+          {"value": "laptop", "description": "Laptop"},
+          {"value": "server", "description": "Server"},
+          {"value": "tablet", "description": "Tablet"},
+          {"value": "handset", "description": "Handset"},
+          {"value": "watch", "description": "Watch"},
+          {"value": "embedded", "description": "Embedded"},
+          {"value": "vm", "description": "Virtual machine"},
+          {"value": "container", "description": "Container"}
+        ]}
+      ]
+    },
+    "set-deployment": {
+      "description": "Set deployment environment for host",
+      "args": [
+        {"type": "choice", "description": "Deployment environment", "choices": [
+          {"value": "development", "description": "Development"},
+          {"value": "integration", "description": "Integration"},
+          {"value": "staging", "description": "Staging"},
+          {"value": "production", "description": "Production"}
+        ]}
+      ]
+    },
+    "set-location": {
+      "description": "Set location for host",
+      "args": [
+        {"type": "string", "description": "Location string"}
+      ]
+    }
+  }
+}

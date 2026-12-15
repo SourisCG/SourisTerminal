@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "command": "netsh",
+  "description": "Configure and display network settings for Windows",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "interface": {
+      "description": "Manage network interfaces",
+      "subcommands": {
+        "ip": {
+          "description": "Manage IP configuration of interfaces",
+          "subcommands": {
+            "show": {
+              "description": "Show IP configuration",
+              "args": [
+                {"type": "choice", "description": "IP configuration view", "choices": [
+                  {"value": "config", "description": "Show interface configuration"},
+                  {"value": "addresses", "description": "Show interface addresses"},
+                  {"value": "dns", "description": "Show DNS servers"},
+                  {"value": "interface", "description": "Show configured interfaces"},
+                  {"value": "wins", "description": "Show WINS servers"}
+                ]},
+                {"type": "string", "description": "Interface name"}
+              ]
+            },
+            "set": {
+              "description": "Set IP configuration",
+              "args": [
+                {"type": "string", "description": "Interface configuration options"}
+              ]
+            },
+            "add": {
+              "description": "Add IP configuration entry",
+              "args": [
+                {"type": "string", "description": "Interface configuration options"}
+              ]
+            },
+            "delete": {
+              "description": "Delete IP configuration entry",
+              "args": [
+                {"type": "string", "description": "Interface configuration options"}
+              ]
+            }
+          }
+        },
+        "ipv4": {
+          "description": "Manage IPv4 configuration",
+          "args": [{"type": "string", "description": "IPv4 interface command"}]
+        },
+        "ipv6": {
+          "description": "Manage IPv6 configuration",
+          "args": [{"type": "string", "description": "IPv6 interface command"}]
+        },
+        "portproxy": {
+          "description": "Manage IPv4 port proxy entries",
+          "args": [{"type": "string", "description": "Port proxy command"}]
+        },
+        "set": {
+          "description": "Set interface configuration",
+          "args": [{"type": "string", "description": "Interface and settings"}]
+        },
+        "show": {
+          "description": "Show interface information",
+          "args": [{"type": "string", "description": "Interface view or name"}]
+        }
+      }
+    },
+    "wlan": {
+      "description": "Manage wireless local area network settings",
+      "subcommands": {
+        "show": {
+          "description": "Show WLAN information",
+          "args": [
+            {"type": "choice", "description": "WLAN view", "choices": [
+              {"value": "interfaces", "description": "Show wireless interfaces"},
+              {"value": "networks", "description": "Show available networks"},
+              {"value": "profiles", "description": "Show wireless profiles"},
+              {"value": "settings", "description": "Show WLAN settings"},
+              {"value": "hostednetwork", "description": "Show hosted network settings"}
+            ]},
+            {"type": "string", "description": "Interface or profile name"}
+          ]
+        },
+        "connect": {
+          "description": "Connect to a wireless network",
+          "args": [
+            {"type": "string", "description": "Wireless profile name"},
+            {"type": "string", "description": "Interface name and options"}
+          ]
+        },
+        "disconnect": {
+          "description": "Disconnect from a wireless network",
+          "args": [{"type": "string", "description": "Interface name"}]
+        },
+        "export": {
+          "description": "Export wireless profile to XML file",
+          "args": [
+            {"type": "string", "description": "Profile and folder specification"}
+          ]
+        },
+        "set": {
+          "description": "Set WLAN configuration",
+          "args": [{"type": "string", "description": "WLAN settings"}]
+        },
+        "add": {
+          "description": "Add WLAN configuration",
+          "args": [{"type": "string", "description": "WLAN profile or filter"}]
+        },
+        "delete": {
+          "description": "Delete WLAN configuration",
+          "args": [{"type": "string", "description": "Profile or filter specification"}]
+        }
+      }
+    },
+    "advfirewall": {
+      "description": "Manage Windows Defender Firewall with advanced security",
+      "subcommands": {
+        "set": {
+          "description": "Set advanced firewall state or profile settings",
+          "args": [{"type": "string", "description": "Firewall settings"}]
+        },
+        "show": {
+          "description": "Show advanced firewall configuration",
+          "args": [{"type": "string", "description": "Firewall profile or rule view"}]
+        },
+        "firewall": {
+          "description": "Manage firewall profiles and rules",
+          "args": [{"type": "string", "description": "Firewall command"}]
+        },
+        "consec": {
+          "description": "Configure connection security rules",
+          "args": [{"type": "string", "description": "Connection security command"}]
+        },
+        "dump": {
+          "description": "Dump firewall configuration"
+        },
+        "reset": {
+          "description": "Reset firewall configuration to defaults"
+        }
+      }
+    },
+    "firewall": {
+      "description": "Manage legacy Windows Firewall settings",
+      "args": [{"type": "string", "description": "Firewall command"}]
+    },
+    "http": {
+      "description": "Manage HTTP SSL and URL reservations",
+      "args": [{"type": "string", "description": "HTTP configuration command"}]
+    },
+    "winhttp": {
+      "description": "Manage WinHTTP proxy and settings",
+      "args": [{"type": "string", "description": "WinHTTP command"}]
+    },
+    "dnsclient": {
+      "description": "Manage DNS client configuration",
+      "args": [{"type": "string", "description": "DNS client command"}]
+    },
+    "dhcpclient": {
+      "description": "Manage DHCP client configuration",
+      "args": [{"type": "string", "description": "DHCP client command"}]
+    },
+    "ipsec": {
+      "description": "Manage IPsec policies and security associations",
+      "args": [{"type": "string", "description": "IPsec command"}]
+    },
+    "trace": {
+      "description": "Start network tracing",
+      "args": [{"type": "string", "description": "Trace options"}]
+    },
+    "branchcache": {
+      "description": "Manage BranchCache settings",
+      "args": [{"type": "string", "description": "BranchCache command"}]
+    },
+    "ras": {
+      "description": "Manage remote access service configuration",
+      "args": [{"type": "string", "description": "RAS command"}]
+    },
+    "rpc": {
+      "description": "Manage RPC configuration",
+      "args": [{"type": "string", "description": "RPC command"}]
+    },
+    "wfp": {
+      "description": "Manage Windows Filtering Platform",
+      "args": [{"type": "string", "description": "WFP command"}]
+    },
+    "help": {
+      "description": "Show help for netsh commands",
+      "args": [{"type": "string", "description": "Context or command name"}]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "command": "blkid",
+  "description": "Locate and print block device attributes",
+  "kind": "command",
+  "platforms": ["linux"],
+  "flags": [
+    {"names": ["-c", "--cache-file"], "arg": "file", "description": "Use specified cache file"},
+    {"names": ["-g", "--garbage-collect"], "arg": "none", "description": "Garbage collect blkid cache"},
+    {"names": ["-o", "--output"], "arg": "choice", "description": "Set output format", "choices": [
+      {"value": "full", "description": "Full cached output"},
+      {"value": "value", "description": "Print only tags values"},
+      {"value": "device", "description": "Print only device names"},
+      {"value": "export", "description": "Key=value export format"},
+      {"value": "list", "description": "List format"},
+      {"value": "udev", "description": "Udev compatible output"}
+    ]},
+    {"names": ["-s", "--match-tag"], "arg": "string", "description": "Show only tag matching specified tag"},
+    {"names": ["-t", "--match-token"], "arg": "string", "description": "Look up device by TAG=value"},
+    {"names": ["-L", "--label"], "arg": "string", "description": "Look up device by label"},
+    {"names": ["-U", "--uuid"], "arg": "string", "description": "Look up device by UUID"},
+    {"names": ["-p", "--probe"], "arg": "none", "description": "Low-level probing mode"},
+    {"names": ["-i", "--info"], "arg": "none", "description": "Print I/O limits and usage information"},
+    {"names": ["-k", "--list-filesystems"], "arg": "none", "description": "List known filesystem types"},
+    {"names": ["-l", "--list-one"], "arg": "none", "description": "Look for one device and stop"},
+    {"names": ["-u", "--usages"], "arg": "none", "description": "Print usage types"},
+    {"names": ["-w", "--write-cache"], "arg": "none", "description": "Write cache to file"},
+    {"names": ["-S", "--size"], "arg": "string", "description": "Override device size for probing"},
+    {"names": ["-H", "--hint"], "arg": "string", "description": "Set probing hint"},
+    {"names": ["-n", "--match"], "arg": "string", "description": "Match token for probing"},
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-V", "--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Block device to inspect"}
+  ]
+}

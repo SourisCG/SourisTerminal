@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "command": "jstat",
+  "description": "Monitor JVM statistics",
+  "kind": "command",
+  "flags": [
+    {"names": ["-options"], "arg": "none", "description": "List available options"},
+    {"names": ["-help", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["-J"], "arg": "string", "description": "Pass an option to the Java runtime"},
+    {"names": ["-t"], "arg": "none", "description": "Show timestamp column"},
+    {"names": ["-h"], "arg": "string", "description": "Set header display frequency"},
+    {"names": ["-class"], "arg": "none", "description": "Show class loader statistics"},
+    {"names": ["-compiler"], "arg": "none", "description": "Show compiler statistics"},
+    {"names": ["-gc"], "arg": "none", "description": "Show garbage-collected heap statistics"},
+    {"names": ["-gccapacity"], "arg": "none", "description": "Show heap capacity and generation statistics"},
+    {"names": ["-gcmetacapacity"], "arg": "none", "description": "Show metaspace capacity statistics"},
+    {"names": ["-gcnew"], "arg": "none", "description": "Show new generation statistics"},
+    {"names": ["-gcnewcapacity"], "arg": "none", "description": "Show new generation capacity statistics"},
+    {"names": ["-gcold"], "arg": "none", "description": "Show old generation statistics"},
+    {"names": ["-gcoldcapacity"], "arg": "none", "description": "Show old generation capacity statistics"},
+    {"names": ["-gcutil"], "arg": "none", "description": "Show garbage collection summary statistics"},
+    {"names": ["-printcompilation"], "arg": "none", "description": "Show Java HotSpot compilation statistics"}
+  ],
+  "args": [
+    {"type": "string", "description": "JVM process id or host"},
+    {"type": "string", "description": "Sampling interval and count"}
+  ]
+}

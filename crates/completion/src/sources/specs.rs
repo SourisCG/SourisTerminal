@@ -3,6 +3,7 @@
 use crate::candidate::{CandidateKind, CandidateSource, CompletionCandidate};
 use crate::context::CompletionContext;
 use crate::ranking::fuzzy_score;
+use crate::shell::ShellContext;
 use crate::spec::registry::SpecRegistry;
 use crate::spec::schema::{ArgSpec, ArgType, ChoiceSpec, FlagSpec, SubcommandSpec};
 
@@ -21,6 +22,16 @@ pub fn query_specs(
     registry: &SpecRegistry,
     ctx: &CompletionContext,
 ) -> (Vec<CompletionCandidate>, ExpectedArgHint) {
+    query_specs_for(registry, ctx, ShellContext::any())
+}
+
+/// Shell-aware spec query; filters out shell/platform-specific specs that do
+/// not apply to the active pane (e.g. PowerShell cmdlets in bash/zsh).
+pub fn query_specs_for(
+    registry: &SpecRegistry,
+    ctx: &CompletionContext,
+    shell: ShellContext,
+) -> (Vec<CompletionCandidate>, ExpectedArgHint) {
     let mut out = Vec::new();
     let mut hint = ExpectedArgHint::default();
 
@@ -29,7 +40,7 @@ pub fn query_specs(
         if ctx.current_word.is_empty() {
             return (out, hint);
         }
-        for spec in registry.all() {
+        for spec in registry.all_for_shell(shell) {
             if let Some(score) = fuzzy_score(&ctx.current_word, &spec.command) {
                 out.push(CompletionCandidate {
                     label: spec.command.clone(),
@@ -43,6 +54,21 @@ pub fn query_specs(
                     score: u64::from(score),
                 });
             }
+            for alias in &spec.aliases {
+                if let Some(score) = fuzzy_score(&ctx.current_word, alias) {
+                    out.push(CompletionCandidate {
+                        label: alias.clone(),
+                        insert_text: alias.clone(),
+                        replace_start: ctx.replace_start,
+                        replace_end: ctx.replace_end,
+                        description: spec.description.clone(),
+                        kind: CandidateKind::Subcommand,
+                        source: CandidateSource::Spec,
+                        usage_count: None,
+                        score: u64::from(score),
+                    });
+                }
+            }
         }
         return (out, hint);
     }
@@ -50,7 +76,7 @@ pub fn query_specs(
     let Some(cmd_name) = ctx.command.as_deref() else {
         return (out, hint);
     };
-    let Some(root_spec) = registry.get(cmd_name) else {
+    let Some(root_spec) = registry.get_for_shell(cmd_name, shell) else {
         return (out, hint);
     };
 
@@ -91,8 +117,10 @@ pub fn query_specs(
         return (out, hint);
     }
 
-    // Case 2: Typing a flag (`-` / `--...`).
-    if ctx.is_flag_position {
+    // Case 2: Typing a flag (`-` / `--...`, or `/opt` in cmd.exe).
+    let cmd_slash_flag =
+        matches!(shell.shell, crate::shell::ShellFlavor::Cmd) && ctx.current_word.starts_with('/');
+    if ctx.is_flag_position || cmd_slash_flag {
         collect_flag_candidates(active_flags, ctx, &mut out);
         if !std::ptr::eq(active_flags, root_spec.flags.as_slice()) {
             collect_flag_candidates(&root_spec.flags, ctx, &mut out);

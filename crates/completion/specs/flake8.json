@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "command": "flake8",
+  "description": "Python linter combining pycodestyle and pyflakes",
+  "kind": "command",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["--version"], "arg": "none", "description": "Show flake8 version and exit" },
+    { "names": ["--max-line-length"], "arg": "string", "description": "Maximum allowed line length" },
+    { "names": ["--max-doc-length"], "arg": "string", "description": "Maximum allowed docstring line length" },
+    { "names": ["--indent-size"], "arg": "string", "description": "Number of spaces per indentation level" },
+    { "names": ["--select"], "arg": "string", "description": "Comma-separated list of error codes to select" },
+    { "names": ["--ignore"], "arg": "string", "description": "Comma-separated list of error codes to ignore" },
+    { "names": ["--extend-select"], "arg": "string", "description": "Additional error codes to select" },
+    { "names": ["--extend-ignore"], "arg": "string", "description": "Additional error codes to ignore" },
+    { "names": ["--per-file-ignores"], "arg": "string", "description": "Per-file ignored error codes" },
+    { "names": ["--exclude"], "arg": "string", "description": "Comma-separated glob patterns to exclude" },
+    { "names": ["--extend-exclude"], "arg": "string", "description": "Additional glob patterns to exclude" },
+    { "names": ["--filename"], "arg": "string", "description": "Glob patterns of files to check" },
+    { "names": ["--format"], "arg": "choice", "description": "Output format for error messages", "choices": [
+      { "value": "default", "description": "Default flake8 format" },
+      { "value": "pylint", "description": "Pylint-compatible format" },
+      { "value": "quiet", "description": "Pylint quiet format" }
+    ] },
+    { "names": ["-s", "--statistics"], "arg": "none", "description": "Show statistics for each error code" },
+    { "names": ["--count"], "arg": "none", "description": "Show total number of errors" },
+    { "names": ["--show-source"], "arg": "none", "description": "Show source code for each error" },
+    { "names": ["--benchmark"], "arg": "none", "description": "Show benchmark timings" },
+    { "names": ["--doctests"], "arg": "none", "description": "Include doctests when checking" },
+    { "names": ["--builtins"], "arg": "string", "description": "Additional builtin names to ignore" },
+    { "names": ["--enable-extensions"], "arg": "string", "description": "Enable extension error codes" },
+    { "names": ["--ignore-local-config"], "arg": "none", "description": "Ignore local configuration files" },
+    { "names": ["--isolated"], "arg": "none", "description": "Ignore all configuration files" },
+    { "names": ["--config"], "arg": "file", "description": "Read configuration from the given file" },
+    { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel jobs to run" },
+    { "names": ["--hang-closing"], "arg": "none", "description": "Hang closing bracket to match opening bracket" },
+    { "names": ["--output-file"], "arg": "file", "description": "Write output to the given file" },
+    { "names": ["--tee"], "arg": "none", "description": "Also write output to stdout" },
+    { "names": ["--bug-report"], "arg": "none", "description": "Print information for a bug report" },
+    { "names": ["--color"], "arg": "choice", "description": "Control colored output", "choices": [
+      { "value": "auto", "description": "Auto-detect color support" },
+      { "value": "always", "description": "Always use colors" },
+      { "value": "never", "description": "Never use colors" }
+    ] }
+  ],
+  "args": [{ "type": "file", "description": "Files or directories to lint" }]
+}

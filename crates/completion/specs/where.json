@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "command": "where",
+  "description": "Locate and display files matching a search pattern",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/r"], "arg": "directory", "description": "Search recursively from specified directory"},
+    {"names": ["/q"], "arg": "none", "description": "Quiet mode returning only exit code"},
+    {"names": ["/f"], "arg": "none", "description": "Display matching files with full path"},
+    {"names": ["/t"], "arg": "none", "description": "Display file size and timestamp"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "File name or pattern to locate"}
+  ]
+}

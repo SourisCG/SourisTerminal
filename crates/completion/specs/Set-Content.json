@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "command": "Set-Content",
+  "description": "Write or replace content in a file",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Path"], "arg": "file", "description": "Path to file to write"},
+    {"names": ["-LiteralPath"], "arg": "string", "description": "Path used literally without wildcard expansion"},
+    {"names": ["-Value"], "arg": "string", "description": "Content to write to file"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return written content to pipeline"},
+    {"names": ["-Force"], "arg": "none", "description": "Overwrite read-only or hidden files"},
+    {"names": ["-NoNewline"], "arg": "none", "description": "Do not add newline after content"},
+    {"names": ["-Encoding"], "arg": "choice", "description": "Specify file encoding", "choices": [
+      {"value": "ascii", "description": "ASCII encoding"},
+      {"value": "bigendianunicode", "description": "UTF-16 big-endian"},
+      {"value": "oem", "description": "Default OEM code page"},
+      {"value": "unicode", "description": "UTF-16 little-endian"},
+      {"value": "utf7", "description": "UTF-7 encoding"},
+      {"value": "utf8", "description": "UTF-8 encoding"},
+      {"value": "utf8BOM", "description": "UTF-8 with byte order mark"},
+      {"value": "utf8NoBOM", "description": "UTF-8 without byte order mark"},
+      {"value": "utf32", "description": "UTF-32 encoding"},
+      {"value": "ansi", "description": "System ANSI code page"}
+    ]},
+    {"names": ["-AsByteStream"], "arg": "none", "description": "Write content as byte stream"},
+    {"names": ["-Stream"], "arg": "string", "description": "Write to alternate data stream"},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter path with provider syntax"},
+    {"names": ["-Include"], "arg": "string", "description": "Include only files matching pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude files matching pattern"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without executing"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before execution"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in variable"}
+  ],
+  "args": [
+    {"type": "file", "description": "File to write"}
+  ]
+}

@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "command": "yarn",
+  "description": "Fast, reliable, and secure dependency management for JavaScript",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-v", "--version"], "arg": "none", "description": "Show Yarn version" },
+    { "names": ["--cwd"], "arg": "directory", "description": "Run Yarn in the given working directory" },
+    { "names": ["--json"], "arg": "none", "description": "Format output as newline-delimited JSON" },
+    { "names": ["--immutable"], "arg": "none", "description": "Fail if the lockfile would be modified" },
+    { "names": ["--immutable-cache"], "arg": "none", "description": "Fail if the cache would be modified" },
+    { "names": ["--inline-builds"], "arg": "none", "description": "Inline build logs into the output" },
+    { "names": ["--mode"], "arg": "choice", "description": "Installation mode", "choices": [
+      { "value": "skip-builds", "description": "Skip build scripts" },
+      { "value": "update-lockfile", "description": "Only update the lockfile" }
+    ] },
+    { "names": ["--no-progress"], "arg": "none", "description": "Disable progress bars" },
+    { "names": ["--silent"], "arg": "none", "description": "Suppress all output except errors" },
+    { "names": ["--verbose"], "arg": "none", "description": "Enable verbose logging" },
+    { "names": ["--cache-folder"], "arg": "directory", "description": "Directory for the Yarn cache" },
+    { "names": ["--global-folder"], "arg": "directory", "description": "Directory for global packages" },
+    { "names": ["--modules-folder"], "arg": "directory", "description": "Directory for installed modules" },
+    { "names": ["--offline"], "arg": "none", "description": "Use offline mirror only" },
+    { "names": ["--prefer-offline"], "arg": "none", "description": "Prefer offline mirror when available" },
+    { "names": ["--registry"], "arg": "string", "description": "Registry URL to use" },
+    { "names": ["--no-lockfile"], "arg": "none", "description": "Do not read or generate a lockfile" },
+    { "names": ["--pure-lockfile"], "arg": "none", "description": "Do not generate a lockfile" },
+    { "names": ["--frozen-lockfile"], "arg": "none", "description": "Fail if lockfile needs updating" },
+    { "names": ["--non-interactive"], "arg": "none", "description": "Disable interactive prompts" },
+    { "names": ["--ignore-scripts"], "arg": "none", "description": "Do not execute lifecycle scripts" },
+    { "names": ["--ignore-engines"], "arg": "none", "description": "Ignore engine compatibility checks" },
+    { "names": ["--ignore-platform"], "arg": "none", "description": "Ignore platform compatibility checks" },
+    { "names": ["--ignore-optional"], "arg": "none", "description": "Ignore optional dependencies" },
+    { "names": ["--production", "--prod"], "arg": "none", "description": "Install only production dependencies" },
+    { "names": ["--check-files"], "arg": "none", "description": "Verify installed files exist" },
+    { "names": ["--network-concurrency"], "arg": "string", "description": "Maximum concurrent network requests" },
+    { "names": ["--network-timeout"], "arg": "string", "description": "Network timeout in milliseconds" },
+    { "names": ["--no-bin-links"], "arg": "none", "description": "Do not create bin links" },
+    { "names": ["--link-duplicates"], "arg": "none", "description": "Create hardlinks to duplicate modules" },
+    { "names": ["--no-node-version-check"], "arg": "none", "description": "Disable Node version compatibility checks" },
+    { "names": ["--no-default-rc"], "arg": "none", "description": "Do not load default rc files" },
+    { "names": ["--use-yarnrc"], "arg": "file", "description": "Load configuration from a specific yarnrc file" }
+  ],
+  "subcommands": {
+    "init": {
+      "description": "Initialize a new Yarn project",
+      "flags": [
+        { "names": ["-2", "--berry"], "arg": "none", "description": "Initialize with Yarn 2+ configuration" },
+        { "names": ["-p", "--private"], "arg": "none", "description": "Create a private package" },
+        { "names": ["-y", "--yes"], "arg": "none", "description": "Use defaults without prompting" },
+        { "names": ["--install"], "arg": "string", "description": "Install dependencies from a package.json" }
+      ],
+      "args": [{ "type": "string", "description": "Initial package fields in key=value format" }]
+    },
+    "install": {
+      "description": "Install project dependencies",
+      "flags": [
+        { "names": ["--frozen-lockfile"], "arg": "none", "description": "Fail if lockfile needs updating" },
+        { "names": ["--immutable"], "arg": "none", "description": "Fail if lockfile would change" },
+        { "names": ["--production", "--prod"], "arg": "none", "description": "Install only production dependencies" },
+        { "names": ["--offline"], "arg": "none", "description": "Use offline cache only" },
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Skip lifecycle scripts" },
+        { "names": ["--pure-lockfile"], "arg": "none", "description": "Do not generate a lockfile" },
+        { "names": ["--no-lockfile"], "arg": "none", "description": "Ignore the lockfile" },
+        { "names": ["--check-files"], "arg": "none", "description": "Verify installed files" },
+        { "names": ["--force"], "arg": "none", "description": "Fetch packages even if cached" },
+        { "names": ["--har"], "arg": "file", "description": "Write network requests to a HAR file" },
+        { "names": ["--mode"], "arg": "choice", "description": "Installation mode", "choices": [
+          { "value": "skip-builds", "description": "Skip build scripts" },
+          { "value": "update-lockfile", "description": "Only update the lockfile" }
+        ] }
+      ]
+    },
+    "add": {
+      "description": "Add packages to package.json and install them",
+      "flags": [
+        { "names": ["-D", "--dev"], "arg": "none", "description": "Add to devDependencies" },
+        { "names": ["-P", "--peer"], "arg": "none", "description": "Add to peerDependencies" },
+        { "names": ["-O", "--optional"], "arg": "none", "description": "Add to optionalDependencies" },
+        { "names": ["-E", "--exact"], "arg": "none", "description": "Save exact version" },
+        { "names": ["-T", "--tilde"], "arg": "none", "description": "Save with tilde range" },
+        { "names": ["-W", "--ignore-workspace-root-check"], "arg": "none", "description": "Allow adding to workspace root" },
+        { "names": ["--cached"], "arg": "none", "description": "Use cached packages only" },
+        { "names": ["--offline"], "arg": "none", "description": "Use offline mirror only" },
+        { "names": ["--no-lockfile"], "arg": "none", "description": "Do not update the lockfile" }
+      ],
+      "args": [{ "type": "string", "description": "Package names with optional versions" }]
+    },
+    "remove": {
+      "description": "Remove packages from package.json and node_modules",
+      "flags": [
+        { "names": ["--ignore-scripts"], "arg": "none", "description": "Skip lifecycle scripts" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to remove" }]
+    },
+    "upgrade": {
+      "description": "Upgrade packages to their latest versions",
+      "flags": [
+        { "names": ["-i", "--interactive"], "arg": "none", "description": "Choose upgrades interactively" },
+        { "names": ["-L", "--latest"], "arg": "none", "description": "Upgrade to latest versions ignoring ranges" },
+        { "names": ["-E", "--exact"], "arg": "none", "description": "Save exact versions" },
+        { "names": ["-T", "--tilde"], "arg": "none", "description": "Save tilde ranges" },
+        { "names": ["--pattern"], "arg": "string", "description": "Upgrade packages matching a glob pattern" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to upgrade" }]
+    },
+    "up": {
+      "description": "Upgrade packages interactively in Yarn Berry",
+      "flags": [
+        { "names": ["-i", "--interactive"], "arg": "none", "description": "Choose versions interactively" },
+        { "names": ["-R", "--recursive"], "arg": "none", "description": "Upgrade across all workspaces" }
+      ],
+      "args": [{ "type": "string", "description": "Package names to upgrade" }]
+    },
+    "run": {
+      "description": "Run a script defined in package.json",
+      "flags": [
+        { "names": ["--inspect"], "arg": "string", "description": "Run script with Node inspector" },
+        { "names": ["--inspect-brk"], "arg": "string", "description": "Break before script with Node inspector" }
+      ],
+      "args": [
+        { "type": "string", "description": "Script name to run" },
+        { "type": "string", "description": "Arguments passed to the script" }
+      ]
+    },
+    "exec": {
+      "description": "Execute a shell command in the project environment",
+      "args": [
+        { "type": "executable", "description": "Command to execute" },
+        { "type": "string", "description": "Arguments passed to the command" }
+      ]
+    },
+    "dlx": {
+      "description": "Run a package binary without installing it in the project",
+      "flags": [
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to fetch and run" }
+      ],
+      "args": [
+        { "type": "string", "description": "Package or command to run" },
+        { "type": "string", "description": "Arguments passed to the command" }
+      ]
+    },
+    "global": {
+      "description": "Manage globally installed packages",
+      "subcommands": {
+        "add": {
+          "description": "Install a package globally",
+          "args": [{ "type": "string", "description": "Package to install globally" }]
+        },
+        "remove": {
+          "description": "Remove a globally installed package",
+          "args": [{ "type": "string", "description": "Package to remove" }]
+        },
+        "list": {
+          "description": "List globally installed packages"
+        },
+        "bin": {
+          "description": "Print the global bin folder"
+        },
+        "dir": {
+          "description": "Print the global package directory"
+        }
+      }
+    },
+    "info": {
+      "description": "Show information about a package",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [
+        { "type": "string", "description": "Package name" },
+        { "type": "string", "description": "Optional field to display" }
+      ]
+    },
+    "why": {
+      "description": "Explain why a package is installed",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "config": {
+      "description": "Read or update Yarn configuration",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "subcommands": {
+        "set": {
+          "description": "Set a configuration value",
+          "args": [
+            { "type": "string", "description": "Configuration key" },
+            { "type": "string", "description": "Configuration value" }
+          ]
+        },
+        "get": {
+          "description": "Print a configuration value",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        },
+        "unset": {
+          "description": "Remove a configuration value",
+          "args": [{ "type": "string", "description": "Configuration key" }]
+        }
+      }
+    },
+    "set": {
+      "description": "Set a Yarn configuration value",
+      "subcommands": {
+        "version": {
+          "description": "Set the Yarn version used by the project",
+          "args": [{ "type": "string", "description": "Yarn version to use" }]
+        }
+      }
+    },
+    "version": {
+      "description": "Show the Yarn version",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ]
+    },
+    "cache": {
+      "description": "Manage the Yarn package cache",
+      "flags": [
+        { "names": ["--pattern"], "arg": "string", "description": "Filter packages by pattern" },
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "subcommands": {
+        "clean": {
+          "description": "Remove packages from the cache",
+          "flags": [
+            { "names": ["--all"], "arg": "none", "description": "Clean the entire cache" },
+            { "names": ["-m", "--mirror"], "arg": "none", "description": "Clean the offline mirror" }
+          ]
+        },
+        "list": {
+          "description": "List cached packages"
+        },
+        "dir": {
+          "description": "Print the cache directory"
+        },
+        "clear": {
+          "description": "Clear the cache"
+        }
+      }
+    },
+    "link": {
+      "description": "Link a local package for development",
+      "args": [{ "type": "directory", "description": "Local package directory" }]
+    },
+    "unlink": {
+      "description": "Unlink a local package",
+      "args": [{ "type": "string", "description": "Package name to unlink" }]
+    },
+    "pack": {
+      "description": "Create a tarball from a package",
+      "flags": [
+        { "names": ["-f", "--filename"], "arg": "file", "description": "Output filename for the tarball" }
+      ]
+    },
+    "publish": {
+      "description": "Publish a package to a registry",
+      "flags": [
+        { "names": ["--tag"], "arg": "string", "description": "Publish under the given dist-tag" },
+        { "names": ["--access"], "arg": "choice", "description": "Package access level", "choices": [
+          { "value": "public", "description": "Public package" },
+          { "value": "restricted", "description": "Restricted package" }
+        ] },
+        { "names": ["--dry-run"], "arg": "none", "description": "Simulate publishing" },
+        { "names": ["--new-version"], "arg": "string", "description": "New version to publish" }
+      ],
+      "args": [{ "type": "file", "description": "Tarball or package directory to publish" }]
+    },
+    "workspace": {
+      "description": "Run a command in a specific workspace package",
+      "args": [
+        { "type": "string", "description": "Workspace package name" },
+        { "type": "string", "description": "Command to run" }
+      ]
+    },
+    "workspaces": {
+      "description": "List workspace packages",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" },
+        { "names": ["--info"], "arg": "none", "description": "Show workspace metadata" }
+      ]
+    },
+    "node": {
+      "description": "Run Node.js with Yarn's PnP resolution",
+      "args": [
+        { "type": "file", "description": "Script file to execute" },
+        { "type": "string", "description": "Arguments passed to Node.js" }
+      ]
+    },
+    "bin": {
+      "description": "Print the folder containing package binaries"
+    },
+    "constraints": {
+      "description": "Check or fix workspace constraints",
+      "args": [{ "type": "choice", "description": "Constraints action", "choices": [
+        { "value": "check", "description": "Check constraints" },
+        { "value": "fix", "description": "Fix constraint violations" },
+        { "value": "query", "description": "Query workspace metadata" }
+      ] }]
+    },
+    "dedupe": {
+      "description": "Deduplicate dependencies in the lockfile",
+      "flags": [
+        { "names": ["--check"], "arg": "none", "description": "Check whether dedupe is needed" }
+      ]
+    },
+    "explain": {
+      "description": "Explain why a package is present in the dependency tree",
+      "flags": [
+        { "names": ["--json"], "arg": "none", "description": "Output as JSON" }
+      ],
+      "args": [{ "type": "string", "description": "Package name to explain" }]
+    },
+    "patch": {
+      "description": "Prepare a package for patching",
+      "flags": [
+        { "names": ["--commit"], "arg": "none", "description": "Create a patch commit" }
+      ],
+      "args": [{ "type": "string", "description": "Package name and version" }]
+    },
+    "patch-commit": {
+      "description": "Create a patch from modified package files",
+      "args": [{ "type": "directory", "description": "Directory containing package changes" }]
+    },
+    "plugin": {
+      "description": "Manage Yarn plugins",
+      "subcommands": {
+        "import": {
+          "description": "Import a plugin from a source",
+          "args": [{ "type": "file", "description": "Plugin file or package" }]
+        },
+        "list": {
+          "description": "List installed plugins"
+        },
+        "runtime": {
+          "description": "Print the location of runtime plugins"
+        },
+        "remove": {
+          "description": "Remove an installed plugin",
+          "args": [{ "type": "string", "description": "Plugin name" }]
+        }
+      }
+    },
+    "rebuild": {
+      "description": "Rebuild native packages or run build scripts",
+      "args": [{ "type": "string", "description": "Package names to rebuild" }]
+    },
+    "stage": {
+      "description": "Stage package files for a commit",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Show changes without staging" },
+        { "names": ["-n", "--dry-run"], "arg": "none", "description": "Show changes without staging" }
+      ],
+      "args": [{ "type": "string", "description": "Files to stage" }]
+    },
+    "unplug": {
+      "description": "Extract a package from the PnP archive into unplugged directory",
+      "args": [{ "type": "string", "description": "Package name" }]
+    },
+    "versions": {
+      "description": "Manage and inspect dependency versions",
+      "subcommands": {
+        "check": {
+          "description": "Check all workspace versions against constraints"
+        },
+        "apply": {
+          "description": "Apply version changes across workspaces"
+        }
+      }
+    },
+    "policies": {
+      "description": "Manage project policies",
+      "subcommands": {
+        "set": {
+          "description": "Set a project policy"
+        }
+      }
+    },
+    "npm": {
+      "description": "Run an npm command through Yarn",
+      "args": [{ "type": "string", "description": "npm command and arguments" }]
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  },
+  "args": [{ "type": "string", "description": "Script or command to run implicitly" }]
+}

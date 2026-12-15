@@ -10,13 +10,13 @@ use std::path::Path;
 use crate::spec::schema::{CommandSpec, FlagSpec, SPEC_SCHEMA_VERSION, SubcommandSpec};
 
 /// Maximum spec file size accepted (256 KiB).
-pub const MAX_SPEC_FILE_BYTES: usize = 256 * 1024;
+pub const MAX_SPEC_FILE_BYTES: usize = 512 * 1024;
 /// Maximum allowed JSON value nesting depth.
 pub const MAX_JSON_DEPTH: usize = 16;
 /// Maximum allowed subcommand nesting depth.
 pub const MAX_SUBCOMMAND_DEPTH: usize = 6;
 /// Maximum total entries (flags + subcommands + choices + args) per spec file.
-pub const MAX_SPEC_ENTRIES: usize = 2_000;
+pub const MAX_SPEC_ENTRIES: usize = 10_000;
 /// Maximum description string length after sanitization.
 pub const MAX_DESCRIPTION_CHARS: usize = 256;
 
@@ -127,6 +127,12 @@ pub fn parse_spec_str(file_label: &str, raw: &str) -> Result<CommandSpec, SpecLo
         });
     }
     spec.description = spec.description.map(|d| sanitize_description(&d));
+    sanitize_name_list(&mut spec.shells);
+    sanitize_name_list(&mut spec.platforms);
+    for alias in &mut spec.aliases {
+        *alias = sanitize_identifier(alias);
+    }
+    spec.aliases.retain(|a| !a.is_empty());
 
     let mut total_entries = 0usize;
     validate_flags(file_label, &mut spec.flags, &mut total_entries)?;
@@ -151,7 +157,10 @@ fn validate_flags(
         }
         for name in &mut flag.names {
             *name = sanitize_identifier(name);
-            if name.is_empty() || !name.starts_with('-') || name.contains(char::is_whitespace) {
+            if name.is_empty()
+                || !(name.starts_with('-') || name.starts_with('/'))
+                || name.contains(char::is_whitespace)
+            {
                 return Err(SpecLoadError::Validation {
                     file: file_label.to_owned(),
                     reason: format!("invalid flag name `{name}`"),
@@ -261,6 +270,13 @@ fn json_brace_depth_exceeds(raw: &str, max_depth: usize) -> bool {
         }
     }
     false
+}
+
+fn sanitize_name_list(items: &mut Vec<String>) {
+    for item in items.iter_mut() {
+        *item = sanitize_identifier(item).to_ascii_lowercase();
+    }
+    items.retain(|item| !item.is_empty());
 }
 
 fn sanitize_identifier(raw: &str) -> String {

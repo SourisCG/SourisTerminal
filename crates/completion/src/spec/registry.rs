@@ -12,22 +12,265 @@ use crate::spec::loader::{SpecLoadError, load_spec_file, parse_spec_str};
 use crate::spec::schema::{CommandSpec, FlagSpec, SubcommandSpec};
 
 const BUNDLED_SPECS: &[(&str, &str)] = &[
-    ("git.json", include_str!("../../specs/git.json")),
+    ("Copy-Item.json", include_str!("../../specs/Copy-Item.json")),
+    (
+        "ForEach-Object.json",
+        include_str!("../../specs/ForEach-Object.json"),
+    ),
+    (
+        "Get-ChildItem.json",
+        include_str!("../../specs/Get-ChildItem.json"),
+    ),
+    (
+        "Get-Command.json",
+        include_str!("../../specs/Get-Command.json"),
+    ),
+    (
+        "Get-Content.json",
+        include_str!("../../specs/Get-Content.json"),
+    ),
+    ("Get-Help.json", include_str!("../../specs/Get-Help.json")),
+    ("Get-Item.json", include_str!("../../specs/Get-Item.json")),
+    (
+        "Get-Location.json",
+        include_str!("../../specs/Get-Location.json"),
+    ),
+    (
+        "Get-Process.json",
+        include_str!("../../specs/Get-Process.json"),
+    ),
+    (
+        "Get-Service.json",
+        include_str!("../../specs/Get-Service.json"),
+    ),
+    (
+        "Invoke-RestMethod.json",
+        include_str!("../../specs/Invoke-RestMethod.json"),
+    ),
+    (
+        "Invoke-WebRequest.json",
+        include_str!("../../specs/Invoke-WebRequest.json"),
+    ),
+    (
+        "Measure-Object.json",
+        include_str!("../../specs/Measure-Object.json"),
+    ),
+    ("Move-Item.json", include_str!("../../specs/Move-Item.json")),
+    ("New-Item.json", include_str!("../../specs/New-Item.json")),
+    ("Out-File.json", include_str!("../../specs/Out-File.json")),
+    (
+        "Remove-Item.json",
+        include_str!("../../specs/Remove-Item.json"),
+    ),
+    (
+        "Restart-Service.json",
+        include_str!("../../specs/Restart-Service.json"),
+    ),
+    (
+        "Select-Object.json",
+        include_str!("../../specs/Select-Object.json"),
+    ),
+    (
+        "Select-String.json",
+        include_str!("../../specs/Select-String.json"),
+    ),
+    (
+        "Set-Content.json",
+        include_str!("../../specs/Set-Content.json"),
+    ),
+    (
+        "Set-Location.json",
+        include_str!("../../specs/Set-Location.json"),
+    ),
+    (
+        "Sort-Object.json",
+        include_str!("../../specs/Sort-Object.json"),
+    ),
+    (
+        "Start-Process.json",
+        include_str!("../../specs/Start-Process.json"),
+    ),
+    (
+        "Start-Service.json",
+        include_str!("../../specs/Start-Service.json"),
+    ),
+    (
+        "Stop-Process.json",
+        include_str!("../../specs/Stop-Process.json"),
+    ),
+    (
+        "Stop-Service.json",
+        include_str!("../../specs/Stop-Service.json"),
+    ),
+    ("Test-Path.json", include_str!("../../specs/Test-Path.json")),
+    (
+        "Where-Object.json",
+        include_str!("../../specs/Where-Object.json"),
+    ),
+    ("alias.json", include_str!("../../specs/alias.json")),
+    ("apt-get.json", include_str!("../../specs/apt-get.json")),
+    ("apt.json", include_str!("../../specs/apt.json")),
+    ("artisan.json", include_str!("../../specs/artisan.json")),
+    ("awk.json", include_str!("../../specs/awk.json")),
+    ("black.json", include_str!("../../specs/black.json")),
+    ("blkid.json", include_str!("../../specs/blkid.json")),
+    ("bun.json", include_str!("../../specs/bun.json")),
+    ("call.json", include_str!("../../specs/call.json")),
     ("cargo.json", include_str!("../../specs/cargo.json")),
-    ("docker.json", include_str!("../../specs/docker.json")),
-    ("kubectl.json", include_str!("../../specs/kubectl.json")),
-    ("npm.json", include_str!("../../specs/npm.json")),
-    ("systemctl.json", include_str!("../../specs/systemctl.json")),
-    ("ls.json", include_str!("../../specs/ls.json")),
     ("cd.json", include_str!("../../specs/cd.json")),
-    ("grep.json", include_str!("../../specs/grep.json")),
-    ("rg.json", include_str!("../../specs/rg.json")),
-    ("find.json", include_str!("../../specs/find.json")),
+    ("chmod.json", include_str!("../../specs/chmod.json")),
+    ("chown.json", include_str!("../../specs/chown.json")),
+    ("clang.json", include_str!("../../specs/clang.json")),
+    ("cls.json", include_str!("../../specs/cls.json")),
+    ("cmake.json", include_str!("../../specs/cmake.json")),
+    (
+        "code-insiders.json",
+        include_str!("../../specs/code-insiders.json"),
+    ),
+    ("code.json", include_str!("../../specs/code.json")),
+    ("composer.json", include_str!("../../specs/composer.json")),
+    ("copy.json", include_str!("../../specs/copy.json")),
+    ("cp.json", include_str!("../../specs/cp.json")),
     ("curl.json", include_str!("../../specs/curl.json")),
-    ("ssh.json", include_str!("../../specs/ssh.json")),
-    ("tar.json", include_str!("../../specs/tar.json")),
+    ("del.json", include_str!("../../specs/del.json")),
+    ("deno.json", include_str!("../../specs/deno.json")),
+    ("df.json", include_str!("../../specs/df.json")),
+    ("dig.json", include_str!("../../specs/dig.json")),
+    ("dir.json", include_str!("../../specs/dir.json")),
+    (
+        "django-admin.json",
+        include_str!("../../specs/django-admin.json"),
+    ),
+    ("dnf.json", include_str!("../../specs/dnf.json")),
+    ("docker.json", include_str!("../../specs/docker.json")),
+    ("dpkg.json", include_str!("../../specs/dpkg.json")),
+    ("du.json", include_str!("../../specs/du.json")),
+    ("export.json", include_str!("../../specs/export.json")),
+    ("fd.json", include_str!("../../specs/fd.json")),
+    ("find.json", include_str!("../../specs/find.json")),
+    (
+        "firewall-cmd.json",
+        include_str!("../../specs/firewall-cmd.json"),
+    ),
+    ("flake8.json", include_str!("../../specs/flake8.json")),
+    ("flask.json", include_str!("../../specs/flask.json")),
+    ("flatpak.json", include_str!("../../specs/flatpak.json")),
+    ("free.json", include_str!("../../specs/free.json")),
+    ("gcc.json", include_str!("../../specs/gcc.json")),
     ("gh.json", include_str!("../../specs/gh.json")),
+    ("git.json", include_str!("../../specs/git.json")),
+    ("godot.json", include_str!("../../specs/godot.json")),
+    ("godot4.json", include_str!("../../specs/godot4.json")),
+    ("gradle.json", include_str!("../../specs/gradle.json")),
+    ("grep.json", include_str!("../../specs/grep.json")),
+    (
+        "hostnamectl.json",
+        include_str!("../../specs/hostnamectl.json"),
+    ),
+    ("htop.json", include_str!("../../specs/htop.json")),
+    ("ip.json", include_str!("../../specs/ip.json")),
+    ("ipconfig.json", include_str!("../../specs/ipconfig.json")),
+    ("jar.json", include_str!("../../specs/jar.json")),
+    ("java.json", include_str!("../../specs/java.json")),
+    ("javac.json", include_str!("../../specs/javac.json")),
+    ("javadoc.json", include_str!("../../specs/javadoc.json")),
+    ("jcmd.json", include_str!("../../specs/jcmd.json")),
+    ("jlink.json", include_str!("../../specs/jlink.json")),
+    (
+        "journalctl.json",
+        include_str!("../../specs/journalctl.json"),
+    ),
+    ("jpackage.json", include_str!("../../specs/jpackage.json")),
+    ("jps.json", include_str!("../../specs/jps.json")),
+    ("jq.json", include_str!("../../specs/jq.json")),
+    ("jshell.json", include_str!("../../specs/jshell.json")),
+    ("jstat.json", include_str!("../../specs/jstat.json")),
+    ("keytool.json", include_str!("../../specs/keytool.json")),
+    ("kill.json", include_str!("../../specs/kill.json")),
+    ("kubectl.json", include_str!("../../specs/kubectl.json")),
+    ("less.json", include_str!("../../specs/less.json")),
+    ("ls.json", include_str!("../../specs/ls.json")),
+    ("lsblk.json", include_str!("../../specs/lsblk.json")),
+    ("make.json", include_str!("../../specs/make.json")),
+    ("mkdir.json", include_str!("../../specs/mkdir.json")),
+    ("mount.json", include_str!("../../specs/mount.json")),
+    ("move.json", include_str!("../../specs/move.json")),
+    ("mv.json", include_str!("../../specs/mv.json")),
+    ("mvn.json", include_str!("../../specs/mvn.json")),
+    ("mypy.json", include_str!("../../specs/mypy.json")),
+    ("nano.json", include_str!("../../specs/nano.json")),
+    ("net.json", include_str!("../../specs/net.json")),
+    ("netsh.json", include_str!("../../specs/netsh.json")),
+    ("next.json", include_str!("../../specs/next.json")),
+    ("nft.json", include_str!("../../specs/nft.json")),
+    ("ninja.json", include_str!("../../specs/ninja.json")),
+    ("node.json", include_str!("../../specs/node.json")),
+    ("npm.json", include_str!("../../specs/npm.json")),
+    ("opencode.json", include_str!("../../specs/opencode.json")),
+    ("pacman.json", include_str!("../../specs/pacman.json")),
+    ("php.json", include_str!("../../specs/php.json")),
+    ("phpstan.json", include_str!("../../specs/phpstan.json")),
+    ("phpunit.json", include_str!("../../specs/phpunit.json")),
+    ("ping.json", include_str!("../../specs/ping.json")),
+    ("pint.json", include_str!("../../specs/pint.json")),
+    ("pip.json", include_str!("../../specs/pip.json")),
+    ("pip3.json", include_str!("../../specs/pip3.json")),
+    ("pipx.json", include_str!("../../specs/pipx.json")),
+    ("pnpm.json", include_str!("../../specs/pnpm.json")),
+    ("podman.json", include_str!("../../specs/podman.json")),
+    ("poetry.json", include_str!("../../specs/poetry.json")),
+    ("ps.json", include_str!("../../specs/ps.json")),
+    ("psalm.json", include_str!("../../specs/psalm.json")),
+    ("pyenv.json", include_str!("../../specs/pyenv.json")),
+    ("pytest.json", include_str!("../../specs/pytest.json")),
+    ("python.json", include_str!("../../specs/python.json")),
+    ("python3.json", include_str!("../../specs/python3.json")),
+    ("reg.json", include_str!("../../specs/reg.json")),
+    ("rg.json", include_str!("../../specs/rg.json")),
+    ("rm.json", include_str!("../../specs/rm.json")),
+    ("robocopy.json", include_str!("../../specs/robocopy.json")),
+    ("rpm.json", include_str!("../../specs/rpm.json")),
+    ("rsync.json", include_str!("../../specs/rsync.json")),
+    ("ruff.json", include_str!("../../specs/ruff.json")),
+    ("rustc.json", include_str!("../../specs/rustc.json")),
+    ("sc.json", include_str!("../../specs/sc.json")),
+    ("scp.json", include_str!("../../specs/scp.json")),
+    ("sed.json", include_str!("../../specs/sed.json")),
+    ("snap.json", include_str!("../../specs/snap.json")),
+    ("source.json", include_str!("../../specs/source.json")),
+    ("ss.json", include_str!("../../specs/ss.json")),
+    ("ssh.json", include_str!("../../specs/ssh.json")),
+    ("start.json", include_str!("../../specs/start.json")),
+    ("symfony.json", include_str!("../../specs/symfony.json")),
+    ("systemctl.json", include_str!("../../specs/systemctl.json")),
+    ("tar.json", include_str!("../../specs/tar.json")),
+    ("taskkill.json", include_str!("../../specs/taskkill.json")),
+    ("tasklist.json", include_str!("../../specs/tasklist.json")),
+    ("tauri.json", include_str!("../../specs/tauri.json")),
     ("tmux.json", include_str!("../../specs/tmux.json")),
+    ("touch.json", include_str!("../../specs/touch.json")),
+    ("tox.json", include_str!("../../specs/tox.json")),
+    ("tracert.json", include_str!("../../specs/tracert.json")),
+    ("type.json", include_str!("../../specs/type.json")),
+    ("ufw.json", include_str!("../../specs/ufw.json")),
+    ("umount.json", include_str!("../../specs/umount.json")),
+    ("unalias.json", include_str!("../../specs/unalias.json")),
+    ("uname.json", include_str!("../../specs/uname.json")),
+    ("useradd.json", include_str!("../../specs/useradd.json")),
+    ("usermod.json", include_str!("../../specs/usermod.json")),
+    ("uv.json", include_str!("../../specs/uv.json")),
+    ("vim.json", include_str!("../../specs/vim.json")),
+    (
+        "virtualenv.json",
+        include_str!("../../specs/virtualenv.json"),
+    ),
+    ("vite.json", include_str!("../../specs/vite.json")),
+    ("wget.json", include_str!("../../specs/wget.json")),
+    ("where.json", include_str!("../../specs/where.json")),
+    ("wmic.json", include_str!("../../specs/wmic.json")),
+    ("xcopy.json", include_str!("../../specs/xcopy.json")),
+    ("yarn.json", include_str!("../../specs/yarn.json")),
+    ("yq.json", include_str!("../../specs/yq.json")),
 ];
 
 /// Maximum number of user `.json` files scanned in one completions directory.
@@ -49,6 +292,33 @@ impl SpecRegistry {
             reg.insert_or_merge(spec);
         }
         reg
+    }
+
+    /// Looks up a command spec by primary name or alias, honoring shell/platform filters.
+    pub fn get_for_shell(
+        &self,
+        command: &str,
+        shell: crate::shell::ShellContext,
+    ) -> Option<&CommandSpec> {
+        if let Some(spec) = self.specs.get(command)
+            && shell.allows(&spec.shells, &spec.platforms)
+        {
+            return Some(spec);
+        }
+        self.specs.values().find(|spec| {
+            spec.aliases.iter().any(|a| a.eq_ignore_ascii_case(command))
+                && shell.allows(&spec.shells, &spec.platforms)
+        })
+    }
+
+    /// Returns all specs applicable to `shell` in deterministic command-name order.
+    pub fn all_for_shell(
+        &self,
+        shell: crate::shell::ShellContext,
+    ) -> impl Iterator<Item = &CommandSpec> {
+        self.specs
+            .values()
+            .filter(move |spec| shell.allows(&spec.shells, &spec.platforms))
     }
 
     /// Returns the default platform-specific user completions directory.

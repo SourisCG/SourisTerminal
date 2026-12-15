@@ -2,37 +2,2157 @@
   "version": 1,
   "command": "gh",
   "description": "GitHub CLI",
+  "kind": "command",
+  "flags": [
+    {"names": ["-h", "--help"], "arg": "none", "description": "Show help for a command"},
+    {"names": ["--version"], "arg": "none", "description": "Show the gh version"},
+    {"names": ["--verbose"], "arg": "none", "description": "Enable verbose output"},
+    {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"},
+    {"names": ["--hostname"], "arg": "string", "description": "Make a request to a specific GitHub host"}
+  ],
   "subcommands": {
-    "pr": {
-      "description": "Manage pull requests",
+    "auth": {
+      "description": "Authenticate gh and git with GitHub",
       "subcommands": {
-        "list": { "description": "List pull requests in a repository" },
-        "create": { "description": "Create a pull request" },
-        "checkout": { "description": "Check out a pull request in git" },
-        "view": { "description": "View a pull request" },
-        "status": { "description": "Show status of relevant pull requests" }
-      }
-    },
-    "issue": {
-      "description": "Manage issues",
-      "subcommands": {
-        "list": { "description": "List issues in a repository" },
-        "create": { "description": "Create a new issue" },
-        "view": { "description": "View an issue" }
+        "login": {
+          "description": "Authenticate with a GitHub host",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "The hostname of the GitHub instance"},
+            {"names": ["--git-protocol"], "arg": "choice", "description": "Protocol to use for git operations", "choices": [{"value": "https", "description": "Use HTTPS"}, {"value": "ssh", "description": "Use SSH"}]},
+            {"names": ["--web"], "arg": "none", "description": "Open a browser to authenticate"},
+            {"names": ["--with-token"], "arg": "none", "description": "Read token from standard input"},
+            {"names": ["-s", "--scopes"], "arg": "string", "description": "Additional authentication scopes"},
+            {"names": ["--clipboard"], "arg": "none", "description": "Copy one-time code to clipboard"},
+            {"names": ["--insecure-storage"], "arg": "none", "description": "Store credentials in plaintext"},
+            {"names": ["--skip-ssh-key"], "arg": "none", "description": "Skip SSH key generation"}
+          ]
+        },
+        "logout": {
+          "description": "Log out of a GitHub host",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "The hostname of the GitHub instance"},
+            {"names": ["-u", "--user"], "arg": "string", "description": "Account to log out"}
+          ]
+        },
+        "status": {
+          "description": "View authentication status",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "Check a specific hostname"},
+            {"names": ["-t", "--show-token"], "arg": "none", "description": "Display the auth token"},
+            {"names": ["--active"], "arg": "none", "description": "Display the active account"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "token": {
+          "description": "Print the authentication token",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "The hostname of the GitHub instance"}
+          ]
+        },
+        "refresh": {
+          "description": "Refresh stored authentication credentials",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "The hostname of the GitHub instance"},
+            {"names": ["-s", "--scopes"], "arg": "string", "description": "Additional authentication scopes"},
+            {"names": ["--clipboard"], "arg": "none", "description": "Copy one-time code to clipboard"},
+            {"names": ["--insecure-storage"], "arg": "none", "description": "Store credentials in plaintext"}
+          ]
+        },
+        "setup-git": {
+          "description": "Configure git to use GitHub CLI as a credential helper",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "Configure git for a specific hostname"}
+          ]
+        },
+        "switch": {
+          "description": "Switch between active accounts",
+          "flags": [
+            {"names": ["--hostname"], "arg": "string", "description": "The hostname of the GitHub instance"},
+            {"names": ["-u", "--user"], "arg": "string", "description": "Account to switch to"}
+          ]
+        }
       }
     },
     "repo": {
       "description": "Manage repositories",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
       "subcommands": {
-        "clone": { "description": "Clone a repository locally" },
-        "view": { "description": "View a repository" }
+        "clone": {
+          "description": "Clone a repository locally",
+          "flags": [
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch to clone"},
+            {"names": ["--depth"], "arg": "string", "description": "Create a shallow clone with the given depth"},
+            {"names": ["--fork"], "arg": "none", "description": "Clone a fork and add the original as upstream"},
+            {"names": ["--git-protocol"], "arg": "choice", "description": "Git protocol to use", "choices": [{"value": "https", "description": "Use HTTPS"}, {"value": "ssh", "description": "Use SSH"}]},
+            {"names": ["--upstream-remote-name"], "arg": "string", "description": "Name of the upstream remote"},
+            {"names": ["--template"], "arg": "string", "description": "Clone from a template repository"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to clone"}
+          ]
+        },
+        "create": {
+          "description": "Create a new repository",
+          "flags": [
+            {"names": ["--visibility"], "arg": "choice", "description": "Repository visibility", "choices": [{"value": "public", "description": "Public repository"}, {"value": "private", "description": "Private repository"}, {"value": "internal", "description": "Internal repository for enterprise organizations"}]},
+            {"names": ["--public"], "arg": "none", "description": "Make the repository public"},
+            {"names": ["--private"], "arg": "none", "description": "Make the repository private"},
+            {"names": ["--internal"], "arg": "none", "description": "Make the repository internal"},
+            {"names": ["-d", "--description"], "arg": "string", "description": "Description of the repository"},
+            {"names": ["--homepage"], "arg": "string", "description": "Homepage URL for the repository"},
+            {"names": ["--gitignore"], "arg": "string", "description": "Gitignore template"},
+            {"names": ["--license"], "arg": "string", "description": "License template"},
+            {"names": ["--source"], "arg": "directory", "description": "Source directory to push"},
+            {"names": ["--remote"], "arg": "string", "description": "Remote name to add"},
+            {"names": ["--push"], "arg": "none", "description": "Push local commits to the new repository"},
+            {"names": ["--add-readme"], "arg": "none", "description": "Initialize with a README"},
+            {"names": ["--disable-issues"], "arg": "none", "description": "Disable issues"},
+            {"names": ["--disable-wiki"], "arg": "none", "description": "Disable wiki"},
+            {"names": ["--enable-issues"], "arg": "none", "description": "Enable issues"},
+            {"names": ["--enable-wiki"], "arg": "none", "description": "Enable wiki"},
+            {"names": ["--template"], "arg": "string", "description": "Template repository to use"},
+            {"names": ["--team"], "arg": "string", "description": "Organization team to grant access"},
+            {"names": ["--include-all-branches"], "arg": "none", "description": "Include all branches from a template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a repository",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to delete"}
+          ]
+        },
+        "edit": {
+          "description": "Edit repository settings",
+          "flags": [
+            {"names": ["--description"], "arg": "string", "description": "Repository description"},
+            {"names": ["--homepage"], "arg": "string", "description": "Repository homepage"},
+            {"names": ["--visibility"], "arg": "choice", "description": "Repository visibility", "choices": [{"value": "public", "description": "Public repository"}, {"value": "private", "description": "Private repository"}, {"value": "internal", "description": "Internal repository for enterprise organizations"}]},
+            {"names": ["--default-branch"], "arg": "string", "description": "Default branch name"},
+            {"names": ["--add-topic"], "arg": "string", "description": "Add a topic"},
+            {"names": ["--remove-topic"], "arg": "string", "description": "Remove a topic"},
+            {"names": ["--enable-issues"], "arg": "none", "description": "Enable issues"},
+            {"names": ["--enable-wiki"], "arg": "none", "description": "Enable wiki"},
+            {"names": ["--enable-projects"], "arg": "none", "description": "Enable projects"},
+            {"names": ["--enable-discussions"], "arg": "none", "description": "Enable discussions"},
+            {"names": ["--enable-merge-commit"], "arg": "none", "description": "Enable merge commits"},
+            {"names": ["--enable-squash-merge"], "arg": "none", "description": "Enable squash merges"},
+            {"names": ["--enable-rebase-merge"], "arg": "none", "description": "Enable rebase merges"},
+            {"names": ["--enable-auto-merge"], "arg": "none", "description": "Enable auto-merge"},
+            {"names": ["--disable-issues"], "arg": "none", "description": "Disable issues"},
+            {"names": ["--disable-wiki"], "arg": "none", "description": "Disable wiki"},
+            {"names": ["--disable-projects"], "arg": "none", "description": "Disable projects"},
+            {"names": ["--disable-discussions"], "arg": "none", "description": "Disable discussions"},
+            {"names": ["--disable-merge-commit"], "arg": "none", "description": "Disable merge commits"},
+            {"names": ["--disable-squash-merge"], "arg": "none", "description": "Disable squash merges"},
+            {"names": ["--disable-rebase-merge"], "arg": "none", "description": "Disable rebase merges"},
+            {"names": ["--disable-auto-merge"], "arg": "none", "description": "Disable auto-merge"},
+            {"names": ["--allow-forking"], "arg": "none", "description": "Allow forking"},
+            {"names": ["--disallow-forking"], "arg": "none", "description": "Disallow forking"},
+            {"names": ["--template"], "arg": "string", "description": "Template repository"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to edit"}
+          ]
+        },
+        "fork": {
+          "description": "Create a fork of a repository",
+          "flags": [
+            {"names": ["--org"], "arg": "string", "description": "Organization to fork into"},
+            {"names": ["--fork-name"], "arg": "string", "description": "Name of the fork"},
+            {"names": ["--remote"], "arg": "none", "description": "Add a remote for the fork"},
+            {"names": ["--remote-name"], "arg": "string", "description": "Name of the remote"},
+            {"names": ["--default-branch-only"], "arg": "none", "description": "Only fork the default branch"},
+            {"names": ["--clone"], "arg": "none", "description": "Clone the fork"},
+            {"names": ["--disable-issues"], "arg": "none", "description": "Disable issues in the fork"},
+            {"names": ["--disable-wiki"], "arg": "none", "description": "Disable wiki in the fork"},
+            {"names": ["--visibility"], "arg": "choice", "description": "Fork visibility", "choices": [{"value": "public", "description": "Public repository"}, {"value": "private", "description": "Private repository"}, {"value": "internal", "description": "Internal repository for enterprise organizations"}]}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to fork"}
+          ]
+        },
+        "list": {
+          "description": "List repositories owned by a user or organization",
+          "flags": [
+            {"names": ["--visibility"], "arg": "choice", "description": "Filter by visibility", "choices": [{"value": "public", "description": "Public repository"}, {"value": "private", "description": "Private repository"}, {"value": "internal", "description": "Internal repository for enterprise organizations"}]},
+            {"names": ["--archived"], "arg": "none", "description": "Show archived repositories"},
+            {"names": ["--no-archived"], "arg": "none", "description": "Hide archived repositories"},
+            {"names": ["--fork"], "arg": "none", "description": "Show forks"},
+            {"names": ["--source"], "arg": "none", "description": "Show only non-fork repositories"},
+            {"names": ["--language"], "arg": "string", "description": "Filter by language"},
+            {"names": ["--topic"], "arg": "string", "description": "Filter by topic"},
+            {"names": ["--org"], "arg": "string", "description": "Filter by organization"},
+            {"names": ["--user"], "arg": "string", "description": "Filter by user"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "view": {
+          "description": "View a repository",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open repository in a browser"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "View a specific branch"},
+            {"names": ["--readme"], "arg": "none", "description": "Show the repository README"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to view"}
+          ]
+        },
+        "rename": {
+          "description": "Rename a repository",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm rename without prompting"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "New repository name"}
+          ]
+        },
+        "sync": {
+          "description": "Sync a repository branch with its upstream",
+          "flags": [
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch to sync"},
+            {"names": ["--source"], "arg": "string", "description": "Source repository or branch"},
+            {"names": ["--force"], "arg": "none", "description": "Force sync even with diverged history"},
+            {"names": ["--destination"], "arg": "string", "description": "Destination repository or branch"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to sync"}
+          ]
+        },
+        "transfer": {
+          "description": "Transfer a repository to another owner",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm transfer without prompting"},
+            {"names": ["--team"], "arg": "string", "description": "Team to grant access"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to transfer"},
+            {"type": "string", "description": "New owner"}
+          ]
+        },
+        "set-default": {
+          "description": "Set the default repository for the current directory",
+          "flags": [
+            {"names": ["--unset"], "arg": "none", "description": "Unset the default repository"},
+            {"names": ["--view"], "arg": "none", "description": "View the default repository"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to set as default"}
+          ]
+        },
+        "deploy-key": {
+          "description": "Manage deploy keys for a repository",
+          "subcommands": {
+            "add": {
+              "description": "Add a deploy key",
+              "flags": [
+                {"names": ["--title"], "arg": "string", "description": "Title of the deploy key"},
+                {"names": ["--allow-write"], "arg": "none", "description": "Allow write access"},
+                {"names": ["--allow-read"], "arg": "none", "description": "Allow read access"},
+                {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+              ],
+              "args": [
+                {"type": "file", "description": "Public key file"}
+              ]
+            },
+            "list": {
+              "description": "List deploy keys",
+              "flags": [
+                {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+                {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+                {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+                {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+                {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+              ]
+            },
+            "delete": {
+              "description": "Delete a deploy key",
+              "flags": [
+                {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+              ],
+              "args": [
+                {"type": "string", "description": "Deploy key ID"}
+              ]
+            }
+          }
+        },
+        "archive": {
+          "description": "Archive a repository",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to archive"}
+          ]
+        },
+        "unarchive": {
+          "description": "Unarchive a repository",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Repository to unarchive"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Repository"}
+      ]
+    },
+    "issue": {
+      "description": "Manage issues",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List issues in a repository",
+          "flags": [
+            {"names": ["-s", "--state"], "arg": "choice", "description": "Filter by issue state", "choices": [{"value": "open", "description": "Open issues"}, {"value": "closed", "description": "Closed issues"}, {"value": "all", "description": "All issues"}]},
+            {"names": ["-l", "--label"], "arg": "string", "description": "Filter by label"},
+            {"names": ["-a", "--assignee"], "arg": "string", "description": "Filter by assignee"},
+            {"names": ["--author"], "arg": "string", "description": "Filter by author"},
+            {"names": ["--mention"], "arg": "string", "description": "Filter by mention"},
+            {"names": ["-m", "--milestone"], "arg": "string", "description": "Filter by milestone"},
+            {"names": ["--search"], "arg": "string", "description": "Search issues"},
+            {"names": ["--locked"], "arg": "none", "description": "Show locked issues"},
+            {"names": ["--unlocked"], "arg": "none", "description": "Show unlocked issues"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "create": {
+          "description": "Create a new issue",
+          "flags": [
+            {"names": ["-t", "--title"], "arg": "string", "description": "Issue title"},
+            {"names": ["-b", "--body"], "arg": "string", "description": "Issue body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read body from file"},
+            {"names": ["-a", "--assignee"], "arg": "string", "description": "Assign a user"},
+            {"names": ["-l", "--label"], "arg": "string", "description": "Add a label"},
+            {"names": ["-m", "--milestone"], "arg": "string", "description": "Add to a milestone"},
+            {"names": ["--project"], "arg": "string", "description": "Add to a project"},
+            {"names": ["--template"], "arg": "string", "description": "Template to use"},
+            {"names": ["--editor"], "arg": "none", "description": "Open an editor to compose the body"},
+            {"names": ["--recover"], "arg": "string", "description": "Recover issue from a previous attempt"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open the issue in a browser"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "view": {
+          "description": "View an issue",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-c", "--comments"], "arg": "none", "description": "Show comments"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "edit": {
+          "description": "Edit an issue",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Set the title"},
+            {"names": ["--body"], "arg": "string", "description": "Set the body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read body from file"},
+            {"names": ["--assignee"], "arg": "string", "description": "Set assignee"},
+            {"names": ["--add-assignee"], "arg": "string", "description": "Add an assignee"},
+            {"names": ["--remove-assignee"], "arg": "string", "description": "Remove an assignee"},
+            {"names": ["--label"], "arg": "string", "description": "Set labels"},
+            {"names": ["--add-label"], "arg": "string", "description": "Add a label"},
+            {"names": ["--remove-label"], "arg": "string", "description": "Remove a label"},
+            {"names": ["--milestone"], "arg": "string", "description": "Set milestone"},
+            {"names": ["--project"], "arg": "string", "description": "Set project"},
+            {"names": ["--add-project"], "arg": "string", "description": "Add to a project"},
+            {"names": ["--remove-project"], "arg": "string", "description": "Remove from a project"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "close": {
+          "description": "Close an issue",
+          "flags": [
+            {"names": ["-c", "--comment"], "arg": "string", "description": "Leave a comment"},
+            {"names": ["-r", "--reason"], "arg": "choice", "description": "Reason for closing", "choices": [{"value": "completed", "description": "Completed"}, {"value": "not planned", "description": "Not planned"}]},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "reopen": {
+          "description": "Reopen an issue",
+          "flags": [
+            {"names": ["-c", "--comment"], "arg": "string", "description": "Leave a comment"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "comment": {
+          "description": "Add a comment to an issue",
+          "flags": [
+            {"names": ["-b", "--body"], "arg": "string", "description": "Comment body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read comment from file"},
+            {"names": ["--editor"], "arg": "none", "description": "Open an editor to compose the comment"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "delete": {
+          "description": "Delete an issue",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "status": {
+          "description": "Show status of relevant issues",
+          "flags": [
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "develop": {
+          "description": "Manage branches associated with an issue",
+          "flags": [
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Name of the branch"},
+            {"names": ["--base"], "arg": "string", "description": "Base branch"},
+            {"names": ["--list"], "arg": "none", "description": "List branches associated with the issue"},
+            {"names": ["--checkout"], "arg": "none", "description": "Check out the branch"},
+            {"names": ["--name"], "arg": "string", "description": "Name for the branch"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number or URL"}
+          ]
+        },
+        "pin": {
+          "description": "Pin an issue",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number"}
+          ]
+        },
+        "unpin": {
+          "description": "Unpin an issue",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number"}
+          ]
+        },
+        "lock": {
+          "description": "Lock an issue",
+          "flags": [
+            {"names": ["-r", "--reason"], "arg": "choice", "description": "Reason for locking", "choices": [{"value": "off-topic", "description": "Off-topic"}, {"value": "resolved", "description": "Resolved"}, {"value": "spam", "description": "Spam"}, {"value": "too heated", "description": "Too heated"}]},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number"}
+          ]
+        },
+        "unlock": {
+          "description": "Unlock an issue",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number"}
+          ]
+        },
+        "transfer": {
+          "description": "Transfer an issue to another repository",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm transfer without prompting"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Issue number"},
+            {"type": "string", "description": "Destination repository"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Issue number"}
+      ]
+    },
+    "pr": {
+      "description": "Manage pull requests",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List pull requests in a repository",
+          "flags": [
+            {"names": ["-s", "--state"], "arg": "choice", "description": "Filter by pull request state", "choices": [{"value": "open", "description": "Open pull requests"}, {"value": "closed", "description": "Closed pull requests"}, {"value": "merged", "description": "Merged pull requests"}, {"value": "all", "description": "All pull requests"}]},
+            {"names": ["--draft"], "arg": "none", "description": "Filter by draft state"},
+            {"names": ["--search"], "arg": "string", "description": "Search pull requests"},
+            {"names": ["-B", "--base"], "arg": "string", "description": "Filter by base branch"},
+            {"names": ["-H", "--head"], "arg": "string", "description": "Filter by head branch"},
+            {"names": ["-a", "--author"], "arg": "string", "description": "Filter by author"},
+            {"names": ["--assignee"], "arg": "string", "description": "Filter by assignee"},
+            {"names": ["-l", "--label"], "arg": "string", "description": "Filter by label"},
+            {"names": ["--mention"], "arg": "string", "description": "Filter by mention"},
+            {"names": ["--reviewer"], "arg": "string", "description": "Filter by reviewer"},
+            {"names": ["-m", "--milestone"], "arg": "string", "description": "Filter by milestone"},
+            {"names": ["--checks"], "arg": "choice", "description": "Filter by checks status", "choices": [{"value": "passing", "description": "Passing checks"}, {"value": "pending", "description": "Pending checks"}, {"value": "failing", "description": "Failing checks"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "create": {
+          "description": "Create a pull request",
+          "flags": [
+            {"names": ["-t", "--title"], "arg": "string", "description": "Pull request title"},
+            {"names": ["-b", "--body"], "arg": "string", "description": "Pull request body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read body from file"},
+            {"names": ["-B", "--base"], "arg": "string", "description": "Base branch"},
+            {"names": ["-H", "--head"], "arg": "string", "description": "Head branch"},
+            {"names": ["-d", "--draft"], "arg": "none", "description": "Create as a draft"},
+            {"names": ["--fill"], "arg": "none", "description": "Fill title and body from commits"},
+            {"names": ["--fill-first"], "arg": "none", "description": "Fill title and body from first commit"},
+            {"names": ["--fill-verbose"], "arg": "none", "description": "Fill title and body with verbose commit details"},
+            {"names": ["-a", "--assignee"], "arg": "string", "description": "Assign a user"},
+            {"names": ["-r", "--reviewer"], "arg": "string", "description": "Request a reviewer"},
+            {"names": ["-l", "--label"], "arg": "string", "description": "Add a label"},
+            {"names": ["-m", "--milestone"], "arg": "string", "description": "Add to a milestone"},
+            {"names": ["--project"], "arg": "string", "description": "Add to a project"},
+            {"names": ["--template"], "arg": "string", "description": "Template to use"},
+            {"names": ["--editor"], "arg": "none", "description": "Open an editor to compose the body"},
+            {"names": ["--recover"], "arg": "string", "description": "Recover from a previous failed attempt"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open the pull request in a browser"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "view": {
+          "description": "View a pull request",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-c", "--comments"], "arg": "none", "description": "Show comments"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "checkout": {
+          "description": "Check out a pull request locally",
+          "flags": [
+            {"names": ["--recurse-submodules"], "arg": "none", "description": "Update submodules after checkout"},
+            {"names": ["--detach"], "arg": "none", "description": "Check out in detached HEAD mode"},
+            {"names": ["--force"], "arg": "none", "description": "Force checkout"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Local branch name"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "checks": {
+          "description": "Show checks status for a pull request",
+          "flags": [
+            {"names": ["--watch"], "arg": "none", "description": "Watch checks until completion"},
+            {"names": ["--interval"], "arg": "string", "description": "Interval between polls"},
+            {"names": ["--required"], "arg": "none", "description": "Only show required checks"},
+            {"names": ["--fail-fast"], "arg": "none", "description": "Exit early on first failure"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "status": {
+          "description": "Show status of relevant pull requests",
+          "flags": [
+            {"names": ["--conflict-status"], "arg": "none", "description": "Show merge conflict status"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "diff": {
+          "description": "View changes in a pull request",
+          "flags": [
+            {"names": ["--name-only"], "arg": "none", "description": "Show only file names"},
+            {"names": ["-p", "--patch"], "arg": "none", "description": "Show patch output"},
+            {"names": ["--stat"], "arg": "none", "description": "Show diffstat"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open diff in a browser"},
+            {"names": ["--color"], "arg": "choice", "description": "Use colored output", "choices": [{"value": "always", "description": "Always use color"}, {"value": "never", "description": "Never use color"}, {"value": "auto", "description": "Use when appropriate"}]},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "merge": {
+          "description": "Merge a pull request",
+          "flags": [
+            {"names": ["--auto"], "arg": "none", "description": "Enable auto-merge"},
+            {"names": ["--admin"], "arg": "none", "description": "Use administrator privileges"},
+            {"names": ["-d", "--delete-branch"], "arg": "none", "description": "Delete the local and remote branch after merge"},
+            {"names": ["--disable-auto"], "arg": "none", "description": "Disable auto-merge"},
+            {"names": ["--match-head-commit"], "arg": "string", "description": "Require head commit SHA to match"},
+            {"names": ["--merge"], "arg": "none", "description": "Use a merge commit"},
+            {"names": ["--rebase"], "arg": "none", "description": "Rebase commits onto base branch"},
+            {"names": ["--squash"], "arg": "none", "description": "Squash commits into one"},
+            {"names": ["--method"], "arg": "choice", "description": "Merge method to use", "choices": [{"value": "merge", "description": "Merge commit"}, {"value": "squash", "description": "Squash and merge"}, {"value": "rebase", "description": "Rebase and merge"}]},
+            {"names": ["-b", "--body"], "arg": "string", "description": "Body for merge commit"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read body from file"},
+            {"names": ["-t", "--subject"], "arg": "string", "description": "Subject for merge commit"},
+            {"names": ["--author-email"], "arg": "string", "description": "Email for merge commit author"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "close": {
+          "description": "Close a pull request",
+          "flags": [
+            {"names": ["-c", "--comment"], "arg": "string", "description": "Leave a comment"},
+            {"names": ["-d", "--delete-branch"], "arg": "none", "description": "Delete the branch after closing"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "reopen": {
+          "description": "Reopen a pull request",
+          "flags": [
+            {"names": ["-c", "--comment"], "arg": "string", "description": "Leave a comment"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "comment": {
+          "description": "Add a comment to a pull request",
+          "flags": [
+            {"names": ["-b", "--body"], "arg": "string", "description": "Comment body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read comment from file"},
+            {"names": ["--editor"], "arg": "none", "description": "Open an editor to compose the comment"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "edit": {
+          "description": "Edit a pull request",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Set the title"},
+            {"names": ["--body"], "arg": "string", "description": "Set the body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read body from file"},
+            {"names": ["-B", "--base"], "arg": "string", "description": "Change the base branch"},
+            {"names": ["--add-assignee"], "arg": "string", "description": "Add an assignee"},
+            {"names": ["--remove-assignee"], "arg": "string", "description": "Remove an assignee"},
+            {"names": ["--add-reviewer"], "arg": "string", "description": "Add a reviewer"},
+            {"names": ["--remove-reviewer"], "arg": "string", "description": "Remove a reviewer"},
+            {"names": ["--add-label"], "arg": "string", "description": "Add a label"},
+            {"names": ["--remove-label"], "arg": "string", "description": "Remove a label"},
+            {"names": ["-m", "--milestone"], "arg": "string", "description": "Set milestone"},
+            {"names": ["--project"], "arg": "string", "description": "Set project"},
+            {"names": ["--add-project"], "arg": "string", "description": "Add to a project"},
+            {"names": ["--remove-project"], "arg": "string", "description": "Remove from a project"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "review": {
+          "description": "Add a review to a pull request",
+          "flags": [
+            {"names": ["-a", "--approve"], "arg": "none", "description": "Approve the pull request"},
+            {"names": ["-r", "--request-changes"], "arg": "none", "description": "Request changes"},
+            {"names": ["-c", "--comment"], "arg": "none", "description": "Leave a comment review"},
+            {"names": ["-b", "--body"], "arg": "string", "description": "Review body"},
+            {"names": ["-F", "--body-file"], "arg": "file", "description": "Read review body from file"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "ready": {
+          "description": "Mark a pull request as ready for review",
+          "flags": [
+            {"names": ["--undo"], "arg": "none", "description": "Convert back to draft"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "update-branch": {
+          "description": "Update a pull request branch with base branch",
+          "flags": [
+            {"names": ["--rebase"], "arg": "none", "description": "Update by rebasing"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "lock": {
+          "description": "Lock a pull request",
+          "flags": [
+            {"names": ["-r", "--reason"], "arg": "choice", "description": "Reason for locking", "choices": [{"value": "off-topic", "description": "Off-topic"}, {"value": "resolved", "description": "Resolved"}, {"value": "spam", "description": "Spam"}, {"value": "too heated", "description": "Too heated"}]},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        },
+        "unlock": {
+          "description": "Unlock a pull request",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Pull request number or URL"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Pull request number"}
+      ]
+    },
+    "release": {
+      "description": "Manage releases",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "create": {
+          "description": "Create a new release",
+          "flags": [
+            {"names": ["-t", "--title"], "arg": "string", "description": "Release title"},
+            {"names": ["-n", "--notes"], "arg": "string", "description": "Release notes"},
+            {"names": ["-F", "--notes-file"], "arg": "file", "description": "Read release notes from file"},
+            {"names": ["--notes-from-tag"], "arg": "none", "description": "Use tag annotation as release notes"},
+            {"names": ["--notes-start-tag"], "arg": "string", "description": "Tag to start notes from"},
+            {"names": ["-d", "--draft"], "arg": "none", "description": "Create as a draft"},
+            {"names": ["-p", "--prerelease"], "arg": "none", "description": "Mark as prerelease"},
+            {"names": ["--latest"], "arg": "none", "description": "Mark as latest release"},
+            {"names": ["--target"], "arg": "string", "description": "Target branch or commit"},
+            {"names": ["--discussion-category"], "arg": "string", "description": "Start a discussion in category"},
+            {"names": ["--generate-notes"], "arg": "none", "description": "Generate release notes automatically"},
+            {"names": ["--verify-tag"], "arg": "none", "description": "Verify tag exists"},
+            {"names": ["--fail-on-no-commits"], "arg": "none", "description": "Fail if no commits since previous release"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag name"}
+          ]
+        },
+        "list": {
+          "description": "List releases",
+          "flags": [
+            {"names": ["--exclude-drafts"], "arg": "none", "description": "Exclude draft releases"},
+            {"names": ["--exclude-pre-releases"], "arg": "none", "description": "Exclude prerelease releases"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "view": {
+          "description": "View a release",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag or release name"}
+          ]
+        },
+        "edit": {
+          "description": "Edit a release",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Set the title"},
+            {"names": ["--notes"], "arg": "string", "description": "Set release notes"},
+            {"names": ["-F", "--notes-file"], "arg": "file", "description": "Read notes from file"},
+            {"names": ["--draft"], "arg": "none", "description": "Set as draft"},
+            {"names": ["--prerelease"], "arg": "none", "description": "Set as prerelease"},
+            {"names": ["--latest"], "arg": "none", "description": "Set as latest release"},
+            {"names": ["--tag"], "arg": "string", "description": "Change the tag"},
+            {"names": ["--target"], "arg": "string", "description": "Change the target"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag or release name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a release",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"},
+            {"names": ["--cleanup-tag"], "arg": "none", "description": "Delete the associated tag"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag or release name"}
+          ]
+        },
+        "download": {
+          "description": "Download release assets",
+          "flags": [
+            {"names": ["-p", "--pattern"], "arg": "string", "description": "Download assets matching glob pattern"},
+            {"names": ["-a", "--archive"], "arg": "choice", "description": "Download an archive", "choices": [{"value": "zip", "description": "ZIP archive"}, {"value": "tar.gz", "description": "Gzip-compressed tar archive"}]},
+            {"names": ["-O", "--output"], "arg": "directory", "description": "Directory to download assets into"},
+            {"names": ["--clobber"], "arg": "none", "description": "Overwrite existing files"},
+            {"names": ["--skip-existing"], "arg": "none", "description": "Skip existing files"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag or release name"}
+          ]
+        },
+        "upload": {
+          "description": "Upload release assets",
+          "flags": [
+            {"names": ["--clobber"], "arg": "none", "description": "Overwrite existing assets"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag or release name"},
+            {"type": "file", "description": "Asset files"}
+          ]
+        },
+        "verify": {
+          "description": "Verify a release",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag or release name"}
+          ]
+        },
+        "verify-asset": {
+          "description": "Verify a release asset",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Tag"},
+            {"type": "file", "description": "Asset file"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Tag"}
+      ]
+    },
+    "run": {
+      "description": "View and manage workflow runs",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List workflow runs",
+          "flags": [
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Filter by branch"},
+            {"names": ["--commit"], "arg": "string", "description": "Filter by commit SHA"},
+            {"names": ["--event"], "arg": "string", "description": "Filter by event"},
+            {"names": ["-s", "--status"], "arg": "choice", "description": "Filter by status", "choices": [{"value": "queued", "description": "Queued"}, {"value": "in_progress", "description": "In progress"}, {"value": "completed", "description": "Completed"}, {"value": "requested", "description": "Requested"}, {"value": "waiting", "description": "Waiting"}, {"value": "pending", "description": "Pending"}, {"value": "action_required", "description": "Action required"}, {"value": "cancelled", "description": "Cancelled"}, {"value": "failure", "description": "Failure"}, {"value": "neutral", "description": "Neutral"}, {"value": "skipped", "description": "Skipped"}, {"value": "stale", "description": "Stale"}, {"value": "success", "description": "Success"}, {"value": "timed_out", "description": "Timed out"}]},
+            {"names": ["-w", "--workflow"], "arg": "string", "description": "Filter by workflow"},
+            {"names": ["--created"], "arg": "string", "description": "Filter by creation date"},
+            {"names": ["--user"], "arg": "string", "description": "Filter by user"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "view": {
+          "description": "View a workflow run",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["--log"], "arg": "none", "description": "Show full log"},
+            {"names": ["--log-failed"], "arg": "none", "description": "Show log for failed steps"},
+            {"names": ["--exit-status"], "arg": "none", "description": "Exit with run status"},
+            {"names": ["-j", "--job"], "arg": "string", "description": "View a specific job"},
+            {"names": ["--attempt"], "arg": "string", "description": "View a specific attempt"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Run ID"}
+          ]
+        },
+        "watch": {
+          "description": "Watch a workflow run",
+          "flags": [
+            {"names": ["--exit-status"], "arg": "none", "description": "Exit with run status"},
+            {"names": ["--interval"], "arg": "string", "description": "Interval between polls"},
+            {"names": ["--compact"], "arg": "none", "description": "Show compact output"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Run ID"}
+          ]
+        },
+        "rerun": {
+          "description": "Rerun a workflow run",
+          "flags": [
+            {"names": ["--failed"], "arg": "none", "description": "Rerun only failed jobs"},
+            {"names": ["-j", "--job"], "arg": "string", "description": "Rerun a specific job"},
+            {"names": ["-d", "--debug"], "arg": "none", "description": "Enable debug logging"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Run ID"}
+          ]
+        },
+        "cancel": {
+          "description": "Cancel a workflow run",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Run ID"}
+          ]
+        },
+        "download": {
+          "description": "Download artifacts from a workflow run",
+          "flags": [
+            {"names": ["-n", "--name"], "arg": "string", "description": "Download a specific artifact"},
+            {"names": ["-D", "--dir"], "arg": "directory", "description": "Directory to download into"},
+            {"names": ["-p", "--pattern"], "arg": "string", "description": "Download artifacts matching pattern"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Run ID"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a workflow run",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Run ID"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Run ID"}
+      ]
+    },
+    "workflow": {
+      "description": "View and manage GitHub Actions workflows",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List workflows",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "List all workflows"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of workflows to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "view": {
+          "description": "View a workflow",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Workflow name or ID"}
+          ]
+        },
+        "run": {
+          "description": "Run a workflow",
+          "flags": [
+            {"names": ["-r", "--ref"], "arg": "string", "description": "Branch or tag to run on"},
+            {"names": ["-f", "--field"], "arg": "string", "description": "Workflow input field in key=value format"},
+            {"names": ["-F", "--raw-field"], "arg": "string", "description": "Workflow input field with raw value"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Workflow name or ID"}
+          ]
+        },
+        "enable": {
+          "description": "Enable a workflow",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Workflow name or ID"}
+          ]
+        },
+        "disable": {
+          "description": "Disable a workflow",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Workflow name or ID"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Workflow name"}
+      ]
+    },
+    "project": {
+      "description": "Work with GitHub Projects",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List projects",
+          "flags": [
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the projects"},
+            {"names": ["--closed"], "arg": "none", "description": "Include closed projects"},
+            {"names": ["--format"], "arg": "string", "description": "Output format"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "view": {
+          "description": "View a project",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "create": {
+          "description": "Create a project",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Project title"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"},
+            {"names": ["--body"], "arg": "string", "description": "Project description"},
+            {"names": ["--visibility"], "arg": "choice", "description": "Project visibility", "choices": [{"value": "public", "description": "Public project"}, {"value": "private", "description": "Private project"}]},
+            {"names": ["--template"], "arg": "string", "description": "Template to use"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project title"}
+          ]
+        },
+        "edit": {
+          "description": "Edit a project",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Set the project title"},
+            {"names": ["--description"], "arg": "string", "description": "Set the project description"},
+            {"names": ["--readme"], "arg": "string", "description": "Set the project README"},
+            {"names": ["--visibility"], "arg": "choice", "description": "Set project visibility", "choices": [{"value": "public", "description": "Public project"}, {"value": "private", "description": "Private project"}]},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "close": {
+          "description": "Close a project",
+          "flags": [
+            {"names": ["--undo"], "arg": "none", "description": "Reopen the project"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a project",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "copy": {
+          "description": "Copy a project",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Title of the new project"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "link": {
+          "description": "Link a project to a repository",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "unlink": {
+          "description": "Unlink a project from a repository",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "item-list": {
+          "description": "List items in a project",
+          "flags": [
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"},
+            {"names": ["--format"], "arg": "string", "description": "Output format"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "item-create": {
+          "description": "Add an item to a project",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Title of the item"},
+            {"names": ["--body"], "arg": "string", "description": "Body of the item"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "item-edit": {
+          "description": "Edit an item in a project",
+          "flags": [
+            {"names": ["--title"], "arg": "string", "description": "Set the title"},
+            {"names": ["--body"], "arg": "string", "description": "Set the body"},
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"},
+            {"type": "string", "description": "Item ID"}
+          ]
+        },
+        "item-add": {
+          "description": "Add an existing issue or pull request to a project",
+          "flags": [
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"},
+            {"names": ["--url"], "arg": "string", "description": "URL of the issue or pull request"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        },
+        "item-archive": {
+          "description": "Archive an item in a project",
+          "flags": [
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"},
+            {"names": ["--undo"], "arg": "none", "description": "Unarchive the item"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"},
+            {"type": "string", "description": "Item ID"}
+          ]
+        },
+        "item-delete": {
+          "description": "Delete an item from a project",
+          "flags": [
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"},
+            {"type": "string", "description": "Item ID"}
+          ]
+        },
+        "field-list": {
+          "description": "List fields in a project",
+          "flags": [
+            {"names": ["--owner"], "arg": "string", "description": "Owner of the project"},
+            {"names": ["--format"], "arg": "string", "description": "Output format"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of fields"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Project number or URL"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Project number"}
+      ]
+    },
+    "secret": {
+      "description": "Manage GitHub secrets",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List secrets",
+          "flags": [
+            {"names": ["-e", "--env"], "arg": "string", "description": "List secrets for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "List secrets for an organization"},
+            {"names": ["-a", "--app"], "arg": "choice", "description": "List secrets for an application", "choices": [{"value": "actions", "description": "Actions secrets"}, {"value": "codespaces", "description": "Codespaces secrets"}, {"value": "dependabot", "description": "Dependabot secrets"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "set": {
+          "description": "Set a secret",
+          "flags": [
+            {"names": ["-b", "--body"], "arg": "string", "description": "Secret value"},
+            {"names": ["-e", "--env"], "arg": "string", "description": "Set a secret for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "Set a secret for an organization"},
+            {"names": ["-a", "--app"], "arg": "choice", "description": "Set a secret for an application", "choices": [{"value": "actions", "description": "Actions secrets"}, {"value": "codespaces", "description": "Codespaces secrets"}, {"value": "dependabot", "description": "Dependabot secrets"}]},
+            {"names": ["--repos"], "arg": "string", "description": "Repositories to grant access"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Secret name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a secret",
+          "flags": [
+            {"names": ["-e", "--env"], "arg": "string", "description": "Delete a secret for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "Delete a secret for an organization"},
+            {"names": ["-a", "--app"], "arg": "choice", "description": "Delete a secret for an application", "choices": [{"value": "actions", "description": "Actions secrets"}, {"value": "codespaces", "description": "Codespaces secrets"}, {"value": "dependabot", "description": "Dependabot secrets"}]},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Secret name"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Secret name"}
+      ]
+    },
+    "variable": {
+      "description": "Manage GitHub Actions variables",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List variables",
+          "flags": [
+            {"names": ["-e", "--env"], "arg": "string", "description": "List variables for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "List variables for an organization"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "get": {
+          "description": "Get a variable",
+          "flags": [
+            {"names": ["-e", "--env"], "arg": "string", "description": "Get a variable for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "Get a variable for an organization"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Variable name"}
+          ]
+        },
+        "set": {
+          "description": "Set a variable",
+          "flags": [
+            {"names": ["-b", "--body"], "arg": "string", "description": "Variable value"},
+            {"names": ["-e", "--env"], "arg": "string", "description": "Set a variable for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "Set a variable for an organization"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Variable name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a variable",
+          "flags": [
+            {"names": ["-e", "--env"], "arg": "string", "description": "Delete a variable for an environment"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "Delete a variable for an organization"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Variable name"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Variable name"}
+      ]
+    },
+    "label": {
+      "description": "Manage labels",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List labels in a repository",
+          "flags": [
+            {"names": ["--search"], "arg": "string", "description": "Search labels"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort labels by field", "choices": [{"value": "created", "description": "Creation date"}, {"value": "updated", "description": "Update date"}]},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "create": {
+          "description": "Create a new label",
+          "flags": [
+            {"names": ["-d", "--description"], "arg": "string", "description": "Description of the label"},
+            {"names": ["-c", "--color"], "arg": "string", "description": "Hex color code for the label"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Label name"}
+          ]
+        },
+        "edit": {
+          "description": "Edit a label",
+          "flags": [
+            {"names": ["--new-name"], "arg": "string", "description": "New label name"},
+            {"names": ["-d", "--description"], "arg": "string", "description": "New description"},
+            {"names": ["-c", "--color"], "arg": "string", "description": "New hex color code"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Label name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a label",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Label name"}
+          ]
+        },
+        "clone": {
+          "description": "Clone labels from a repository",
+          "flags": [
+            {"names": ["--force"], "arg": "none", "description": "Overwrite existing labels"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Source repository"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Label name"}
+      ]
+    },
+    "gist": {
+      "description": "Manage gists",
+      "subcommands": {
+        "list": {
+          "description": "List gists",
+          "flags": [
+            {"names": ["--public"], "arg": "none", "description": "Show only public gists"},
+            {"names": ["--secret"], "arg": "none", "description": "Show only secret gists"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "create": {
+          "description": "Create a new gist",
+          "flags": [
+            {"names": ["-d", "--desc"], "arg": "string", "description": "Gist description"},
+            {"names": ["--public"], "arg": "none", "description": "Make the gist public"},
+            {"names": ["-f", "--filename"], "arg": "string", "description": "Filename for stdin content"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open the gist in a browser"}
+          ],
+          "args": [
+            {"type": "file", "description": "Files to include in the gist"}
+          ]
+        },
+        "view": {
+          "description": "View a gist",
+          "flags": [
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-f", "--files"], "arg": "string", "description": "Select files to view"},
+            {"names": ["--raw"], "arg": "none", "description": "Print raw file contents"},
+            {"names": ["--list"], "arg": "none", "description": "List files in the gist"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Gist ID or URL"}
+          ]
+        },
+        "edit": {
+          "description": "Edit a gist",
+          "flags": [
+            {"names": ["--add"], "arg": "file", "description": "Add a file to the gist"},
+            {"names": ["--remove"], "arg": "string", "description": "Remove a file from the gist"},
+            {"names": ["--filename"], "arg": "string", "description": "Rename a file in the gist"},
+            {"names": ["-d", "--desc"], "arg": "string", "description": "Update description"},
+            {"names": ["--public"], "arg": "none", "description": "Make the gist public"}
+          ],
+          "args": [
+            {"type": "string", "description": "Gist ID or URL"}
+          ]
+        },
+        "delete": {
+          "description": "Delete a gist",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"}
+          ],
+          "args": [
+            {"type": "string", "description": "Gist ID or URL"}
+          ]
+        },
+        "clone": {
+          "description": "Clone a gist",
+          "flags": [
+            {"names": ["--destination"], "arg": "directory", "description": "Destination directory"}
+          ],
+          "args": [
+            {"type": "string", "description": "Gist ID or URL"}
+          ]
+        },
+        "rename": {
+          "description": "Rename a file in a gist",
+          "args": [
+            {"type": "string", "description": "Gist ID or URL"},
+            {"type": "string", "description": "Old filename"},
+            {"type": "string", "description": "New filename"}
+          ]
+        }
       }
     },
-    "auth": {
-      "description": "Authenticate gh and git with GitHub",
+    "org": {
+      "description": "Manage organizations",
       "subcommands": {
-        "status": { "description": "View authentication status" },
-        "login": { "description": "Authenticate with a GitHub host" }
+        "list": {
+          "description": "List organizations",
+          "flags": [
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of organizations to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "view": {
+          "description": "View an organization",
+          "flags": [
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using jq"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Organization name"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Organization name"}
+      ]
+    },
+    "codespace": {
+      "description": "Connect to and manage codespaces",
+      "subcommands": {
+        "list": {
+          "description": "List codespaces",
+          "flags": [
+            {"names": ["-u", "--user"], "arg": "string", "description": "List codespaces for a user"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "List codespaces for an organization"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "List codespaces for a repository"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "create": {
+          "description": "Create a codespace",
+          "flags": [
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch to create the codespace from"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository to create the codespace in"},
+            {"names": ["-m", "--machine"], "arg": "string", "description": "Machine type to use"},
+            {"names": ["--display-name"], "arg": "string", "description": "Display name for the codespace"},
+            {"names": ["--idle-timeout"], "arg": "string", "description": "Idle timeout"},
+            {"names": ["--retention-period"], "arg": "string", "description": "Retention period"},
+            {"names": ["--devcontainer-path"], "arg": "string", "description": "Path to devcontainer configuration"},
+            {"names": ["--location"], "arg": "string", "description": "Geographic location"},
+            {"names": ["--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["--status"], "arg": "none", "description": "Show status"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "ssh": {
+          "description": "SSH into a codespace",
+          "flags": [
+            {"names": ["--config"], "arg": "none", "description": "Write SSH configuration"},
+            {"names": ["--profile"], "arg": "string", "description": "SSH profile to use"},
+            {"names": ["--debug"], "arg": "none", "description": "Enable debug logging"},
+            {"names": ["--debug-file"], "arg": "file", "description": "Write debug logs to file"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the codespace"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the codespace"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["--stdio"], "arg": "none", "description": "Proxy SSH through stdio"},
+            {"names": ["--server-port"], "arg": "string", "description": "SSH server port"}
+          ],
+          "args": [
+            {"type": "string", "description": "Codespace name"}
+          ]
+        },
+        "cp": {
+          "description": "Copy files between local and remote codespace",
+          "flags": [
+            {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+            {"names": ["-e", "--expand"], "arg": "none", "description": "Expand remote paths"},
+            {"names": ["-r", "--recursive"], "arg": "none", "description": "Recursively copy directories"},
+            {"names": ["--profile"], "arg": "string", "description": "SSH profile to use"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the codespace"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the codespace"}
+          ],
+          "args": [
+            {"type": "file", "description": "Source paths"},
+            {"type": "file", "description": "Destination path"}
+          ]
+        },
+        "code": {
+          "description": "Open a codespace in Visual Studio Code",
+          "flags": [
+            {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the codespace"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the codespace"},
+            {"names": ["-w", "--web"], "arg": "none", "description": "Open in a browser"},
+            {"names": ["-f", "--file"], "arg": "file", "description": "File to open"}
+          ],
+          "args": [
+            {"type": "string", "description": "Codespace name"}
+          ]
+        },
+        "delete": {
+          "description": "Delete codespaces",
+          "flags": [
+            {"names": ["--yes"], "arg": "none", "description": "Confirm deletion without prompting"},
+            {"names": ["--all"], "arg": "none", "description": "Delete all codespaces"},
+            {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the codespace"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the codespace"}
+          ],
+          "args": [
+            {"type": "string", "description": "Codespace name"}
+          ]
+        },
+        "stop": {
+          "description": "Stop codespaces",
+          "flags": [
+            {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the codespace"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the codespace"},
+            {"names": ["-o", "--org"], "arg": "string", "description": "Organization of the codespace"},
+            {"names": ["-u", "--user"], "arg": "string", "description": "User of the codespace"}
+          ],
+          "args": [
+            {"type": "string", "description": "Codespace name"}
+          ]
+        },
+        "rebuild": {
+          "description": "Rebuild a codespace",
+          "flags": [
+            {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the codespace"},
+            {"names": ["-b", "--branch"], "arg": "string", "description": "Branch of the codespace"}
+          ],
+          "args": [
+            {"type": "string", "description": "Codespace name"}
+          ]
+        },
+        "logs": {
+          "description": "View codespace logs",
+          "flags": [
+            {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+            {"names": ["-w", "--workspace"], "arg": "none", "description": "Show workspace logs"},
+            {"names": ["--follow"], "arg": "none", "description": "Follow logs"}
+          ],
+          "args": [
+            {"type": "string", "description": "Codespace name"}
+          ]
+        },
+        "ports": {
+          "description": "Access ports in a codespace",
+          "subcommands": {
+            "list": {
+              "description": "List ports in a codespace",
+              "flags": [
+                {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+                {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+                {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+                {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+              ]
+            },
+            "forward": {
+              "description": "Forward ports from a codespace",
+              "flags": [
+                {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"}
+              ],
+              "args": [
+                {"type": "string", "description": "Local and remote ports"}
+              ]
+            },
+            "visibility": {
+              "description": "Change port visibility",
+              "flags": [
+                {"names": ["-c", "--codespace"], "arg": "string", "description": "Codespace name"},
+                {"names": ["-p", "--port"], "arg": "string", "description": "Port number"}
+              ],
+              "args": [
+                {"type": "choice", "description": "Port visibility", "choices": [{"value": "public", "description": "Public"}, {"value": "private", "description": "Private"}, {"value": "org", "description": "Organization"}]}
+              ]
+            }
+          },
+          "args": [
+            {"type": "string", "description": "Ports"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Codespace name"}
+      ]
+    },
+    "extension": {
+      "description": "Manage GitHub CLI extensions",
+      "subcommands": {
+        "list": {
+          "description": "List installed extensions",
+          "flags": [
+            {"names": ["--builtin"], "arg": "none", "description": "Include built-in extensions"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of extensions"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "install": {
+          "description": "Install a GitHub CLI extension",
+          "flags": [
+            {"names": ["--force"], "arg": "none", "description": "Force installation"},
+            {"names": ["--pin"], "arg": "string", "description": "Install a specific version"}
+          ],
+          "args": [
+            {"type": "string", "description": "Extension repository"}
+          ]
+        },
+        "upgrade": {
+          "description": "Upgrade installed extensions",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Upgrade all extensions"},
+            {"names": ["--force"], "arg": "none", "description": "Force upgrade"}
+          ],
+          "args": [
+            {"type": "string", "description": "Extension name"}
+          ]
+        },
+        "remove": {
+          "description": "Remove an installed extension",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Remove all extensions"}
+          ],
+          "args": [
+            {"type": "string", "description": "Extension name"}
+          ]
+        },
+        "create": {
+          "description": "Create a new extension",
+          "flags": [
+            {"names": ["--precompiled"], "arg": "none", "description": "Use precompiled extension mode"},
+            {"names": ["--language"], "arg": "string", "description": "Language to use"}
+          ],
+          "args": [
+            {"type": "string", "description": "Extension name"}
+          ]
+        },
+        "browse": {
+          "description": "Open extension repository in a browser",
+          "flags": [
+            {"names": ["--single"], "arg": "none", "description": "Browse a single extension"}
+          ]
+        },
+        "exec": {
+          "description": "Execute an extension",
+          "args": [
+            {"type": "string", "description": "Extension name"},
+            {"type": "string", "description": "Arguments"}
+          ]
+        },
+        "search": {
+          "description": "Search for extensions",
+          "flags": [
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Extension name"}
+      ]
+    },
+    "api": {
+      "description": "Make an authenticated GitHub API request",
+      "flags": [
+        {"names": ["-X", "--method"], "arg": "choice", "description": "HTTP method", "choices": [{"value": "GET", "description": "GET request"}, {"value": "POST", "description": "POST request"}, {"value": "PATCH", "description": "PATCH request"}, {"value": "PUT", "description": "PUT request"}, {"value": "DELETE", "description": "DELETE request"}, {"value": "HEAD", "description": "HEAD request"}]},
+        {"names": ["-H", "--header"], "arg": "string", "description": "Add an HTTP request header"},
+        {"names": ["-f", "--raw-field"], "arg": "string", "description": "Add a string parameter"},
+        {"names": ["-F", "--field"], "arg": "string", "description": "Add a typed parameter"},
+        {"names": ["--input"], "arg": "file", "description": "Read request body from file"},
+        {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using jq"},
+        {"names": ["--template"], "arg": "string", "description": "Format JSON output using Go template"},
+        {"names": ["--paginate"], "arg": "none", "description": "Make additional paginated requests"},
+        {"names": ["--slurp"], "arg": "none", "description": "Collect paginated results into one list"},
+        {"names": ["--cache"], "arg": "string", "description": "Cache API responses for the given duration"},
+        {"names": ["--silent"], "arg": "none", "description": "Do not print response body"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show HTTP request and response details"},
+        {"names": ["--hostname"], "arg": "string", "description": "GitHub hostname to use"},
+        {"names": ["-i", "--include"], "arg": "none", "description": "Include HTTP response headers"},
+        {"names": ["--placeholder"], "arg": "string", "description": "Add placeholder parameter"},
+        {"names": ["--preview"], "arg": "string", "description": "Enable preview API features"},
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "args": [
+        {"type": "string", "description": "API endpoint"}
+      ]
+    },
+    "search": {
+      "description": "Search for repositories, issues, pull requests, code, commits, and users",
+      "subcommands": {
+        "repos": {
+          "description": "Search for repositories",
+          "flags": [
+            {"names": ["--sort"], "arg": "choice", "description": "Sort results by field", "choices": [{"value": "stars", "description": "Stars"}, {"value": "forks", "description": "Forks"}, {"value": "help-wanted-issues", "description": "Help wanted issues"}, {"value": "updated", "description": "Updated"}]},
+            {"names": ["-o", "--owner"], "arg": "string", "description": "Filter by owner"},
+            {"names": ["--language"], "arg": "string", "description": "Filter by language"},
+            {"names": ["--license"], "arg": "string", "description": "Filter by license"},
+            {"names": ["--archived"], "arg": "none", "description": "Include archived repositories"},
+            {"names": ["--topic"], "arg": "string", "description": "Filter by topic"},
+            {"names": ["--visibility"], "arg": "choice", "description": "Filter by visibility", "choices": [{"value": "public", "description": "Public"}, {"value": "private", "description": "Private"}, {"value": "internal", "description": "Internal"}]},
+            {"names": ["--include-forks"], "arg": "choice", "description": "Include forks", "choices": [{"value": "false", "description": "Exclude forks"}, {"value": "true", "description": "Include forks"}, {"value": "only", "description": "Only forks"}]},
+            {"names": ["--match"], "arg": "choice", "description": "Fields to match", "choices": [{"value": "name", "description": "Name"}, {"value": "description", "description": "Description"}, {"value": "readme", "description": "README"}]},
+            {"names": ["--created"], "arg": "string", "description": "Filter by creation date"},
+            {"names": ["--updated"], "arg": "string", "description": "Filter by update date"},
+            {"names": ["--size"], "arg": "string", "description": "Filter by repository size"},
+            {"names": ["--stars"], "arg": "string", "description": "Filter by star count"},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        },
+        "issues": {
+          "description": "Search for issues",
+          "flags": [
+            {"names": ["--state"], "arg": "choice", "description": "Filter by state", "choices": [{"value": "open", "description": "Open"}, {"value": "closed", "description": "Closed"}]},
+            {"names": ["--author"], "arg": "string", "description": "Filter by author"},
+            {"names": ["--assignee"], "arg": "string", "description": "Filter by assignee"},
+            {"names": ["--label"], "arg": "string", "description": "Filter by label"},
+            {"names": ["--milestone"], "arg": "string", "description": "Filter by milestone"},
+            {"names": ["--mention"], "arg": "string", "description": "Filter by mention"},
+            {"names": ["--commenter"], "arg": "string", "description": "Filter by commenter"},
+            {"names": ["--involves"], "arg": "string", "description": "Filter by involvement"},
+            {"names": ["--locked"], "arg": "none", "description": "Show locked issues"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort results by field", "choices": [{"value": "comments", "description": "Comments"}, {"value": "created", "description": "Created"}, {"value": "updated", "description": "Updated"}]},
+            {"names": ["--repo"], "arg": "string", "description": "Filter by repository"},
+            {"names": ["--owner"], "arg": "string", "description": "Filter by owner"},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        },
+        "prs": {
+          "description": "Search for pull requests",
+          "flags": [
+            {"names": ["--state"], "arg": "choice", "description": "Filter by state", "choices": [{"value": "open", "description": "Open"}, {"value": "closed", "description": "Closed"}, {"value": "merged", "description": "Merged"}]},
+            {"names": ["--author"], "arg": "string", "description": "Filter by author"},
+            {"names": ["--assignee"], "arg": "string", "description": "Filter by assignee"},
+            {"names": ["--label"], "arg": "string", "description": "Filter by label"},
+            {"names": ["--milestone"], "arg": "string", "description": "Filter by milestone"},
+            {"names": ["--mention"], "arg": "string", "description": "Filter by mention"},
+            {"names": ["--reviewer"], "arg": "string", "description": "Filter by reviewer"},
+            {"names": ["--review"], "arg": "choice", "description": "Filter by review status", "choices": [{"value": "none", "description": "No review"}, {"value": "approved", "description": "Approved"}, {"value": "changes_requested", "description": "Changes requested"}]},
+            {"names": ["--draft"], "arg": "none", "description": "Filter drafts"},
+            {"names": ["--base"], "arg": "string", "description": "Filter by base branch"},
+            {"names": ["--head"], "arg": "string", "description": "Filter by head branch"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort results by field", "choices": [{"value": "comments", "description": "Comments"}, {"value": "created", "description": "Created"}, {"value": "updated", "description": "Updated"}]},
+            {"names": ["--repo"], "arg": "string", "description": "Filter by repository"},
+            {"names": ["--owner"], "arg": "string", "description": "Filter by owner"},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        },
+        "code": {
+          "description": "Search for code",
+          "flags": [
+            {"names": ["--language"], "arg": "string", "description": "Filter by language"},
+            {"names": ["--filename"], "arg": "string", "description": "Filter by filename"},
+            {"names": ["--extension"], "arg": "string", "description": "Filter by file extension"},
+            {"names": ["--path"], "arg": "string", "description": "Filter by path"},
+            {"names": ["--repo"], "arg": "string", "description": "Filter by repository"},
+            {"names": ["--org"], "arg": "string", "description": "Filter by organization"},
+            {"names": ["--user"], "arg": "string", "description": "Filter by user"},
+            {"names": ["--size"], "arg": "string", "description": "Filter by file size"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort results", "choices": [{"value": "indexed", "description": "Indexed"}]},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        },
+        "commits": {
+          "description": "Search for commits",
+          "flags": [
+            {"names": ["--author"], "arg": "string", "description": "Filter by author"},
+            {"names": ["--committer"], "arg": "string", "description": "Filter by committer"},
+            {"names": ["--author-date"], "arg": "string", "description": "Filter by author date"},
+            {"names": ["--committer-date"], "arg": "string", "description": "Filter by committer date"},
+            {"names": ["--hash"], "arg": "string", "description": "Filter by commit hash"},
+            {"names": ["--merge"], "arg": "none", "description": "Show merge commits"},
+            {"names": ["--parent"], "arg": "string", "description": "Filter by parent hash"},
+            {"names": ["--repo"], "arg": "string", "description": "Filter by repository"},
+            {"names": ["--owner"], "arg": "string", "description": "Filter by owner"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort results by field", "choices": [{"value": "author-date", "description": "Author date"}, {"value": "committer-date", "description": "Committer date"}]},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        },
+        "users": {
+          "description": "Search for users",
+          "flags": [
+            {"names": ["--followers"], "arg": "string", "description": "Filter by follower count"},
+            {"names": ["--repositories"], "arg": "string", "description": "Filter by repository count"},
+            {"names": ["--location"], "arg": "string", "description": "Filter by location"},
+            {"names": ["--language"], "arg": "string", "description": "Filter by language"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort results by field", "choices": [{"value": "followers", "description": "Followers"}, {"value": "repositories", "description": "Repositories"}, {"value": "joined", "description": "Join date"}]},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of results"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ],
+          "args": [
+            {"type": "string", "description": "Search query"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Query"}
+      ]
+    },
+    "browse": {
+      "description": "Open a GitHub repository in the browser",
+      "flags": [
+        {"names": ["-b", "--branch"], "arg": "string", "description": "Branch to open"},
+        {"names": ["--commit"], "arg": "string", "description": "Commit to open"},
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "args": [
+        {"type": "string", "description": "Path or issue or pull request"}
+      ]
+    },
+    "cache": {
+      "description": "Manage GitHub Actions caches",
+      "flags": [
+        {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+      ],
+      "subcommands": {
+        "list": {
+          "description": "List caches",
+          "flags": [
+            {"names": ["--ref"], "arg": "string", "description": "Filter by branch"},
+            {"names": ["--key"], "arg": "string", "description": "Filter by cache key"},
+            {"names": ["--sort"], "arg": "choice", "description": "Sort caches by field", "choices": [{"value": "created_at", "description": "Creation date"}, {"value": "accessed_at", "description": "Last access date"}, {"value": "size_in_bytes", "description": "Size"}]},
+            {"names": ["--order"], "arg": "choice", "description": "Sort order", "choices": [{"value": "asc", "description": "Ascending"}, {"value": "desc", "description": "Descending"}]},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of items to fetch"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ]
+        },
+        "delete": {
+          "description": "Delete caches",
+          "flags": [
+            {"names": ["--all"], "arg": "none", "description": "Delete all caches"},
+            {"names": ["--ref"], "arg": "string", "description": "Delete caches for a branch"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Select a repository using OWNER/REPO syntax"}
+          ],
+          "args": [
+            {"type": "string", "description": "Cache key"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Cache key"}
+      ]
+    },
+    "attestation": {
+      "description": "Manage artifact attestations",
+      "subcommands": {
+        "download": {
+          "description": "Download an artifact attestation",
+          "flags": [
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the attestation"},
+            {"names": ["-o", "--owner"], "arg": "string", "description": "Owner of the attestation"},
+            {"names": ["--predicate-type"], "arg": "string", "description": "Filter by predicate type"},
+            {"names": ["--limit"], "arg": "string", "description": "Maximum number of attestations"}
+          ],
+          "args": [
+            {"type": "string", "description": "Subject digest or name"}
+          ]
+        },
+        "verify": {
+          "description": "Verify an artifact attestation",
+          "flags": [
+            {"names": ["-o", "--owner"], "arg": "string", "description": "Owner of the artifact"},
+            {"names": ["-R", "--repo"], "arg": "string", "description": "Repository of the artifact"},
+            {"names": ["--cert-identity"], "arg": "string", "description": "Expected certificate identity"},
+            {"names": ["--cert-oidc-issuer"], "arg": "string", "description": "Expected OIDC issuer"},
+            {"names": ["--signer-workflow"], "arg": "string", "description": "Expected signer workflow"},
+            {"names": ["--source-digest"], "arg": "string", "description": "Expected source digest"},
+            {"names": ["--source-ref"], "arg": "string", "description": "Expected source ref"},
+            {"names": ["--deny-self-hosted-runners"], "arg": "none", "description": "Deny attestations from self-hosted runners"},
+            {"names": ["--predicate-type"], "arg": "string", "description": "Expected predicate type"},
+            {"names": ["--format"], "arg": "choice", "description": "Output format", "choices": [{"value": "text", "description": "Human-readable text"}, {"value": "json", "description": "JSON output"}]}
+          ],
+          "args": [
+            {"type": "file", "description": "Artifact to verify"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Subject"}
+      ]
+    },
+    "config": {
+      "description": "Manage configuration for gh",
+      "subcommands": {
+        "get": {
+          "description": "Print the value of a given configuration key",
+          "flags": [
+            {"names": ["-h", "--host"], "arg": "string", "description": "Get configuration for a specific host"}
+          ],
+          "args": [
+            {"type": "string", "description": "Configuration key"}
+          ]
+        },
+        "set": {
+          "description": "Update configuration with a value for the given key",
+          "flags": [
+            {"names": ["-h", "--host"], "arg": "string", "description": "Set configuration for a specific host"}
+          ],
+          "args": [
+            {"type": "string", "description": "Configuration key"},
+            {"type": "string", "description": "Configuration value"}
+          ]
+        },
+        "list": {
+          "description": "Print a list of configuration keys and values",
+          "flags": [
+            {"names": ["-h", "--host"], "arg": "string", "description": "List configuration for a specific host"},
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "clear-cache": {
+          "description": "Clear the gh cache directory"
+        }
+      }
+    },
+    "alias": {
+      "description": "Create command shortcuts",
+      "subcommands": {
+        "set": {
+          "description": "Create a shortcut",
+          "flags": [
+            {"names": ["--clobber"], "arg": "none", "description": "Overwrite an existing alias"},
+            {"names": ["--shell"], "arg": "none", "description": "Declare the alias as a shell command"}
+          ],
+          "args": [
+            {"type": "string", "description": "Alias name"},
+            {"type": "string", "description": "Expansion"}
+          ]
+        },
+        "list": {
+          "description": "List your aliases",
+          "flags": [
+            {"names": ["--json"], "arg": "string", "description": "Output JSON with the specified fields"},
+            {"names": ["--jq"], "arg": "string", "description": "Filter JSON output using a jq expression"},
+            {"names": ["--template"], "arg": "string", "description": "Format JSON output using a Go template"}
+          ]
+        },
+        "delete": {
+          "description": "Delete an alias",
+          "args": [
+            {"type": "string", "description": "Alias name"}
+          ]
+        },
+        "import": {
+          "description": "Import aliases from a file",
+          "args": [
+            {"type": "file", "description": "Aliases file"}
+          ]
+        }
+      },
+      "args": [
+        {"type": "string", "description": "Alias name"}
+      ]
+    },
+    "completion": {
+      "description": "Generate shell completion scripts",
+      "flags": [
+        {"names": ["-s", "--shell"], "arg": "choice", "description": "Shell type", "choices": [{"value": "bash", "description": "Bash"}, {"value": "zsh", "description": "Zsh"}, {"value": "fish", "description": "Fish"}, {"value": "powershell", "description": "PowerShell"}]}
+      ],
+      "subcommands": {
+        "bash": {
+          "description": "Generate Bash completion script"
+        },
+        "zsh": {
+          "description": "Generate Zsh completion script"
+        },
+        "fish": {
+          "description": "Generate Fish completion script"
+        },
+        "powershell": {
+          "description": "Generate PowerShell completion script"
+        }
       }
     }
   }

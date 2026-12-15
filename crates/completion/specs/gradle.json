@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "command": "gradle",
+  "description": "Gradle build automation tool",
+  "kind": "command",
+  "flags": [
+    {"names": ["-h", "--help", "-?"], "arg": "none", "description": "Show help information"},
+    {"names": ["-v", "--version"], "arg": "none", "description": "Show Gradle version"},
+    {"names": ["-V", "--show-version"], "arg": "none", "description": "Show version and continue"},
+    {"names": ["--offline"], "arg": "none", "description": "Run without accessing the network"},
+    {"names": ["--refresh-dependencies"], "arg": "none", "description": "Refresh dependencies"},
+    {"names": ["--dry-run", "-m"], "arg": "none", "description": "Run tasks without executing actions"},
+    {"names": ["--info", "-i"], "arg": "none", "description": "Set log level to info"},
+    {"names": ["--debug", "-d"], "arg": "none", "description": "Set log level to debug"},
+    {"names": ["--stacktrace", "-s"], "arg": "none", "description": "Print stack trace on failures"},
+    {"names": ["--full-stacktrace"], "arg": "none", "description": "Print full stack trace on failures"},
+    {"names": ["--quiet", "-q"], "arg": "none", "description": "Only log errors"},
+    {"names": ["--parallel"], "arg": "none", "description": "Build projects in parallel"},
+    {"names": ["--no-parallel"], "arg": "none", "description": "Disable parallel project execution"},
+    {"names": ["--max-workers"], "arg": "string", "description": "Set maximum number of workers"},
+    {"names": ["--build-cache"], "arg": "none", "description": "Enable the build cache"},
+    {"names": ["--no-build-cache"], "arg": "none", "description": "Disable the build cache"},
+    {"names": ["--rerun-tasks"], "arg": "none", "description": "Ignore up-to-date checks"},
+    {"names": ["--continue"], "arg": "none", "description": "Continue task execution after failures"},
+    {"names": ["--no-daemon"], "arg": "none", "description": "Run without the Gradle daemon"},
+    {"names": ["--daemon"], "arg": "none", "description": "Use the Gradle daemon"},
+    {"names": ["--foreground"], "arg": "none", "description": "Start the Gradle daemon in the foreground"},
+    {"names": ["--stop"], "arg": "none", "description": "Stop running Gradle daemons"},
+    {"names": ["--status"], "arg": "none", "description": "Show status of Gradle daemons"},
+    {"names": ["--configuration-cache"], "arg": "none", "description": "Enable the configuration cache"},
+    {"names": ["--no-configuration-cache"], "arg": "none", "description": "Disable the configuration cache"},
+    {"names": ["--configuration-cache-problems"], "arg": "choice", "description": "Configuration cache problem handling", "choices": [{"value": "fail", "description": "Fail on problems"}, {"value": "warn", "description": "Warn on problems"}]},
+    {"names": ["--configure-on-demand"], "arg": "none", "description": "Configure only relevant projects"},
+    {"names": ["--no-configure-on-demand"], "arg": "none", "description": "Disable configure-on-demand"},
+    {"names": ["--profile"], "arg": "none", "description": "Profile build execution"},
+    {"names": ["--scan"], "arg": "none", "description": "Publish build scan"},
+    {"names": ["--no-scan"], "arg": "none", "description": "Do not publish build scan"},
+    {"names": ["--warning-mode"], "arg": "choice", "description": "Set warning mode", "choices": [{"value": "all", "description": "Show all warnings"}, {"value": "fail", "description": "Fail on warnings"}, {"value": "summary", "description": "Show summary"}, {"value": "none", "description": "Show no warnings"}]},
+    {"names": ["--console"], "arg": "choice", "description": "Set console output mode", "choices": [{"value": "plain", "description": "Plain console output"}, {"value": "auto", "description": "Select automatically"}, {"value": "rich", "description": "Rich console output"}, {"value": "verbose", "description": "Verbose console output"}]},
+    {"names": ["--priority"], "arg": "choice", "description": "Set daemon priority", "choices": [{"value": "low", "description": "Low priority"}, {"value": "normal", "description": "Normal priority"}, {"value": "high", "description": "High priority"}]},
+    {"names": ["--dependency-verification"], "arg": "choice", "description": "Dependency verification mode", "choices": [{"value": "off", "description": "Disable verification"}, {"value": "lenient", "description": "Warn on verification failure"}, {"value": "strict", "description": "Fail on verification failure"}]},
+    {"names": ["--write-verification-metadata"], "arg": "string", "description": "Write verification metadata for configurations"},
+    {"names": ["--write-locks"], "arg": "none", "description": "Persist dependency locks"},
+    {"names": ["--update-locks"], "arg": "string", "description": "Update dependency locks"},
+    {"names": ["--watch-fs"], "arg": "none", "description": "Enable file system watching"},
+    {"names": ["--no-watch-fs"], "arg": "none", "description": "Disable file system watching"},
+    {"names": ["-t", "--continuous"], "arg": "none", "description": "Rebuild continuously on changes"},
+    {"names": ["-p", "--project-dir"], "arg": "directory", "description": "Set project directory"},
+    {"names": ["--project-cache-dir"], "arg": "directory", "description": "Set project cache directory"},
+    {"names": ["-g", "--gradle-user-home"], "arg": "directory", "description": "Set Gradle user home directory"},
+    {"names": ["-I", "--init-script"], "arg": "file", "description": "Use an init script"},
+    {"names": ["-c", "--settings-file"], "arg": "file", "description": "Use a settings file"},
+    {"names": ["-b", "--build-file"], "arg": "file", "description": "Use a build file"},
+    {"names": ["--include-build"], "arg": "string", "description": "Include another build in a composite"},
+    {"names": ["-x", "--exclude-task"], "arg": "string", "description": "Exclude a task"},
+    {"names": ["-D", "--system-prop"], "arg": "string", "description": "Set a system property"},
+    {"names": ["-P", "--project-prop"], "arg": "string", "description": "Set a project property"},
+    {"names": ["--no-transfer-progress"], "arg": "none", "description": "Do not show transfer progress"},
+    {"names": ["--debug-jvm"], "arg": "none", "description": "Enable remote debugging"}
+  ],
+  "subcommands": {
+    "build": {
+      "description": "Assemble and test the project",
+      "flags": [
+        {"names": ["--rerun-tasks"], "arg": "none", "description": "Ignore up-to-date checks"},
+        {"names": ["-x", "--exclude-task"], "arg": "string", "description": "Exclude a task"},
+        {"names": ["-P", "--project-prop"], "arg": "string", "description": "Set a project property"},
+        {"names": ["-D", "--system-prop"], "arg": "string", "description": "Set a system property"}
+      ]
+    },
+    "assemble": {
+      "description": "Assemble the project outputs",
+      "flags": [
+        {"names": ["--rerun-tasks"], "arg": "none", "description": "Ignore up-to-date checks"},
+        {"names": ["-x", "--exclude-task"], "arg": "string", "description": "Exclude a task"}
+      ]
+    },
+    "check": {
+      "description": "Run verification tasks",
+      "flags": [
+        {"names": ["--rerun-tasks"], "arg": "none", "description": "Ignore up-to-date checks"},
+        {"names": ["-x", "--exclude-task"], "arg": "string", "description": "Exclude a task"}
+      ]
+    },
+    "test": {
+      "description": "Run unit tests",
+      "flags": [
+        {"names": ["--tests"], "arg": "string", "description": "Run specific tests"},
+        {"names": ["--fail-fast"], "arg": "none", "description": "Stop test execution on first failure"},
+        {"names": ["--rerun-tasks"], "arg": "none", "description": "Rerun tests even if up-to-date"},
+        {"names": ["--info"], "arg": "none", "description": "Set log level to info"}
+      ]
+    },
+    "clean": {
+      "description": "Delete the build directory",
+      "flags": [
+        {"names": ["--dry-run", "-m"], "arg": "none", "description": "Show what would be deleted"}
+      ]
+    },
+    "classes": {
+      "description": "Assemble main classes"
+    },
+    "testClasses": {
+      "description": "Assemble test classes"
+    },
+    "compileJava": {
+      "description": "Compile main Java sources"
+    },
+    "compileTestJava": {
+      "description": "Compile test Java sources"
+    },
+    "processResources": {
+      "description": "Copy main resources"
+    },
+    "processTestResources": {
+      "description": "Copy test resources"
+    },
+    "jar": {
+      "description": "Assemble the JAR archive"
+    },
+    "war": {
+      "description": "Assemble the WAR archive"
+    },
+    "bootJar": {
+      "description": "Build a Spring Boot executable JAR"
+    },
+    "bootRun": {
+      "description": "Run a Spring Boot application",
+      "flags": [
+        {"names": ["--args"], "arg": "string", "description": "Application arguments"},
+        {"names": ["--jvm-args"], "arg": "string", "description": "JVM arguments"},
+        {"names": ["--debug-jvm"], "arg": "none", "description": "Enable remote debugging"},
+        {"names": ["--main-class"], "arg": "string", "description": "Main class to run"}
+      ]
+    },
+    "run": {
+      "description": "Run the application",
+      "flags": [
+        {"names": ["--args"], "arg": "string", "description": "Application arguments"},
+        {"names": ["--debug-jvm"], "arg": "none", "description": "Enable remote debugging"}
+      ]
+    },
+    "installDist": {
+      "description": "Install the application distribution locally"
+    },
+    "distZip": {
+      "description": "Create a ZIP distribution archive"
+    },
+    "distTar": {
+      "description": "Create a TAR distribution archive"
+    },
+    "startScripts": {
+      "description": "Create OS specific start scripts"
+    },
+    "publish": {
+      "description": "Publish artifacts to repositories"
+    },
+    "publishToMavenLocal": {
+      "description": "Publish artifacts to the local Maven repository"
+    },
+    "dependencies": {
+      "description": "Display project dependencies",
+      "flags": [
+        {"names": ["--configuration"], "arg": "string", "description": "Configuration to inspect"}
+      ]
+    },
+    "dependencyInsight": {
+      "description": "Explain why a dependency is present",
+      "flags": [
+        {"names": ["--dependency"], "arg": "string", "description": "Dependency to inspect"},
+        {"names": ["--configuration"], "arg": "string", "description": "Configuration to inspect"},
+        {"names": ["--single-path"], "arg": "none", "description": "Show a single path to the dependency"}
+      ]
+    },
+    "projects": {
+      "description": "Display the sub-projects of the build"
+    },
+    "tasks": {
+      "description": "Display the tasks runnable from the project",
+      "flags": [
+        {"names": ["--all"], "arg": "none", "description": "Show all tasks including hidden ones"},
+        {"names": ["--group"], "arg": "string", "description": "Show tasks in a group"}
+      ]
+    },
+    "properties": {
+      "description": "Display project properties",
+      "flags": [
+        {"names": ["--property"], "arg": "string", "description": "Show a specific property"}
+      ]
+    },
+    "help": {
+      "description": "Display help for a task or task options",
+      "flags": [
+        {"names": ["--task"], "arg": "string", "description": "Show help for a specific task"}
+      ],
+      "args": [
+        {"type": "string", "description": "Task name"}
+      ]
+    },
+    "init": {
+      "description": "Initialize a new Gradle build",
+      "flags": [
+        {"names": ["--type"], "arg": "choice", "description": "Project type to generate", "choices": [{"value": "pom", "description": "Convert from Maven POM"}, {"value": "gradle", "description": "Basic Gradle project"}, {"value": "basic", "description": "Basic project"}, {"value": "java-application", "description": "Java application"}, {"value": "java-library", "description": "Java library"}, {"value": "java-gradle-plugin", "description": "Java Gradle plugin"}, {"value": "kotlin-application", "description": "Kotlin application"}, {"value": "kotlin-library", "description": "Kotlin library"}, {"value": "scala-application", "description": "Scala application"}, {"value": "scala-library", "description": "Scala library"}, {"value": "groovy-application", "description": "Groovy application"}, {"value": "groovy-library", "description": "Groovy library"}]},
+        {"names": ["--dsl"], "arg": "choice", "description": "DSL to use", "choices": [{"value": "groovy", "description": "Groovy DSL"}, {"value": "kotlin", "description": "Kotlin DSL"}]},
+        {"names": ["--test-framework"], "arg": "choice", "description": "Test framework to use", "choices": [{"value": "junit", "description": "JUnit 4"}, {"value": "junit-jupiter", "description": "JUnit Jupiter"}, {"value": "kotlin-test-junit", "description": "Kotlin test with JUnit"}, {"value": "testng", "description": "TestNG"}]},
+        {"names": ["--project-name"], "arg": "string", "description": "Project name"},
+        {"names": ["--package"], "arg": "string", "description": "Package name"},
+        {"names": ["--use-defaults"], "arg": "none", "description": "Use default values for prompts"},
+        {"names": ["--java-version"], "arg": "string", "description": "Java version"}
+      ]
+    },
+    "wrapper": {
+      "description": "Generate the Gradle wrapper files",
+      "flags": [
+        {"names": ["--gradle-version"], "arg": "string", "description": "Gradle version to use"},
+        {"names": ["--distribution-type"], "arg": "choice", "description": "Wrapper distribution type", "choices": [{"value": "bin", "description": "Binary distribution only"}, {"value": "all", "description": "Binary and sources distribution"}]},
+        {"names": ["--gradle-distribution-url"], "arg": "string", "description": "Distribution URL"},
+        {"names": ["--gradle-distribution-sha256-sum"], "arg": "string", "description": "Distribution SHA-256 checksum"}
+      ]
+    },
+    "javadoc": {
+      "description": "Generate Javadoc documentation"
+    },
+    "sourcesJar": {
+      "description": "Assemble a sources JAR"
+    },
+    "checkstyleMain": {
+      "description": "Run Checkstyle on main sources"
+    },
+    "checkstyleTest": {
+      "description": "Run Checkstyle on test sources"
+    },
+    "spotlessApply": {
+      "description": "Apply code formatting with Spotless"
+    },
+    "spotlessCheck": {
+      "description": "Check code formatting with Spotless"
+    },
+    "pmdMain": {
+      "description": "Run PMD on main sources"
+    }
+  },
+  "args": [
+    {"type": "string", "description": "Gradle tasks and task options"}
+  ]
+}

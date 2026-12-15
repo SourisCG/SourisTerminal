@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "command": "jps",
+  "description": "List Java processes",
+  "kind": "command",
+  "flags": [
+    {"names": ["-q"], "arg": "none", "description": "Suppress output of JVM main class and arguments"},
+    {"names": ["-m"], "arg": "none", "description": "Show arguments passed to the main method"},
+    {"names": ["-l"], "arg": "none", "description": "Show full package name of the main class"},
+    {"names": ["-v"], "arg": "none", "description": "Show JVM arguments"},
+    {"names": ["-V"], "arg": "none", "description": "Show arguments passed to the JVM launcher"},
+    {"names": ["-J"], "arg": "string", "description": "Pass an option to the Java runtime"},
+    {"names": ["-h", "-help", "--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show jps version"}
+  ],
+  "args": [
+    {"type": "string", "description": "Host and JVM identifiers"}
+  ]
+}

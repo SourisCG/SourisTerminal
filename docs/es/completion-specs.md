@@ -57,3 +57,11 @@ Las specs del usuario se fusionan sobre las empaquetadas (`git`, `cargo`, `docke
 - **Datos puros únicamente**: Las specs nunca ejecutan comandos ni scripts; los campos desconocidos se rechazan estrictamente (`#[serde(deny_unknown_fields)]`).
 - **Límites estrictos**: Tamaño máximo `256 KiB`, profundidad JSON máxima `16`, profundidad de subcomandos `6`, máximo `2,000` entradas por archivo y saneado de caracteres de control y bidi en descripciones.
 - **Aislamiento de fallos**: Los archivos de usuario inválidos muestran un aviso localizado (`error-spec-invalid`) y se omiten sin cerrar la terminal.
+
+
+## Filtrado por shell y corpus de comandos empaquetado
+
+- Cada consulta de autocompletado lleva el contexto de shell del panel activo (`bash`, `zsh`, `pwsh`, `powershell`, `cmd`, WSL bash/zsh y la plataforma anfitriona). Las specs declaran `shells`, `platforms`, `kind` (`command`, `builtin`, `cmdlet`, `alias`) y `aliases` opcionales.
+- Los cmdlets de PowerShell solo aparecen en PowerShell, los builtins de cmd solo en cmd y los builtins POSIX solo en bash/zsh/WSL; las specs de CLIs externas siguen visibles entre shells cuando aplican. Si no se detecta la shell, solo se muestran sugerencias agnósticas de historial/rutas/ejecutables.
+- El corpus empaquetado cubre más de 170 comandos con subcomandos/flags/choices completos: git, gh, dnf, apt, pacman/rpm/dpkg/snap, flatpak, systemctl/journalctl, herramientas Linux de sistema, cargo, npm/pnpm/yarn/bun/deno/node, maven, gradle, tauri, godot, VS Code (`code`/`code-insiders`), opencode, Java, Python (`python`, pip/pipx/poetry/uv/pyenv/pytest/ruff/mypy/black/tox/flask/django-admin), PHP (php/composer/artisan/phpunit/phpstan/psalm/pint/symfony), cmdlets de PowerShell y utilidades de cmd.
+- El escaneo de ejecutables del PATH añade directorios comunes de usuario (`~/.local/bin`, `~/.cargo/bin`, pnpm/go/deno/bun, `%APPDATA%\npm`).

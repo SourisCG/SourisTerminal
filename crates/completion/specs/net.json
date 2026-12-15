@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "command": "net",
+  "description": "Manage network resources, users, groups, and services",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "user": {
+      "description": "Add, delete, or modify user accounts",
+      "flags": [
+        {"names": ["/add"], "arg": "none", "description": "Add a user account"},
+        {"names": ["/delete"], "arg": "none", "description": "Delete a user account"},
+        {"names": ["/active"], "arg": "choice", "description": "Enable or disable account", "choices": [
+          {"value": "yes", "description": "Enable account"},
+          {"value": "no", "description": "Disable account"}
+        ]},
+        {"names": ["/domain"], "arg": "none", "description": "Perform operation on domain"},
+        {"names": ["/expires"], "arg": "string", "description": "Set account expiration date"},
+        {"names": ["/fullname"], "arg": "string", "description": "Set full user name"},
+        {"names": ["/homedir"], "arg": "directory", "description": "Set user home directory"},
+        {"names": ["/passwordchg"], "arg": "choice", "description": "Allow or disallow password change", "choices": [
+          {"value": "yes", "description": "Allow password change"},
+          {"value": "no", "description": "Disallow password change"}
+        ]},
+        {"names": ["/passwordreq"], "arg": "choice", "description": "Require password", "choices": [
+          {"value": "yes", "description": "Require password"},
+          {"value": "no", "description": "Do not require password"}
+        ]},
+        {"names": ["/profilepath"], "arg": "directory", "description": "Set user profile path"},
+        {"names": ["/scriptpath"], "arg": "file", "description": "Set logon script path"},
+        {"names": ["/times"], "arg": "string", "description": "Set permitted logon hours"},
+        {"names": ["/workstations"], "arg": "string", "description": "Set permitted workstations"}
+      ],
+      "args": [{"type": "string", "description": "User name or options"}]
+    },
+    "group": {
+      "description": "Add, delete, or modify global groups",
+      "flags": [
+        {"names": ["/add"], "arg": "none", "description": "Add a group"},
+        {"names": ["/delete"], "arg": "none", "description": "Delete a group"},
+        {"names": ["/domain"], "arg": "none", "description": "Perform operation on domain"},
+        {"names": ["/comment"], "arg": "string", "description": "Add a group comment"}
+      ],
+      "args": [{"type": "string", "description": "Group name or options"}]
+    },
+    "localgroup": {
+      "description": "Add, delete, or modify local groups",
+      "flags": [
+        {"names": ["/add"], "arg": "none", "description": "Add a local group"},
+        {"names": ["/delete"], "arg": "none", "description": "Delete a local group"},
+        {"names": ["/comment"], "arg": "string", "description": "Add a group comment"},
+        {"names": ["/domain"], "arg": "none", "description": "Perform operation on domain"}
+      ],
+      "args": [{"type": "string", "description": "Group name, members, or options"}]
+    },
+    "share": {
+      "description": "Manage shared network resources",
+      "flags": [
+        {"names": ["/add"], "arg": "none", "description": "Create a share"},
+        {"names": ["/delete"], "arg": "none", "description": "Delete a share"},
+        {"names": ["/grant"], "arg": "string", "description": "Grant permissions to share"},
+        {"names": ["/revoke"], "arg": "string", "description": "Revoke permissions from share"},
+        {"names": ["/cache"], "arg": "choice", "description": "Set offline caching mode", "choices": [
+          {"value": "manual", "description": "Manual caching"},
+          {"value": "documents", "description": "Documents caching"},
+          {"value": "programs", "description": "Programs caching"},
+          {"value": "none", "description": "No caching"},
+          {"value": "unknown", "description": "Unknown caching"}
+        ]},
+        {"names": ["/remark"], "arg": "string", "description": "Add descriptive comment"},
+        {"names": ["/users"], "arg": "string", "description": "Set maximum number of users"},
+        {"names": ["/unlimited"], "arg": "none", "description": "Allow unlimited users"}
+      ],
+      "args": [{"type": "string", "description": "Share name or options"}]
+    },
+    "session": {
+      "description": "List or manage network sessions",
+      "flags": [
+        {"names": ["/delete"], "arg": "none", "description": "Close a session"},
+        {"names": ["/list"], "arg": "none", "description": "List sessions"}
+      ],
+      "args": [{"type": "string", "description": "Computer or session information"}]
+    },
+    "use": {
+      "description": "Connect or disconnect from shared network resources",
+      "flags": [
+        {"names": ["/delete"], "arg": "none", "description": "Disconnect mapped resource"},
+        {"names": ["/persistent"], "arg": "choice", "description": "Control persistent connections", "choices": [
+          {"value": "yes", "description": "Make connection persistent"},
+          {"value": "no", "description": "Do not make connection persistent"}
+        ]},
+        {"names": ["/user"], "arg": "string", "description": "Specify user for connection"},
+        {"names": ["/savecred"], "arg": "none", "description": "Save credentials for connection"}
+      ],
+      "args": [{"type": "string", "description": "Drive and resource path"}]
+    },
+    "view": {
+      "description": "View network resources or computers",
+      "flags": [
+        {"names": ["/all"], "arg": "none", "description": "List all resources"},
+        {"names": ["/domain"], "arg": "none", "description": "List domain resources"},
+        {"names": ["/network"], "arg": "none", "description": "List network computers"}
+      ],
+      "args": [{"type": "string", "description": "Computer or domain name"}]
+    },
+    "start": {
+      "description": "Start network services",
+      "args": [{"type": "string", "description": "Service name or arguments"}]
+    },
+    "stop": {
+      "description": "Stop network services",
+      "args": [{"type": "string", "description": "Service name or arguments"}]
+    },
+    "pause": {
+      "description": "Pause network services",
+      "args": [{"type": "string", "description": "Service name or arguments"}]
+    },
+    "continue": {
+      "description": "Resume paused network services",
+      "args": [{"type": "string", "description": "Service name or arguments"}]
+    },
+    "statistics": {
+      "description": "Display network service statistics",
+      "args": [{"type": "string", "description": "Service name"}]
+    },
+    "config": {
+      "description": "Display or change network service configuration",
+      "args": [{"type": "string", "description": "Service name or options"}]
+    },
+    "accounts": {
+      "description": "Set password and logon requirements",
+      "flags": [
+        {"names": ["/maxpwage"], "arg": "string", "description": "Set maximum password age"},
+        {"names": ["/minpwage"], "arg": "string", "description": "Set minimum password age"},
+        {"names": ["/minpwlen"], "arg": "string", "description": "Set minimum password length"},
+        {"names": ["/uniquepw"], "arg": "string", "description": "Set number of unique passwords"}
+      ]
+    },
+    "time": {
+      "description": "Display or synchronize system time",
+      "flags": [
+        {"names": ["/set"], "arg": "none", "description": "Set computer clock"},
+        {"names": ["/domain"], "arg": "none", "description": "Synchronize with domain controller"},
+        {"names": ["/setsntp"], "arg": "string", "description": "Set SNTP server list"}
+      ],
+      "args": [{"type": "string", "description": "Time source or settings"}]
+    },
+    "help": {
+      "description": "Show help for net commands",
+      "args": [{"type": "string", "description": "Subcommand name"}]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "command": "scp",
+  "description": "Secure copy files between hosts over SSH",
+  "kind": "command",
+  "flags": [
+    {"names": ["-r"], "arg": "none", "description": "Recursively copy whole directories"},
+    {"names": ["-p"], "arg": "none", "description": "Preserve modification times, access times, and modes"},
+    {"names": ["-q"], "arg": "none", "description": "Disable progress meter"},
+    {"names": ["-v"], "arg": "none", "description": "Verbose mode"},
+    {"names": ["-C"], "arg": "none", "description": "Enable compression"},
+    {"names": ["-c"], "arg": "string", "description": "Select cipher for encrypting data"},
+    {"names": ["-F"], "arg": "file", "description": "Specify SSH configuration file"},
+    {"names": ["-i"], "arg": "file", "description": "Select identity file for public key authentication"},
+    {"names": ["-J"], "arg": "string", "description": "Connect through specified jump hosts"},
+    {"names": ["-l"], "arg": "string", "description": "Limit used bandwidth in Kbit/s"},
+    {"names": ["-o"], "arg": "string", "description": "Pass option to SSH"},
+    {"names": ["-P"], "arg": "string", "description": "Specify port to connect to on remote host"},
+    {"names": ["-S"], "arg": "executable", "description": "Program to use for encrypted connection"},
+    {"names": ["-T"], "arg": "none", "description": "Disable strict filename checking"},
+    {"names": ["-O"], "arg": "none", "description": "Use legacy SCP protocol for file transfers"},
+    {"names": ["-4"], "arg": "none", "description": "Use IPv4 addresses only"},
+    {"names": ["-6"], "arg": "none", "description": "Use IPv6 addresses only"},
+    {"names": ["-B"], "arg": "none", "description": "Select batch mode"},
+    {"names": ["-D"], "arg": "executable", "description": "Connect to server using specified program"},
+    {"names": ["-X"], "arg": "none", "description": "Pass X11 forwarding options to ssh"},
+    {"names": ["--help"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Show version information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Source file or remote host:path"},
+    {"type": "file", "description": "Destination file or remote host:path"}
+  ]
+}

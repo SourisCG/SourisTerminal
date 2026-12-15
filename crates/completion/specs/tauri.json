@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "command": "tauri",
+  "description": "Build, develop, and bundle Tauri desktop and mobile applications",
+  "flags": [
+    { "names": ["-h", "--help"], "arg": "none", "description": "Show help and exit" },
+    { "names": ["-V", "--version"], "arg": "none", "description": "Show Tauri CLI version" },
+    { "names": ["-v", "--verbose"], "arg": "none", "description": "Enable verbose logging" },
+    { "names": ["-d", "--debug"], "arg": "none", "description": "Enable debug logging" },
+    { "names": ["--no-color"], "arg": "none", "description": "Disable colored output" }
+  ],
+  "subcommands": {
+    "init": {
+      "description": "Initialize a new Tauri project in the current directory",
+      "flags": [
+        { "names": ["-D", "--directory"], "arg": "directory", "description": "Target directory for the project" },
+        { "names": ["-t", "--tauri-version"], "arg": "string", "description": "Tauri version to use" },
+        { "names": ["--manager"], "arg": "choice", "description": "Package manager to use", "choices": [
+          { "value": "pnpm", "description": "pnpm" },
+          { "value": "npm", "description": "npm" },
+          { "value": "yarn", "description": "yarn" },
+          { "value": "bun", "description": "bun" },
+          { "value": "cargo", "description": "Cargo" }
+        ] },
+        { "names": ["--template"], "arg": "string", "description": "Template to use for the frontend" },
+        { "names": ["--force"], "arg": "none", "description": "Overwrite existing files" },
+        { "names": ["--log"], "arg": "none", "description": "Write a log file" },
+        { "names": ["--ci"], "arg": "none", "description": "Run in CI mode without prompts" },
+        { "names": ["--skip"], "arg": "none", "description": "Skip prompts and use defaults" },
+        { "names": ["--mobile"], "arg": "none", "description": "Initialize mobile support" }
+      ],
+      "args": [{ "type": "string", "description": "Project name" }]
+    },
+    "dev": {
+      "description": "Run the Tauri application in development mode",
+      "flags": [
+        { "names": ["-p", "--port"], "arg": "string", "description": "Port for the development server" },
+        { "names": ["-H", "--host"], "arg": "string", "description": "Hostname for the development server" },
+        { "names": ["-c", "--config"], "arg": "file", "description": "JSON string or path to a Tauri config file" },
+        { "names": ["-f", "--features"], "arg": "string", "description": "Comma-separated Cargo features to enable" },
+        { "names": ["-t", "--target"], "arg": "string", "description": "Rust target triple to build for" },
+        { "names": ["--runner"], "arg": "string", "description": "Command to run the built binary" },
+        { "names": ["--no-watch"], "arg": "none", "description": "Disable file watching" },
+        { "names": ["--no-dev-server"], "arg": "none", "description": "Do not start the frontend dev server" },
+        { "names": ["--no-dev-server-wait"], "arg": "none", "description": "Do not wait for the dev server to be ready" },
+        { "names": ["--exit-on-reload"], "arg": "none", "description": "Exit when a reload is requested" },
+        { "names": ["--no-deps"], "arg": "none", "description": "Skip building dependencies" },
+        { "names": ["--force-ip-prompt"], "arg": "none", "description": "Force prompting for the mobile IP address" },
+        { "names": ["--open"], "arg": "none", "description": "Open the app in the browser or device" },
+        { "names": ["--additional-watch-folders"], "arg": "directory", "description": "Additional directories to watch" },
+        { "names": ["--ignore-watch-folders"], "arg": "directory", "description": "Directories to exclude from watching" },
+        { "names": ["--debug"], "arg": "none", "description": "Build with debug profile" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+      ],
+      "args": [
+        { "type": "string", "description": "Arguments passed to the application" }
+      ]
+    },
+    "build": {
+      "description": "Build the Tauri application and its bundles",
+      "flags": [
+        { "names": ["-c", "--config"], "arg": "file", "description": "JSON string or path to a Tauri config file" },
+        { "names": ["-d", "--debug"], "arg": "none", "description": "Build in debug mode" },
+        { "names": ["-t", "--target"], "arg": "string", "description": "Rust target triple to build for" },
+        { "names": ["-f", "--features"], "arg": "string", "description": "Comma-separated Cargo features to enable" },
+        { "names": ["-b", "--bundles"], "arg": "choice", "description": "Bundle formats to create", "choices": [
+          { "value": "app", "description": "macOS application bundle" },
+          { "value": "dmg", "description": "macOS disk image" },
+          { "value": "deb", "description": "Debian package" },
+          { "value": "rpm", "description": "RPM package" },
+          { "value": "appimage", "description": "AppImage bundle" },
+          { "value": "msi", "description": "Windows installer" },
+          { "value": "nsis", "description": "NSIS installer" }
+        ] },
+        { "names": ["--no-bundle"], "arg": "none", "description": "Build the binary without bundling" },
+        { "names": ["--runner"], "arg": "string", "description": "Command to run the built binary" },
+        { "names": ["--ci"], "arg": "none", "description": "Run in CI mode" },
+        { "names": ["-j", "--jobs"], "arg": "string", "description": "Number of parallel build jobs" },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+      ]
+    },
+    "bundle": {
+      "description": "Bundle an already built Tauri application",
+      "flags": [
+        { "names": ["-c", "--config"], "arg": "file", "description": "JSON string or path to a Tauri config file" },
+        { "names": ["-d", "--debug"], "arg": "none", "description": "Use debug build artifacts" },
+        { "names": ["-t", "--target"], "arg": "string", "description": "Target triple whose artifacts are bundled" },
+        { "names": ["-b", "--bundles"], "arg": "choice", "description": "Bundle formats to create", "choices": [
+          { "value": "app", "description": "macOS application bundle" },
+          { "value": "dmg", "description": "macOS disk image" },
+          { "value": "deb", "description": "Debian package" },
+          { "value": "rpm", "description": "RPM package" },
+          { "value": "appimage", "description": "AppImage bundle" },
+          { "value": "msi", "description": "Windows installer" },
+          { "value": "nsis", "description": "NSIS installer" }
+        ] },
+        { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+      ]
+    },
+    "icon": {
+      "description": "Generate application icons from a source image",
+      "flags": [
+        { "names": ["-o", "--output"], "arg": "directory", "description": "Directory to write generated icons to" },
+        { "names": ["--png"], "arg": "string", "description": "Comma-separated PNG sizes to generate" },
+        { "names": ["--ico"], "arg": "none", "description": "Generate an ICO icon for Windows" },
+        { "names": ["--icns"], "arg": "none", "description": "Generate an ICNS icon for macOS" },
+        { "names": ["--ios-color"], "arg": "string", "description": "Background color for iOS icons" }
+      ],
+      "args": [{ "type": "file", "description": "Source icon image file" }]
+    },
+    "info": {
+      "description": "Show environment and Tauri project information",
+      "flags": [
+        { "names": ["--verbose"], "arg": "none", "description": "Show detailed toolchain and dependency versions" },
+        { "names": ["--ci"], "arg": "none", "description": "Format output for CI" }
+      ]
+    },
+    "add": {
+      "description": "Add a Tauri plugin or dependency to the project",
+      "flags": [
+        { "names": ["-D", "--dev"], "arg": "none", "description": "Add as a development dependency" },
+        { "names": ["-t", "--target"], "arg": "string", "description": "Target triple for the dependency" },
+        { "names": ["--no-fmt"], "arg": "none", "description": "Skip formatting modified Cargo.toml" },
+        { "names": ["--build"], "arg": "none", "description": "Add to build dependencies" },
+        { "names": ["--restart"], "arg": "none", "description": "Restart development process after adding" }
+      ],
+      "args": [{ "type": "string", "description": "Plugin or dependency name" }]
+    },
+    "plugin": {
+      "description": "Manage Tauri plugins and their permissions",
+      "subcommands": {
+        "add": {
+          "description": "Add a plugin to the project",
+          "args": [{ "type": "string", "description": "Plugin name" }]
+        },
+        "init": {
+          "description": "Create a new Tauri plugin project",
+          "args": [{ "type": "string", "description": "Plugin directory or name" }]
+        },
+        "list": {
+          "description": "List installed Tauri plugins"
+        },
+        "remove": {
+          "description": "Remove a Tauri plugin from the project",
+          "args": [{ "type": "string", "description": "Plugin name" }]
+        }
+      }
+    },
+    "signer": {
+      "description": "Generate signing keys and sign update artifacts",
+      "subcommands": {
+        "generate": {
+          "description": "Generate a new signing key pair",
+          "flags": [
+            { "names": ["-w", "--write-keys"], "arg": "file", "description": "Write the private key to the given file" },
+            { "names": ["--ci"], "arg": "none", "description": "Run non-interactively" },
+            { "names": ["--force"], "arg": "none", "description": "Overwrite existing key files" },
+            { "names": ["-p", "--password"], "arg": "string", "description": "Password for the private key" }
+          ]
+        },
+        "sign": {
+          "description": "Sign a file with a private key",
+          "flags": [
+            { "names": ["-k", "--private-key"], "arg": "file", "description": "Private key file or string" },
+            { "names": ["-p", "--password"], "arg": "string", "description": "Password for the private key" }
+          ],
+          "args": [{ "type": "file", "description": "File to sign" }]
+        },
+        "verify": {
+          "description": "Verify a signature against a public key",
+          "flags": [
+            { "names": ["-k", "--public-key"], "arg": "file", "description": "Public key file or string" }
+          ],
+          "args": [
+            { "type": "file", "description": "File to verify" },
+            { "type": "file", "description": "Signature file" }
+          ]
+        }
+      }
+    },
+    "android": {
+      "description": "Develop and build Android applications with Tauri",
+      "subcommands": {
+        "init": {
+          "description": "Initialize the Android project",
+          "flags": [
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" },
+            { "names": ["--ci"], "arg": "none", "description": "Run non-interactively" }
+          ]
+        },
+        "dev": {
+          "description": "Run the Android application in development mode",
+          "flags": [
+            { "names": ["-p", "--port"], "arg": "string", "description": "Development server port" },
+            { "names": ["--host"], "arg": "string", "description": "Development server host" },
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" },
+            { "names": ["--no-dev-server"], "arg": "none", "description": "Do not start the frontend dev server" },
+            { "names": ["--open"], "arg": "none", "description": "Open on device or emulator" },
+            { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+          ]
+        },
+        "build": {
+          "description": "Build the Android application",
+          "flags": [
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" },
+            { "names": ["-t", "--target"], "arg": "choice", "description": "Android compilation target", "choices": [
+              { "value": "aarch64", "description": "ARM64 target" },
+              { "value": "armv7", "description": "ARMv7 target" },
+              { "value": "i686", "description": "x86 target" },
+              { "value": "x86_64", "description": "x86_64 target" }
+            ] },
+            { "names": ["--debug"], "arg": "none", "description": "Build in debug mode" },
+            { "names": ["--apk"], "arg": "none", "description": "Generate an APK package" },
+            { "names": ["--aab"], "arg": "none", "description": "Generate an Android App Bundle" },
+            { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+          ]
+        },
+        "android-studio": {
+          "description": "Open the project in Android Studio"
+        }
+      }
+    },
+    "ios": {
+      "description": "Develop and build iOS applications with Tauri",
+      "subcommands": {
+        "init": {
+          "description": "Initialize the iOS project",
+          "flags": [
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" },
+            { "names": ["--ci"], "arg": "none", "description": "Run non-interactively" }
+          ]
+        },
+        "dev": {
+          "description": "Run the iOS application in development mode",
+          "flags": [
+            { "names": ["-p", "--port"], "arg": "string", "description": "Development server port" },
+            { "names": ["--host"], "arg": "string", "description": "Development server host" },
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" },
+            { "names": ["--no-dev-server"], "arg": "none", "description": "Do not start the frontend dev server" },
+            { "names": ["--open"], "arg": "none", "description": "Open on device or simulator" },
+            { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+          ]
+        },
+        "build": {
+          "description": "Build the iOS application",
+          "flags": [
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" },
+            { "names": ["--debug"], "arg": "none", "description": "Build in debug mode" },
+            { "names": ["-t", "--target"], "arg": "choice", "description": "iOS compilation target", "choices": [
+              { "value": "aarch64", "description": "ARM64 device target" },
+              { "value": "x86_64", "description": "x86_64 simulator target" }
+            ] },
+            { "names": ["--verbose"], "arg": "none", "description": "Enable verbose output" }
+          ]
+        },
+        "xcode": {
+          "description": "Open the project in Xcode"
+        }
+      }
+    },
+    "completions": {
+      "description": "Generate shell completion scripts",
+      "args": [{ "type": "choice", "description": "Target shell", "choices": [
+        { "value": "bash", "description": "Bash completion" },
+        { "value": "zsh", "description": "Zsh completion" },
+        { "value": "fish", "description": "Fish completion" },
+        { "value": "powershell", "description": "PowerShell completion" },
+        { "value": "elvish", "description": "Elvish completion" }
+      ] }]
+    },
+    "migrate": {
+      "description": "Migrate a Tauri project to a newer configuration format",
+      "flags": [
+        { "names": ["--from"], "arg": "string", "description": "Source version or configuration" },
+        { "names": ["--to"], "arg": "string", "description": "Target version or configuration" }
+      ]
+    },
+    "inspect": {
+      "description": "Inspect Tauri configuration and generated artifacts",
+      "subcommands": {
+        "acl": {
+          "description": "Inspect application ACL and permissions",
+          "flags": [
+            { "names": ["--format"], "arg": "choice", "description": "Output format", "choices": [
+              { "value": "json", "description": "JSON output" },
+              { "value": "markdown", "description": "Markdown output" }
+            ] }
+          ]
+        },
+        "wix-upgrade-code": {
+          "description": "Print the WiX upgrade code for the application",
+          "flags": [
+            { "names": ["-c", "--config"], "arg": "file", "description": "Tauri config file" }
+          ]
+        }
+      }
+    },
+    "help": {
+      "description": "Show help for a command",
+      "args": [{ "type": "string", "description": "Command name" }]
+    }
+  }
+}

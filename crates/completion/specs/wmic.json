@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "command": "wmic",
+  "description": "Windows Management Instrumentation command-line interface",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/namespace"], "arg": "string", "description": "Set WMI namespace"},
+    {"names": ["/role"], "arg": "string", "description": "Set WMI role"},
+    {"names": ["/node"], "arg": "string", "description": "Set target computer node"},
+    {"names": ["/impLevel"], "arg": "choice", "description": "Set impersonation level", "choices": [
+      {"value": "Anonymous", "description": "Anonymous impersonation"},
+      {"value": "Identify", "description": "Identify impersonation"},
+      {"value": "Impersonate", "description": "Impersonate level"},
+      {"value": "Delegate", "description": "Delegate impersonation"}
+    ]},
+    {"names": ["/authLevel"], "arg": "choice", "description": "Set authentication level", "choices": [
+      {"value": "Default", "description": "Default authentication"},
+      {"value": "None", "description": "No authentication"},
+      {"value": "Connect", "description": "Connect authentication"},
+      {"value": "Call", "description": "Call authentication"},
+      {"value": "Pkt", "description": "Packet authentication"},
+      {"value": "PktIntegrity", "description": "Packet integrity"},
+      {"value": "PktPrivacy", "description": "Packet privacy"}
+    ]},
+    {"names": ["/locale"], "arg": "string", "description": "Set locale identifier"},
+    {"names": ["/privileges"], "arg": "string", "description": "Set privilege mode"},
+    {"names": ["/trace"], "arg": "string", "description": "Set trace options"},
+    {"names": ["/record"], "arg": "file", "description": "Record commands and output to file"},
+    {"names": ["/interactive"], "arg": "none", "description": "Use interactive mode"},
+    {"names": ["/failfast"], "arg": "choice", "description": "Control fail-fast behavior", "choices": [
+      {"value": "on", "description": "Enable fail-fast"},
+      {"value": "off", "description": "Disable fail-fast"}
+    ]},
+    {"names": ["/user"], "arg": "string", "description": "Set user for connection"},
+    {"names": ["/password"], "arg": "string", "description": "Set password for connection"},
+    {"names": ["/output"], "arg": "file", "description": "Write output to file"},
+    {"names": ["/append"], "arg": "file", "description": "Append output to file"},
+    {"names": ["/format"], "arg": "choice", "description": "Set output format", "choices": [
+      {"value": "LIST", "description": "List format"},
+      {"value": "TABLE", "description": "Table format"},
+      {"value": "CSV", "description": "CSV format"},
+      {"value": "XML", "description": "XML format"},
+      {"value": "VALUE", "description": "Value format"}
+    ]},
+    {"names": ["/aggregate"], "arg": "choice", "description": "Set aggregate mode", "choices": [
+      {"value": "on", "description": "Enable aggregation"},
+      {"value": "off", "description": "Disable aggregation"}
+    ]},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "alias": {
+      "description": "Manage WMI aliases",
+      "args": [{"type": "string", "description": "Alias specification or query"}]
+    },
+    "os": {
+      "description": "Query operating system information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "cpu": {
+      "description": "Query processor information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "memorychip": {
+      "description": "Query physical memory module information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "logicaldisk": {
+      "description": "Query logical disk information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "diskdrive": {
+      "description": "Query physical disk drive information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "process": {
+      "description": "Query running process information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "service": {
+      "description": "Manage Windows services",
+      "args": [{"type": "string", "description": "Service command, query, or options"}]
+    },
+    "path": {
+      "description": "Query WMI provider path information",
+      "args": [{"type": "string", "description": "Path query or options"}]
+    },
+    "systeminfo": {
+      "description": "Query system information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "baseboard": {
+      "description": "Query motherboard information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "bios": {
+      "description": "Query BIOS information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "computersystem": {
+      "description": "Query computer system information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "nic": {
+      "description": "Query network adapter configuration",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "netlogin": {
+      "description": "Query network logon sessions",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "useraccount": {
+      "description": "Manage user accounts",
+      "args": [{"type": "string", "description": "Query or account options"}]
+    },
+    "startup": {
+      "description": "Query startup commands",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "printer": {
+      "description": "Query printer information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "shadowcopy": {
+      "description": "Manage volume shadow copies",
+      "args": [{"type": "string", "description": "Shadow copy command or query"}]
+    },
+    "timezone": {
+      "description": "Query time zone information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "qfe": {
+      "description": "Query installed hotfixes",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "product": {
+      "description": "Query installed products",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "group": {
+      "description": "Manage groups",
+      "args": [{"type": "string", "description": "Query or group options"}]
+    },
+    "pagefile": {
+      "description": "Query page file settings",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "pagefileset": {
+      "description": "Configure page file settings",
+      "args": [{"type": "string", "description": "Query or configuration options"}]
+    },
+    "volume": {
+      "description": "Query disk volume information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "partition": {
+      "description": "Query disk partition information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    },
+    "cdrom": {
+      "description": "Query optical drive information",
+      "args": [{"type": "string", "description": "Query, where clause, or get fields"}]
+    }
+  }
+}

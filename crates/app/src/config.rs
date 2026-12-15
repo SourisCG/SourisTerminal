@@ -1,10 +1,15 @@
-//! Application configuration loaded from TOML with safe defaults.
+//! Application configuration loaded from TOML with safe defaults, validation,
+//! and restrictive Unix permissions (`0700` dir, `0600` file) on save.
 
+use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use souris_terminal_core::policy::clipboard::ClipboardPolicy;
+
+use crate::keybindings::Keymap;
 
 /// Root user configuration stored at `config.toml`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -28,8 +33,12 @@ pub struct AppConfig {
     pub osc52_allow_write: bool,
     /// Allow PTY applications to read the system clipboard via OSC 52 (denied by default).
     pub osc52_allow_read: bool,
+    /// Require explicit confirmation before opening `file://` OSC 8 hyperlinks.
+    pub osc8_confirm_file_links: bool,
     /// Optional explicit shell executable override.
     pub shell: Option<String>,
+    /// Configurable application keybindings.
+    pub keymap: Keymap,
 }
 
 impl Default for AppConfig {
@@ -44,18 +53,22 @@ impl Default for AppConfig {
             history_max_entries: 100_000,
             osc52_allow_write: true,
             osc52_allow_read: false,
+            osc8_confirm_file_links: true,
             shell: None,
+            keymap: Keymap::default(),
         }
     }
 }
 
-/// Errors encountered while reading or parsing configuration files.
+/// Errors encountered while reading, parsing, or writing configuration files.
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
-    #[error("failed to read config file: {0}")]
+    #[error("failed to read or write config file: {0}")]
     Io(#[from] std::io::Error),
     #[error("failed to parse TOML configuration: {0}")]
     Parse(#[from] toml::de::Error),
+    #[error("failed to serialize TOML configuration: {0}")]
+    Serialize(#[from] toml::ser::Error),
 }
 
 impl AppConfig {
@@ -84,13 +97,60 @@ impl AppConfig {
         Ok(cfg)
     }
 
+    /// Serializes this configuration into a pretty-printed TOML string.
+    pub fn to_toml_string(&self) -> Result<String, ConfigError> {
+        Ok(toml::to_string_pretty(self)?)
+    }
+
     /// Loads configuration from `path`, returning [`Self::default`] if the file does not exist.
     pub fn load_or_default(path: &Path) -> Result<Self, ConfigError> {
         if !path.exists() {
             return Ok(Self::default());
         }
-        let text = std::fs::read_to_string(path)?;
+        let text = fs::read_to_string(path)?;
         Self::from_toml_str(&text)
+    }
+
+    /// Saves configuration to `path` with restrictive Unix permissions (`0700` dir, `0600` file).
+    pub fn save_to_path(&self, path: &Path) -> Result<(), ConfigError> {
+        let serialized = self.to_toml_string()?;
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+                fs::DirBuilder::new()
+                    .recursive(true)
+                    .mode(0o700)
+                    .create(parent)?;
+                fs::set_permissions(parent, fs::Permissions::from_mode(0o700))?;
+            }
+            #[cfg(not(unix))]
+            {
+                fs::create_dir_all(parent)?;
+            }
+        }
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+            let mut file = fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(path)?;
+            file.write_all(serialized.as_bytes())?;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+        }
+        #[cfg(not(unix))]
+        {
+            let mut file = fs::File::create(path)?;
+            file.write_all(serialized.as_bytes())?;
+        }
+
+        Ok(())
     }
 
     /// Derives the OSC 52 [`ClipboardPolicy`] from configuration.

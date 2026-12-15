@@ -150,3 +150,29 @@ fn real_tui_less_enters_and_exits_alt_screen_cleanly() {
     }
     assert_eq!(session.state(), PtySessionState::Exited(0));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn real_tui_vim_enters_alt_screen_accepts_input_and_exits_cleanly() {
+    if !std::path::Path::new("/usr/bin/vim").exists() {
+        return;
+    }
+    let spec = PtyCommandSpec::new("/usr/bin/vim")
+        .with_args(["-u", "NONE", "-N", "--not-a-term"])
+        .with_size(80, 24);
+    let session = PtySession::spawn(spec, PtySessionConfig::default(), None)
+        .expect("vim should spawn inside PTY");
+
+    let _snap = wait_for_screen(&session, Duration::from_secs(5), |s| s.modes.alt_screen);
+    // Enter insert mode, type text, press Escape, quit with :q!<CR>.
+    session.write_bytes(b"iSOURIS_VIM\x1b:q!\r").unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < deadline {
+        if matches!(session.state(), PtySessionState::Exited(_)) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert_eq!(session.state(), PtySessionState::Exited(0));
+}

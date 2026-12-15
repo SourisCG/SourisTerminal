@@ -1,20 +1,33 @@
-# Testing Strategy
+# Testing Strategy & Verification Matrix
 
 > [Versión en español](../es/testing.md)
 
 ## Structural Rule: Zero Inline Tests
 
-SourisTerminal enforces a strict separation between production code and tests:
-- **Zero `#[cfg(test)] mod tests` blocks inside `src/`** across the entire workspace.
-- Every crate keeps its test suite in `crates/<crate>/tests/` and test data in `crates/<crate>/tests/fixtures/`, exercising crates solely through their public APIs.
-- Benchmarks live under `crates/<crate>/benches/`.
+- **Zero `#[cfg(test)] mod tests` blocks inside `src/`** across all 9 workspace crates (verified automatically via `grep`).
+- All tests live in `crates/<crate>/tests/` with fixtures in `crates/<crate>/tests/fixtures/`, exercising crates strictly through their public APIs.
+- All benchmarks live in `crates/<crate>/benches/`.
 
-## Test Layers
+## Automated Test Suites
 
-1. **i18n Parity (`crates/i18n/tests/`)**: Exact key and Fluent `$placeholder` parity across all locales, fallback resolution, hot switching, and 1-to-1 coverage of `MessageId::ALL`.
-2. **Terminal Core & Security (`crates/terminal-core/tests/`)**: OSC tap, prompt state machine, blocks, input/mouse encoding, VT query replies, resize/reflow, and dedicated `security_*.rs` suites (paste, OSC 52, sanitization, image/payload limits).
-3. **Line Editor (`crates/line-editor/tests/`)**: Editing, undo/redo, Unicode display width, wrapping, kill ring, and Up/Down history navigation rules.
-4. **History & Completion (`crates/command-history/tests/`, `crates/completion/tests/`)**: Prefix frequency ranking, usage counting, SQLite persistence, recency ordering, parameterized SQL & file permissions, context tokenization, path/PATH sources, JSON v1 schema & security limits.
-5. **Shell Integration (`crates/shell-integration/tests/`)**: Platform installer tests, restrictive Unix permission checks, shell detection, and live PTY tests under `tests/shells/` (`cfg(target_os)`-gated; WSL tests marked `#[ignore]` for manual runs).
-6. **Headless UI & Responsive Layout (`crates/ui/tests/`)**: Grid layout, popup flip/clamp placement, font/DPI metrics, adaptive breakpoints, and UI i18n checks.
-7. **TUI Compatibility (`crates/tui-probe/`)**: Automated round-trip PTY testing against the `ratatui`/`crossterm` fixture plus documented real-TUI verification matrix (`vim`/`neovim`, `less`, `htop`, `tmux`, `fzf`, `lazygit`).
+| Crate | Test Files | Coverage |
+| --- | --- | --- |
+| `souris-i18n` | `catalog_keys`, `locale_fallback`, `message_ids` | 1-to-1 key & `$placeholder` parity (`en` / `es`), fallback resolution, hot switching. |
+| `souris-terminal-core` | `osc_tap`, `prompt_state_machine`, `blocks`, `input_encoding`, `mouse_encoding`, `queries`, `resize_reflow`, `security_paste`, `security_osc52`, `security_sanitize`, `security_limits` | Full VT query replies, legacy + `modifyOtherKeys` + 5-flag Kitty keyboard, X10/1000/1002/1003/1005/1006 mouse, reflow, DEC 2026, OSC 52/8, paste breakout defense, bidi/control sanitization, image/OSC bounds. |
+| `souris-line-editor` | `editing`, `undo_redo`, `unicode_width`, `wrapping`, `kill_ring`, `history_navigation` | Grapheme editing, IME preedit, undo/redo, kill ring, CJK/ZWJ cell wrapping, all Up/Down history & popup priority rules. |
+| `souris-command-history` | `prefix_ranking`, `counting`, `persistence`, `recency`, `security_sql` | Literal frequency ranking, recency ordering, SQLite persistence & disabled mode, parameterized SQL injection safety, Unix `0600`/`0700` permissions. |
+| `souris-completion` | `context_parse`, `history_source`, `paths`, `executables`, `spec_schema`, `spec_registry`, `ranking`, `security_specs` | Tokenizer, history priority, paths + WSL UNC, Unix `+x` & Windows `PATHEXT`, JSON v1 schema & merge, size/depth/entry/bidi security bounds. |
+| `souris-shell-integration` | `shell_detection`, `install_linux`, `install_windows`, `security_permissions`, `shells/{bash,zsh,powershell,cmd}` | Non-invasive wrappers, RAII cleanup, Unix `0700`/`0600` permissions, live PTY shell integration (`bash` live on Linux; `zsh`, `pwsh`/`PS5.1`, `cmd` gated by target OS & presence; WSL `#[ignore]` manual). |
+| `souris-ui` | `grid_layout`, `layout_metrics`, `popup_placement`, `responsive`, `ui_i18n` | Viewport ↔ cell math, high-DPI snapping, popup flip/clamp/scroll, adaptive tab bar & split tree minimums, resize coalescing, persistent Up/Down & completion UI integration, live locale switching. |
+| `souris-terminal` (`app`) | `config`, `keybindings` | TOML load/save/clamp, `0600` permissions, raw-mode TUI keybinding conflict checks. |
+| `souris-tui-probe` | `probe_smoke`, `roundtrip_pty` | Automated `ratatui`/`crossterm` PTY round-trip (alt-screen, keys, SGR mouse, bracketed paste, focus, resize, clean exit) + live `/usr/bin/less` & `/usr/bin/vim` TUI smoke tests on Linux. |
+
+## TUI Compatibility Verification Matrix
+
+| Application | Linux (PTY / Automated) | Windows / WSL | Verified Behaviors |
+| --- | --- | --- | --- |
+| `souris-tui-probe` (`ratatui`/`crossterm`) | Automated (`roundtrip_pty.rs`) | Automated (`windows-latest` CI) | Alt-screen, arrows/keys, SGR mouse click, bracketed paste, focus events, live resize, exit 0. |
+| `less` | Automated (`roundtrip_pty.rs`) | Manual / WSL | Alt-screen enter/leave, paging, clean exit (`q`). |
+| `vim` / `neovim` | Automated `vim` (`roundtrip_pty.rs`) | Manual / Windows & WSL | Alt-screen, insert/normal modes, Escape, `:q!`, Kitty keyboard & OSC 52 write. |
+| `htop` / `tmux` / `fzf` / `lazygit` / `ssh` | Manual verification checklist | Manual / WSL | Mouse SGR/1002/1003, raw `Ctrl+C/B/W/R` passthrough, truecolor, box-drawing & wide glyphs, resize reflow. |
+| `vttest` / `esctest2` | Optional headless run | Optional | VT query responses (DA1/DA2/DSR/CPR/DECRQM/XTWINOPS/OSC 4/10/11/12). |

@@ -4,27 +4,47 @@
 
 **SourisTerminal** is a GPU-accelerated terminal emulator written in Rust for **Linux and Windows**, built with **GPUI** (`=0.3.0`), **rio-vt**, and **portable-pty**. It provides a Warp-inspired command-block and custom line-editor experience **with zero AI features**, full compatibility with interactive TUIs, VSCode-style autocompletion, classic shell Up/Down history navigation, responsive layout, strict security defaults, and native English/Spanish localization.
 
-## Highlights
+## Features
 
-- **GPU-accelerated UI (GPUI `=0.3.0`)**: Wayland/X11 + wgpu on Linux; Win32 + DirectWrite + Direct3D 11 on Windows.
-- **Full TUI compatibility**: Dedicated `TerminalEngine` abstraction over `rio-vt` with complete keyboard/mouse/paste/IME encoding, VT query responses, synchronized output (DEC 2026), alt-screen, and strict raw-mode passthrough outside shell prompts.
-- **Custom line editor & command blocks**: Non-invasive shell integration (`bash`, `zsh`, PowerShell 7, Windows PowerShell 5.1, WSL, best-effort `cmd.exe`), OSC 133/7/7337 tracking, captured shell prompt headers, and Warp-style command blocks.
-- **VSCode-style autocompletion & Up/Down history**: Inline ghost text and popup with descriptions backed by frequency-ranked SQLite command history, filesystem paths, `PATH` executables, and pure-data JSON v1 specs — plus classic recency-ordered Up/Down history navigation when the prompt is empty.
+- **GPU-accelerated UI (GPUI `=0.3.0`)**: Wayland/X11 + wgpu on Linux; Win32 + DirectWrite + Direct3D 11 on Windows, with custom `TerminalGridElement` and LRU glyph-run shaping cache.
+- **Full TUI compatibility**: Dedicated `TerminalEngine` trait over `rio-vt` (`default-features = false`), legacy + `modifyOtherKeys` + 5-flag Kitty keyboard protocol, X10/1000/1002/1003/1005/1006 mouse & wheel, VT query responses (DA1/DA2/DSR/CPR/DECRQM/XTWINOPS/OSC 4/10/11/12/Kitty), DEC 2026 synchronized output, alt-screen, reflow, and strict raw-mode passthrough outside shell prompts.
+- **Custom line editor & command blocks**: Non-invasive shell integration (`bash`, `zsh`, PowerShell 7, Windows PowerShell 5.1, WSL, best-effort `cmd.exe`), OSC 133/7/7337 tracking, captured shell prompt headers, Warp-style command blocks, Unicode grapheme editing, undo/redo, kill ring, wrapping, IME preedit, and shell exit restart recovery.
+- **VSCode-style autocompletion & Up/Down history**: Inline ghost text and popup with descriptions backed by frequency-ranked SQLite command history (< 0.5 ms on 50k entries), filesystem paths (including WSL UNC paths), cached `PATH`/`PATHEXT` executables, and pure-data JSON v1 specs (`git`, `cargo`, `docker`, `kubectl`, `npm`, `systemctl` + user overrides) — plus classic recency-ordered Up/Down history navigation when the prompt is empty (with automatic session-history fallback when persistent history is disabled).
+- **Responsive layout & panels**: Adaptive tab bar (full/compact/overflow), recursive horizontal/vertical splits with minimum pane bounds, high-DPI pixel snapping, live zoom (`50%`–`300%`), coalesced PTY resize, and Settings drawer.
 - **Bilingual UI & documentation**: Native Fluent (`i18n`) English and Spanish catalogs with system-locale detection, config override, English fallback, and live hot-switching.
-- **Security & performance first**: Dedicated PTY threads with `flume` (no `tokio`), OSC 52 read denied by default, sanitized bracketed paste and metadata, `0600`/`0700` file permissions, and `criterion` benchmarks.
+- **Security & performance**: `#![forbid(unsafe_code)]` across all 9 workspace crates, dedicated PTY threads with `flume` (no `tokio` on Linux/Windows), OSC 52 read denied by default, sanitized bracketed paste and metadata, `0600`/`0700` file permissions, and verified `criterion` benchmarks.
 
-## Quick Start
+## Quick Start & Configuration
 
 ```bash
-# Check workspace formatting, lints, tests, and dependency policy
+# Build & verify everything
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo deny check
 
-# Run SourisTerminal
-cargo run --bin souris-terminal
+# Build release binary and run
+cargo build --release --workspace
+./target/release/souris-terminal
+
+# CLI diagnostics & default config generation
+./target/release/souris-terminal --version
+./target/release/souris-terminal --check-config
+./target/release/souris-terminal --dump-default-config > ~/.config/souris-terminal/config.toml
 ```
+
+### Default Keybindings
+
+| Shortcut | Action | Active in Raw TUI Mode |
+| --- | --- | --- |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / Paste (sanitized) | Yes |
+| `Ctrl+Shift+T` / `Ctrl+Shift+W` | New tab / Close pane or tab | Yes |
+| `Ctrl+Shift+D` / `Ctrl+Shift+E` | Split right / Split down | Yes |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / Zoom out / Reset zoom | Yes |
+| `Ctrl+,` / `Ctrl+Shift+L` | Toggle Settings / Cycle language (`en`/`es`) | Yes |
+| `Ctrl+Space` | Trigger completion popup | No (PromptReady only) |
+| `Tab` / `Right` / `Esc` | Accept / Dismiss completion | No (PromptReady only) |
+| `Up` / `Down` | Navigate popup (if open) or recency history (if empty) | No (PromptReady only) |
 
 See [Development Guide](docs/en/development.md) for Linux and Windows prerequisites (including MSVC Build Tools, Windows SDK, and `fxc.exe` for Windows release builds).
 
@@ -43,7 +63,7 @@ See [Development Guide](docs/en/development.md) for Linux and Windows prerequisi
 | Internationalization (i18n) | [i18n.md](docs/en/i18n.md) | [i18n.md](docs/es/i18n.md) |
 | Optimization & Benchmarks | [optimization.md](docs/en/optimization.md) | [optimization.md](docs/es/optimization.md) |
 | Security Policy | [security.md](docs/en/security.md) | [security.md](docs/es/security.md) |
-| Testing Strategy | [testing.md](docs/en/testing.md) | [testing.md](docs/es/testing.md) |
+| Testing & TUI Matrix | [testing.md](docs/en/testing.md) | [testing.md](docs/es/testing.md) |
 | Implementation Plan | [plan.md](docs/en/plan.md) | [plan.md](docs/es/plan.md) |
 
 ## License

@@ -6,14 +6,15 @@ SourisTerminal treats terminal output, clipboard contents, file names, completio
 
 ## Threat Model & Defenses
 
-| Threat Surface | Policy & Defense |
-| --- | --- |
-| **OSC 52 clipboard** | Writes allowed by default (with 1 MiB cap) for `tmux`/`neovim`; **reads denied by default** and require explicit opt-in in config (`osc52_allow_read = false`). |
-| **Bracketed paste** | Sanitized before writing to PTY: strips C0/C1 control sequences and embedded `ESC[201~`/`ESC[200~` breakouts, normalizes line endings, chunks large pastes. |
-| **Untrusted metadata** | Window titles (OSC 0/2), CWD (OSC 7), command lines (OSC 133;C), filenames, and spec descriptions strip control/bidi override characters, safely percent-decode, and enforce length caps; never passed to shell `eval`. |
-| **OSC 8 hyperlinks** | Opened only on explicit user click; strict scheme allowlist (`http`, `https`, and `file` only with explicit confirmation). Arbitrary schemes (`javascript:`, `cmd:`, etc.) are denied. |
-| **Shell integration** | Never edits user dotfiles; temporary wrapper scripts use restrictive Unix permissions (`0700` dirs, `0600` files) and are cleaned up on exit. |
-| **Command history** | Parameterized SQLite queries only, `0600` DB file / `0700` dir on Linux, opt-out toggle, retention cap, zero network transmission, never logged, never auto-executed. Note: like shell history files, commands containing inline secrets may be recorded unless disabled. |
-| **Completion specs (JSON v1)** | Pure declarative data — never executes scripts or commands. Strict schema validation, file size, JSON nesting depth, and entry count caps; malformed user specs produce localized warnings without crashing. |
-| **Embedded images** | Strict payload byte cap (16 MiB), width/height cap (4096×4096), and total pixel cap enforced prior to decoding off the UI thread. Image support is not advertised until sprite rendering is active. |
-| **Memory & supply chain** | `#![forbid(unsafe_code)]` across workspace crates (any justified platform `unsafe` must be isolated and audited), pinned `Cargo.lock`, Apache-2.0 compatible dependency policy enforced via `deny.toml` (`cargo deny check`), and `tokio` explicitly banned. |
+| Threat Surface | Policy & Defense | Verification Tests |
+| --- | --- | --- |
+| **OSC 52 clipboard** | Writes allowed by default (1 MiB cap) for `tmux`/`neovim`; **reads denied by default** (`osc52_allow_read = false`), displaying a localized warning banner (`security-osc52-denied`) if a process attempts to read. | `terminal-core/tests/security_osc52.rs` |
+| **Bracketed paste** | Sanitized prior to PTY write: strips C0/C1 control sequences and embedded `ESC[201~`/`ESC[200~` breakouts, normalizes line endings, chunks large writes (`4 KiB`). | `terminal-core/tests/security_paste.rs` |
+| **Untrusted metadata** | Window titles (OSC 0/2), CWD (OSC 7), command lines (OSC 133;C), filenames, and spec descriptions strip control & bidi override characters, safely percent-decode, and truncate lengths; never passed to shell `eval`. | `terminal-core/tests/security_sanitize.rs` |
+| **OSC 8 hyperlinks** | Opened only on explicit click; strict scheme allowlist (`http`, `https`, and `file` only with explicit confirmation). Arbitrary schemes (`javascript:`, `cmd:`, `ssh:`, `data:`) are denied. | `terminal-core/tests/security_sanitize.rs` |
+| **Shell integration** | Never modifies user dotfiles; session wrapper dirs/files created with Unix `0700`/`0600` permissions and removed on drop; WSL installer enforces `umask 077`. | `shell-integration/tests/security_permissions.rs` |
+| **Command history** | Parameterized SQLite queries only, Unix `0700` dir / `0600` DB file, opt-out toggle (`history_enabled`), bounded retention (`history_max_entries`), zero logging of command text, zero network transmission, never auto-executed. *Note*: inline secrets typed in commands can be recorded like standard shell history unless disabled. | `command-history/tests/security_sql.rs`, `persistence.rs` |
+| **Configuration file** | Saved with Unix `0700` dir / `0600` file permissions; numeric bounds clamped on load. | `app/tests/config.rs` |
+| **Completion specs (JSON v1)** | Strictly declarative data (`#[serde(deny_unknown_fields)]`), never executes scripts; caps file size (`256 KiB`), JSON depth (`16`), subcommand depth (`6`), total entries (`2,000`), strips control/bidi from descriptions; bad files show localized warning (`error-spec-invalid`) without crashing. | `completion/tests/security_specs.rs`, `spec_registry.rs` |
+| **Embedded images** | Payload (`16 MiB`), dimension (`4096×4096`), and total pixel (`16,777,216`) bounds enforced before decoding; Sixel/Kitty image support is **not advertised in DA1** until sprite drawing is enabled. | `terminal-core/tests/security_limits.rs` |
+| **Memory & supply chain** | `#![forbid(unsafe_code)]` across **all 9 workspace crates** (zero `unsafe` blocks in workspace source); pinned `Cargo.lock`; `cargo deny check` enforcing Apache-2.0 compatible licenses, security advisories, and explicit ban on `tokio` for Linux & Windows targets. | `deny.toml` + CI `cargo deny check` |

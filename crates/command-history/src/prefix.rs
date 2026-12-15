@@ -101,13 +101,17 @@ impl PrefixIndex {
             return Vec::new();
         }
         let mut refs: Vec<&HistoryEntry> = self.entries.values().collect();
-        refs.sort_unstable_by(|a, b| {
+        let cmp = |a: &&HistoryEntry, b: &&HistoryEntry| {
             b.last_used_at
                 .cmp(&a.last_used_at)
                 .then_with(|| b.usage_count.cmp(&a.usage_count))
                 .then_with(|| a.command.cmp(&b.command))
-        });
-        refs.truncate(limit);
+        };
+        if limit < refs.len() {
+            refs.select_nth_unstable_by(limit, cmp);
+            refs.truncate(limit);
+        }
+        refs.sort_unstable_by(cmp);
         refs.into_iter().map(|e| e.command.clone()).collect()
     }
 

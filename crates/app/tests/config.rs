@@ -9,6 +9,7 @@ fn defaults_enforce_secure_osc52_policy_and_sensible_bounds() {
     assert!(cfg.history_enabled);
     assert!(cfg.osc52_allow_write);
     assert!(!cfg.osc52_allow_read);
+    assert!(cfg.osc8_confirm_file_links);
 
     let policy = cfg.clipboard_policy();
     assert_eq!(policy.check_write(), ClipboardDecision::Allow);
@@ -40,4 +41,32 @@ fn missing_config_file_returns_defaults() {
     let missing = dir.path().join("does-not-exist.toml");
     let cfg = AppConfig::load_or_default(&missing).unwrap();
     assert_eq!(cfg, AppConfig::default());
+}
+
+#[test]
+fn save_and_reload_roundtrips_config_with_restrictive_unix_permissions() {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg_dir = dir.path().join("cfg");
+    let path = cfg_dir.join("config.toml");
+
+    let cfg = AppConfig {
+        locale: "es".to_owned(),
+        theme: "souris-light".to_owned(),
+        font_size: 16.0,
+        history_enabled: false,
+        ..AppConfig::default()
+    };
+    cfg.save_to_path(&path).unwrap();
+
+    let reloaded = AppConfig::load_or_default(&path).unwrap();
+    assert_eq!(reloaded, cfg);
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let dir_mode = std::fs::metadata(&cfg_dir).unwrap().permissions().mode() & 0o777;
+        let file_mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(dir_mode, 0o700);
+        assert_eq!(file_mode, 0o600);
+    }
 }

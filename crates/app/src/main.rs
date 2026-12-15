@@ -22,6 +22,19 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    if args.iter().any(|a| a == "--dump-default-config") {
+        match AppConfig::default().to_toml_string() {
+            Ok(toml_text) => {
+                print!("{toml_text}");
+                return ExitCode::SUCCESS;
+            }
+            Err(err) => {
+                tracing::error!(error = %err, "failed to serialize default configuration");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+
     let cfg = match AppConfig::default_path() {
         Some(path) => match AppConfig::load_or_default(&path) {
             Ok(cfg) => cfg,
@@ -35,8 +48,8 @@ fn main() -> ExitCode {
 
     if args.iter().any(|a| a == "--check-config") {
         println!(
-            "OK locale={} theme={} font_size={}",
-            cfg.locale, cfg.theme, cfg.font_size
+            "OK locale={} theme={} font_size={} history_enabled={} osc52_read={}",
+            cfg.locale, cfg.theme, cfg.font_size, cfg.history_enabled, cfg.osc52_allow_read
         );
         return ExitCode::SUCCESS;
     }

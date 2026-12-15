@@ -28,9 +28,6 @@ dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
 
-[workspace.lints.cargo]
-unused_dependencies = "allow"
-
 [workspace.dependencies]
 # Internal crates
 souris-i18n = { version = "0.1.0", path = "crates/i18n" }
@@ -48,7 +45,6 @@ gpui_platform = { version = "=0.3.0", default-features = false }
 # Terminal engine & PTY (no tokio)
 rio-vt = { version = "0.5.32", default-features = false }
 portable-pty = "0.9.0"
-vte = "0.15.0"
 
 # i18n
 fluent-bundle = "0.16.0"
@@ -95,5 +91,8 @@ panic = "abort"
 
 [profile.bench]
 inherits = "release"
-debug = true
+debug = "line-tables-only"
 strip = "none"
+
+[profile.bench.package."*"]
+debug = false

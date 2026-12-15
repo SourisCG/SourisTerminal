@@ -2,26 +2,41 @@
 
 > [Versión en español](../es/optimization.md)
 
-## Target Budgets
+## Target Budgets vs. Measured Benchmark Results
 
-- **Perceived key echo latency under load**: < 16 ms (single frame at 60 Hz).
-- **Frame pacing**: 60 / 120 fps steady during continuous terminal output (`cat`, `yes`, full-screen TUI redraws).
-- **Idle CPU**: ~0% (zero idle repaint loops; frame notifications driven solely by coalesced PTY/input events).
-- **History prefix lookup (tens of thousands of entries)**: < 1 ms via in-memory literal prefix index.
-- **Cached completion popup render**: next frame (< 16 ms) with zero disk I/O on the UI thread.
+Measured on Linux (`x86_64-unknown-linux-gnu`, Rust `1.100.1`, `--bench` optimized profile via `criterion 0.8`):
 
-## Design Techniques
+| Benchmark | Workload | Target Budget | Measured Mean | Status |
+| --- | --- | --- | --- | --- |
+| `terminal_parse/rio_vt_colored_flood_1000_lines` | 1,000 truecolor + bold ANSI lines + grid snapshot | Smooth 60/120 fps (< 16 ms) | **762.7 µs** (~**108.8 MiB/s**) | Pass |
+| `terminal_parse/osc_tap_scan_1000_lines` | Streaming OSC 133/7/7337 scan across 1,000 lines | Minimal parser overhead | **167.8 µs** (~**494.4 MiB/s**) | Pass |
+| `rio_vt_resize_reflow_120x40_to_80x24` | Shrink + expand reflow over 500 lines | < 2 ms | **174.8 µs** | Pass |
+| `history_prefix_lookup_50k_entries` | Literal prefix search (`"git c"`) across **50,000** entries | **< 1 ms** | **477.4 µs** (0.48 ms) | Pass |
+| `history_recency_top_100_from_50k` | Top-100 Up/Down recency selection across **50,000** entries (`select_nth_unstable_by`) | **< 1 ms** | **966.4 µs** (0.97 ms) | Pass |
+| `completion_in_memory_fast_path` | History (10k entries) + bundled JSON specs (zero disk I/O) | Next frame (< 16 ms) | **491.1 µs** (0.49 ms) | Pass |
+| `completion_full_sync_query` | Full spec + path completion (`git commit --a`) | Next frame (< 16 ms) | **35.2 µs** | Pass |
+| `nucleo_fuzzy_score_1000_candidates` | Fuzzy matching 1,000 CLI flags via `nucleo-matcher` | < 8 ms | **2.72 ms** | Pass |
 
-1. **Off-UI PTY & parsing**: Dedicated reader thread + non-blocking write queue (`flume`); batched byte reads; chunked large pastes (`4 KiB` chunks).
-2. **Coalesced frames & synchronized output**: At most one GPUI repaint notification per frame; honor DEC 2026 (`synchronized_output`) until end marker or timeout.
-3. **Dirty-row rendering & glyph shaping cache**: Draw visible rows only; leverage `rio-vt` per-row dirty tracking; LRU cache shaped text runs keyed by `(text, style, font, scale)`.
-4. **Cancellable background completion**: Generation-counter cancellation on every keystroke, debounced filesystem listing, cached `PATH` executable index.
-5. **Release profile**: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`.
+## Architectural Optimizations
 
-## Benchmarks
+1. **Off-UI PTY & parsing**: Dedicated `souris-pty-reader` (16 KiB batched reads) and `souris-pty-writer` (4 KiB chunked pastes) OS threads with `flume` channels (**zero `tokio`**).
+2. **Zero idle CPU (~0%)**: GPUI waits asynchronously on a `flume::bounded(1)` coalescing wake channel; no polling timers or idle repaint loops exist.
+3. **Synchronized output & dirty tracking**: Honors DEC 2026 (`synchronized_output`) with expiry timeout and `rio-vt`'s per-row dirty tracking.
+4. **GPU grid & glyph shaping cache**: `TerminalGridElement` paints visible cells only, coalesces adjacent uniform background cells into single quads, and caches shaped text runs in `GlyphRunCache` (`lru`, 4,096 entries) keyed by `(text, font, size, scale, colors, style)`.
+5. **Non-blocking completion & history**: SQLite writes happen on `souris-history-writer`; completion disk/PATH scans run on `souris-completion-worker` with `AtomicU64` generation cancellation and 20 ms debounce; `PrefixIndex::recent_commands` uses linear-time partial selection (`select_nth_unstable_by`).
+6. **Coalesced live resize**: `ResizeCoalescer` (32 ms minimum interval) gives instant visual reflow while throttling PTY `TIOCSWINSZ`/ConPTY ioctls.
+7. **Build profiles**:
+   - `[profile.dev]` uses `debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, reducing `target/` size by ~80% (~3 GB vs ~15 GB) and cutting incremental test-link time to ~4 seconds.
+   - `[profile.release]` uses `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`.
 
-Benchmarks use `criterion` and live under `crates/*/benches/`. They will be populated in Phases 2 and 5 and measured results recorded here in Phase 6.
+## How to Reproduce Benchmarks & Profiling
 
 ```bash
-cargo bench --workspace
+# Run all criterion benchmarks (quick mode or full statistical run)
+cargo bench --bench parse --bench resize --bench prefix_ranking --bench completion --bench ranking -- --quick
+cargo bench --bench parse --bench resize --bench prefix_ranking --bench completion --bench ranking
+
+# Linux CPU profiling with perf (optional)
+perf record --call-graph dwarf cargo bench --bench parse -- --profile-time 5
+perf report
 ```

@@ -58,6 +58,7 @@ pub struct SourisRootView {
     tabs: TabManager,
     panes: HashMap<PaneId, Entity<TerminalView>>,
     settings_open: bool,
+    spec_warnings_dismissed: bool,
     zoom: f32,
 }
 
@@ -89,6 +90,7 @@ impl SourisRootView {
             tabs,
             panes,
             settings_open: false,
+            spec_warnings_dismissed: false,
             zoom: 1.0,
         }
     }
@@ -616,6 +618,45 @@ impl Render for SourisRootView {
 
         if self.settings_open {
             root = root.child(self.render_settings_panel(cx));
+        }
+
+        if !self.spec_warnings_dismissed
+            && let Some(first_err) = self.options.completion.spec_errors().first()
+        {
+            let warning_text = self.i18n.t_args(
+                MessageId::ErrorSpecInvalid,
+                &[
+                    ("file", first_err.file_name().to_owned()),
+                    ("reason", first_err.to_string()),
+                ],
+            );
+            let dismiss_label = self.i18n.t(MessageId::ActionDismiss);
+            root = root.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .px(px(12.0))
+                    .py(px(4.0))
+                    .bg(self.theme.surface_elevated)
+                    .border_b_1()
+                    .border_color(self.theme.warning)
+                    .text_size(px(12.0))
+                    .text_color(self.theme.warning)
+                    .child(warning_text)
+                    .child(toolbar_button(
+                        "dismiss-spec-warning",
+                        dismiss_label,
+                        false,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| {
+                            view.spec_warnings_dismissed = true;
+                            cx.notify();
+                        },
+                    )),
+            );
         }
 
         root = root

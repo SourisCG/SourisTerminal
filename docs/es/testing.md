@@ -1,20 +1,33 @@
-# Estrategia de pruebas
+# Estrategia de pruebas y matriz de verificación
 
 > [English version](../en/testing.md)
 
 ## Regla estructural: cero tests inline
 
-SourisTerminal exige separación estricta entre código de producción y tests:
-- **Cero bloques `#[cfg(test)] mod tests` dentro de `src/`** en todo el workspace.
-- Cada crate mantiene sus pruebas en `crates/<crate>/tests/` y sus datos en `crates/<crate>/tests/fixtures/`, probando únicamente a través de su API pública.
-- Los benchmarks viven en `crates/<crate>/benches/`.
+- **Cero bloques `#[cfg(test)] mod tests` dentro de `src/`** en los 9 crates del workspace (verificado automáticamente con `grep`).
+- Todos los tests viven en `crates/<crate>/tests/` con fixtures en `crates/<crate>/tests/fixtures/`, probando únicamente mediante la API pública.
+- Todos los benchmarks viven en `crates/<crate>/benches/`.
 
-## Capas de pruebas
+## Suites de tests automatizadas
 
-1. **Paridad i18n (`crates/i18n/tests/`)**: Paridad exacta de claves y `$placeholders` Fluent entre todos los idiomas, resolución de fallback, cambio en caliente y cobertura 1-a-1 de `MessageId::ALL`.
-2. **Núcleo de terminal y seguridad (`crates/terminal-core/tests/`)**: Tap OSC, máquina de estados del prompt, bloques, codificación de teclado/ratón, respuestas a consultas VT, resize/reflow y suites `security_*.rs` (pegado, OSC 52, sanitización, límites).
-3. **Editor de línea (`crates/line-editor/tests/`)**: Edición, undo/redo, ancho Unicode, wrapping, kill ring y reglas de navegación ↑/↓ del historial.
-4. **Historial y autocompletado (`crates/command-history/tests/`, `crates/completion/tests/`)**: Ranking por prefijo y frecuencia, contadores, persistencia SQLite, orden de recencia, SQL parametrizado y permisos, tokenización de contexto, rutas/`PATH`, esquema JSON v1 y seguridad de specs.
-5. **Integración de shells (`crates/shell-integration/tests/`)**: Tests de instalación por plataforma, permisos restrictivos Unix, detección de shell y tests en PTY real bajo `tests/shells/` (con `cfg(target_os)`; WSL marcado `#[ignore]` para pruebas manuales).
-6. **UI sin ventana y diseño responsive (`crates/ui/tests/`)**: Layout de rejilla, colocación/clamp de popup, métricas de fuente/DPI, breakpoints adaptativos y verificaciones i18n de UI.
-7. **Compatibilidad TUI (`crates/tui-probe/`)**: Pruebas automáticas de ida y vuelta en PTY contra el fixture `ratatui`/`crossterm` más matriz documentada de TUIs reales (`vim`/`neovim`, `less`, `htop`, `tmux`, `fzf`, `lazygit`).
+| Crate | Archivos de test | Cobertura |
+| --- | --- | --- |
+| `souris-i18n` | `catalog_keys`, `locale_fallback`, `message_ids` | Paridad 1-a-1 de claves y `$placeholders` (`en` / `es`), fallback y cambio en caliente. |
+| `souris-terminal-core` | `osc_tap`, `prompt_state_machine`, `blocks`, `input_encoding`, `mouse_encoding`, `queries`, `resize_reflow`, `security_paste`, `security_osc52`, `security_sanitize`, `security_limits` | Respuestas a consultas VT, teclado legacy + `modifyOtherKeys` + Kitty 5 flags, ratón X10/1000/1002/1003/1005/1006, reflow, DEC 2026, OSC 52/8, defensa contra escape de bracketed paste, saneado bidi/control y límites de imagen/OSC. |
+| `souris-line-editor` | `editing`, `undo_redo`, `unicode_width`, `wrapping`, `kill_ring`, `history_navigation` | Edición por graphemes, preedit IME, undo/redo, kill ring, wrapping CJK/ZWJ y todas las reglas de ↑/↓ y prioridad del popup. |
+| `souris-command-history` | `prefix_ranking`, `counting`, `persistence`, `recency`, `security_sql` | Ranking literal por frecuencia, orden de recencia, persistencia SQLite y modo desactivado, SQL parametrizado contra inyección y permisos Unix `0600`/`0700`. |
+| `souris-completion` | `context_parse`, `history_source`, `paths`, `executables`, `spec_schema`, `spec_registry`, `ranking`, `security_specs` | Tokenizador, prioridad de historial, rutas + UNC WSL, bits `+x` Unix y `PATHEXT` Windows, esquema JSON v1 y fusión, límites de tamaño/profundidad/entradas/bidi. |
+| `souris-shell-integration` | `shell_detection`, `install_linux`, `install_windows`, `security_permissions`, `shells/{bash,zsh,powershell,cmd}` | Wrappers no invasivos, limpieza RAII, permisos Unix `0700`/`0600`, integración PTY real (`bash` en vivo en Linux; `zsh`, `pwsh`/`PS5.1`, `cmd` filtrados por SO y disponibilidad; WSL `#[ignore]` manual). |
+| `souris-ui` | `grid_layout`, `layout_metrics`, `popup_placement`, `responsive`, `ui_i18n` | Geometría viewport ↔ celdas, snapping DPI alto, flip/clamp/scroll del popup, pestañas adaptativas y mínimos de splits, coalescencia de resize, integración ↑/↓ persistente + autocompletado y cambio de idioma en caliente. |
+| `souris-terminal` (`app`) | `config`, `keybindings` | Carga/guardado/clamp de TOML, permisos `0600` y comprobación de no conflicto con teclas TUI en modo raw. |
+| `souris-tui-probe` | `probe_smoke`, `roundtrip_pty` | Prueba automática de ida y vuelta `ratatui`/`crossterm` en PTY (pantalla alterna, teclas, ratón SGR, bracketed paste, foco, resize, salida 0) + tests en vivo de `/usr/bin/less` y `/usr/bin/vim` en Linux. |
+
+## Matriz de verificación de compatibilidad TUI
+
+| Aplicación | Linux (PTY / Automático) | Windows / WSL | Comportamientos verificados |
+| --- | --- | --- | --- |
+| `souris-tui-probe` (`ratatui`/`crossterm`) | Automático (`roundtrip_pty.rs`) | Automático (CI `windows-latest`) | Pantalla alterna, flechas/teclas, clic ratón SGR, bracketed paste, eventos de foco, resize en vivo y salida 0. |
+| `less` | Automático (`roundtrip_pty.rs`) | Manual / WSL | Entrada/salida de pantalla alterna, paginado y salida limpia (`q`). |
+| `vim` / `neovim` | Automático `vim` (`roundtrip_pty.rs`) | Manual / Windows y WSL | Pantalla alterna, modos insertar/normal, Escape, `:q!`, Kitty keyboard y escritura OSC 52. |
+| `htop` / `tmux` / `fzf` / `lazygit` / `ssh` | Lista de verificación manual | Manual / WSL | Ratón SGR/1002/1003, paso crudo de `Ctrl+C/B/W/R`, truecolor, caracteres de dibujo/anchos y reflow al redimensionar. |
+| `vttest` / `esctest2` | Ejecución opcional headless | Opcional | Respuestas a consultas VT (DA1/DA2/DSR/CPR/DECRQM/XTWINOPS/OSC 4/10/11/12). |

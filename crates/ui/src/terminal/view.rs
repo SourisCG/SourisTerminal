@@ -34,6 +34,7 @@ use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessio
 use crate::blocks::header::render_block_header;
 use crate::completion::ghost_text::compute_ghost_text;
 use crate::completion::popup::{CompletionPopupState, render_completion_popup};
+use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
 use crate::editor::view::render_prompt_composer;
 use crate::layout::responsive::ResizeCoalescer;
@@ -64,8 +65,12 @@ impl RecencyHistorySource for PersistentRecencyAdapter<'_> {
 pub struct TerminalView {
     session: Option<PtySession>,
     _integration_guard: Option<IntegrationInstall>,
+    shell_program: String,
+    session_config: PtySessionConfig,
     shell_kind: ShellKind,
     spawn_error: Option<String>,
+    osc52_denied_banner: bool,
+    seen_blocked_osc52_reads: u64,
     snapshot: Arc<GridSnapshot>,
     editor: LineEditor,
     history: Arc<HistoryStore>,
@@ -111,6 +116,7 @@ impl TerminalView {
         base_font_size: f32,
         cx: &mut Context<Self>,
     ) -> Self {
+        let shell_program = spec.program.clone();
         let shell_kind = integration_guard.as_ref().map_or_else(
             || ShellKind::from_executable(&spec.program),
             IntegrationInstall::shell,
@@ -127,7 +133,7 @@ impl TerminalView {
         });
 
         let (session, spawn_error, initial_snapshot) =
-            match PtySession::spawn(spec, session_config, Some(wake_cb)) {
+            match PtySession::spawn(spec, session_config.clone(), Some(wake_cb)) {
                 Ok(session) => {
                     apply_theme_rgb_to_session(&session, &theme);
                     let snap = session
@@ -157,8 +163,12 @@ impl TerminalView {
         Self {
             session,
             _integration_guard: integration_guard,
+            shell_program,
+            session_config,
             shell_kind,
             spawn_error,
+            osc52_denied_banner: false,
+            seen_blocked_osc52_reads: 0,
             snapshot: initial_snapshot,
             editor: LineEditor::new(),
             history,
@@ -279,6 +289,71 @@ impl TerminalView {
         }
     }
 
+    /// Restarts the shell session inside this pane after exit or spawn failure.
+    pub fn restart_shell(&mut self, cx: &mut Context<Self>) {
+        if let Some(mut old) = self.session.take() {
+            old.shutdown();
+        }
+        self.editor.clear();
+        self.completion_popup.dismiss();
+        self.osc52_denied_banner = false;
+        self.seen_blocked_osc52_reads = 0;
+
+        let launch_opts = souris_shell_integration::LaunchOptions {
+            cols: self.grid_dims.cols.max(2) as u16,
+            rows: self.grid_dims.rows.max(1) as u16,
+            ..Default::default()
+        };
+        let (spec, guard) = match IntegrationInstall::prepare_command(
+            &self.shell_program,
+            &launch_opts,
+        ) {
+            Ok((spec, guard)) => (spec, Some(guard)),
+            Err(err) => {
+                tracing::warn!(error = %err, "shell integration unavailable on restart; using raw shell");
+                (
+                    PtyCommandSpec::new(&self.shell_program)
+                        .with_size(launch_opts.cols, launch_opts.rows),
+                    None,
+                )
+            }
+        };
+
+        let (wake_tx, wake_rx) = flume::bounded::<()>(1);
+        let wake_cb: souris_terminal_core::pty::session::WakeCallback = Arc::new(move || {
+            let _ = wake_tx.try_send(());
+        });
+
+        match PtySession::spawn(spec, self.session_config.clone(), Some(wake_cb)) {
+            Ok(session) => {
+                apply_theme_rgb_to_session(&session, &self.theme);
+                let snap = session
+                    .take_snapshot(true)
+                    .expect("initial forced snapshot always returns");
+                self.session = Some(session);
+                self._integration_guard = guard;
+                self.spawn_error = None;
+                self.snapshot = Arc::new(snap);
+                cx.spawn(async move |this, cx| {
+                    while wake_rx.recv_async().await.is_ok() {
+                        let keep_alive = this.update(cx, |view, cx| {
+                            view.refresh_from_session(cx);
+                        });
+                        if keep_alive.is_err() {
+                            break;
+                        }
+                    }
+                })
+                .detach();
+            }
+            Err(err) => {
+                self.spawn_error = Some(err.to_string());
+                self._integration_guard = None;
+            }
+        }
+        cx.notify();
+    }
+
     fn refresh_from_session(&mut self, cx: &mut Context<Self>) {
         let Some(session) = &self.session else {
             return;
@@ -286,6 +361,12 @@ impl TerminalView {
 
         for text in session.drain_clipboard_writes() {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
+        }
+
+        let blocked_reads = session.blocked_clipboard_reads();
+        if blocked_reads > self.seen_blocked_osc52_reads {
+            self.seen_blocked_osc52_reads = blocked_reads;
+            self.osc52_denied_banner = true;
         }
 
         // Record executed commands upon OSC 133;C (never on canceled prompts).
@@ -925,16 +1006,26 @@ impl Render for TerminalView {
             let err_msg = self
                 .i18n
                 .t_args(MessageId::ErrorPtySpawn, &[("reason", reason.clone())]);
+            let restart_label = self.i18n.t(MessageId::ActionRestartShell);
             return div()
                 .flex()
                 .flex_col()
                 .size_full()
                 .items_center()
                 .justify_center()
+                .gap(px(10.0))
                 .bg(self.theme.background)
                 .text_color(self.theme.error)
                 .px(px(24.0))
                 .child(err_msg)
+                .child(toolbar_button(
+                    "restart-shell-on-error",
+                    restart_label,
+                    true,
+                    &self.theme,
+                    cx,
+                    |view, _ev, _win, cx| view.restart_shell(cx),
+                ))
                 .into_any_element();
         }
 
@@ -1040,6 +1131,67 @@ impl Render for TerminalView {
                 &self.i18n,
             );
             root = root.child(composer);
+        }
+
+        if self.osc52_denied_banner {
+            let msg = self.i18n.t(MessageId::SecurityOsc52Denied);
+            let dismiss_label = self.i18n.t(MessageId::ActionDismiss);
+            root = root.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .px(px(10.0))
+                    .py(px(4.0))
+                    .bg(self.theme.surface_elevated)
+                    .border_b_1()
+                    .border_color(self.theme.warning)
+                    .text_size(px(12.0))
+                    .text_color(self.theme.warning)
+                    .child(msg)
+                    .child(toolbar_button(
+                        "dismiss-osc52-banner",
+                        dismiss_label,
+                        false,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| {
+                            view.osc52_denied_banner = false;
+                            cx.notify();
+                        },
+                    )),
+            );
+        }
+
+        if let PtySessionState::Exited(code) = self.session_state() {
+            let exit_msg = self
+                .i18n
+                .t_args(MessageId::StatusShellExited, &[("code", code.to_string())]);
+            let restart_label = self.i18n.t(MessageId::ActionRestartShell);
+            root = root.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .px(px(10.0))
+                    .py(px(6.0))
+                    .bg(self.theme.surface)
+                    .border_t_1()
+                    .border_color(self.theme.border)
+                    .text_size(px(12.0))
+                    .text_color(self.theme.foreground_muted)
+                    .child(exit_msg)
+                    .child(toolbar_button(
+                        "restart-shell-exited",
+                        restart_label,
+                        true,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.restart_shell(cx),
+                    )),
+            );
         }
 
         root.into_any_element()

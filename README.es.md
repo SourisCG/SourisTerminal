@@ -4,27 +4,47 @@
 
 **SourisTerminal** es una terminal emuladora acelerada por GPU escrita en Rust para **Linux y Windows**, construida con **GPUI** (`=0.3.0`), **rio-vt** y **portable-pty**. Ofrece una experiencia tipo Warp con editor de línea propio y bloques de comando **sin funciones de IA**, compatibilidad completa con aplicaciones TUI, autocompletado estilo VSCode, navegación clásica del historial con ↑/↓, diseño responsive, políticas estrictas de seguridad e interfaz traducida al inglés y español.
 
-## Características principales
+## Características
 
-- **Interfaz acelerada por GPU (GPUI `=0.3.0`)**: Wayland/X11 + wgpu en Linux; Win32 + DirectWrite + Direct3D 11 en Windows.
-- **Compatibilidad total con TUIs**: Abstracción `TerminalEngine` sobre `rio-vt` con codificación completa de teclado/ratón/pegado/IME, respuestas a consultas VT, salida sincronizada (DEC 2026), pantalla alterna y modo raw estricto fuera del prompt.
-- **Editor propio y bloques de comando**: Integración de shell sin modificar dotfiles (`bash`, `zsh`, PowerShell 7, Windows PowerShell 5.1, WSL y `cmd.exe` best-effort), seguimiento de OSC 133/7/7337, captura del prompt real y bloques de comando estilo Warp.
-- **Autocompletado estilo VSCode e historial con ↑/↓**: Ghost text y popup con descripciones basados en historial SQLite por frecuencia, rutas del sistema de archivos, ejecutables en `PATH` y specs JSON v1 de datos puros — más navegación clásica del historial con ↑/↓ por recencia cuando el prompt está vacío.
+- **Interfaz acelerada por GPU (GPUI `=0.3.0`)**: Wayland/X11 + wgpu en Linux; Win32 + DirectWrite + Direct3D 11 en Windows, con `TerminalGridElement` propio y caché LRU de shaping de glifos.
+- **Compatibilidad total con TUIs**: Trait `TerminalEngine` sobre `rio-vt` (`default-features = false`), teclado legacy + `modifyOtherKeys` + protocolo Kitty de 5 flags, ratón/rueda X10/1000/1002/1003/1005/1006, respuestas a consultas VT (DA1/DA2/DSR/CPR/DECRQM/XTWINOPS/OSC 4/10/11/12/Kitty), salida sincronizada DEC 2026, pantalla alterna, reflow y modo raw estricto fuera del prompt.
+- **Editor propio y bloques de comando**: Integración de shell sin modificar dotfiles (`bash`, `zsh`, PowerShell 7, Windows PowerShell 5.1, WSL y `cmd.exe` best-effort), seguimiento OSC 133/7/7337, captura del prompt real, bloques de comando estilo Warp, edición por graphemes Unicode, undo/redo, kill ring, wrapping, preedit IME y recuperación con reinicio del shell al salir.
+- **Autocompletado estilo VSCode e historial con ↑/↓**: Ghost text y popup con descripciones respaldados por historial SQLite ordenado por frecuencia (< 0.5 ms sobre 50k entradas), rutas del sistema de archivos (incluido WSL UNC), ejecutables en `PATH`/`PATHEXT` cacheados y specs JSON v1 de datos puros (`git`, `cargo`, `docker`, `kubectl`, `npm`, `systemctl` + extensiones de usuario) — más navegación clásica del historial con ↑/↓ por recencia cuando el prompt está vacío (con fallback automático al historial de sesión si se desactiva el historial persistente).
+- **Diseño responsive y paneles**: Barra de pestañas adaptativa (completa/compacta/overflow), splits recursivos horizontales/verticales con mínimos por panel, ajuste de píxeles en DPI alto, zoom en vivo (`50%`–`300%`), resize coalescionado del PTY y panel de Ajustes.
 - **UI y documentación bilingües**: Catálogos Fluent (`i18n`) en inglés y español con detección del idioma del sistema, override en configuración, fallback a inglés y cambio en caliente.
-- **Seguridad y rendimiento**: Hilos dedicados por PTY con `flume` (sin `tokio`), lectura de OSC 52 denegada por defecto, saneado de pegado y metadatos, permisos `0600`/`0700` y benchmarks con `criterion`.
+- **Seguridad y rendimiento**: `#![forbid(unsafe_code)]` en los 9 crates del workspace, hilos dedicados por PTY con `flume` (sin `tokio` en Linux/Windows), lectura OSC 52 denegada por defecto, saneado de bracketed paste y metadatos, permisos `0600`/`0700` y benchmarks `criterion` verificados.
 
-## Inicio rápido
+## Inicio rápido y configuración
 
 ```bash
-# Verificar formato, lints, tests y política de dependencias
+# Compilar y verificar todo
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo deny check
 
-# Ejecutar SourisTerminal
-cargo run --bin souris-terminal
+# Compilar binario release y ejecutar
+cargo build --release --workspace
+./target/release/souris-terminal
+
+# Diagnóstico CLI y generación de configuración por defecto
+./target/release/souris-terminal --version
+./target/release/souris-terminal --check-config
+./target/release/souris-terminal --dump-default-config > ~/.config/souris-terminal/config.toml
 ```
+
+### Atajos de teclado por defecto
+
+| Atajo | Acción | Activo en modo TUI directo |
+| --- | --- | --- |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copiar / Pegar (saneado) | Sí |
+| `Ctrl+Shift+T` / `Ctrl+Shift+W` | Nueva pestaña / Cerrar panel o pestaña | Sí |
+| `Ctrl+Shift+D` / `Ctrl+Shift+E` | Dividir a la derecha / Dividir abajo | Sí |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Acercar / Alejar / Restablecer zoom | Sí |
+| `Ctrl+,` / `Ctrl+Shift+L` | Abrir Ajustes / Cambiar idioma (`en`/`es`) | Sí |
+| `Ctrl+Space` | Abrir popup de autocompletado | No (solo en PromptReady) |
+| `Tab` / `→` / `Esc` | Aceptar / Cerrar autocompletado | No (solo en PromptReady) |
+| `↑` / `↓` | Navegar popup (si está abierto) o historial por recencia (si está vacío) | No (solo en PromptReady) |
 
 Consulta la [Guía de desarrollo](docs/es/development.md) para los requisitos de Linux y Windows (incluyendo MSVC Build Tools, Windows SDK y `fxc.exe` para compilaciones release en Windows).
 
@@ -43,7 +63,7 @@ Consulta la [Guía de desarrollo](docs/es/development.md) para los requisitos de
 | Internacionalización (i18n) | [i18n.md](docs/es/i18n.md) | [i18n.md](docs/en/i18n.md) |
 | Optimización y benchmarks | [optimization.md](docs/es/optimization.md) | [optimization.md](docs/en/optimization.md) |
 | Política de seguridad | [security.md](docs/es/security.md) | [security.md](docs/en/security.md) |
-| Estrategia de pruebas | [testing.md](docs/es/testing.md) | [testing.md](docs/en/testing.md) |
+| Estrategia de pruebas y matriz TUI | [testing.md](docs/es/testing.md) | [testing.md](docs/en/testing.md) |
 | Plan de implementación | [plan.md](docs/es/plan.md) | [plan.md](docs/en/plan.md) |
 
 ## Licencia

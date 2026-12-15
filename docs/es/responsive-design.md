@@ -2,9 +2,26 @@
 
 > [English version](../en/responsive-design.md)
 
-SourisTerminal calcula las dimensiones de la rejilla a partir de las métricas reales de la fuente, el `scale_factor` del monitor (Wayland/X11 en Linux, PerMonitorV2 en Windows) y el nivel de zoom, ajustando siempre a límites mínimos válidos.
+SourisTerminal concentra todos los cálculos de diseño responsive en funciones puras testeadas sin GUI (`crates/ui/src/layout/responsive.rs`, `crates/ui/src/terminal/{layout,metrics}.rs`, `crates/ui/src/panes/{tabs,splits}.rs`), verificadas por `crates/ui/tests/{grid_layout,layout_metrics,popup_placement,responsive}.rs`.
 
-- Algoritmos puros en `crates/ui/src/layout/responsive.rs` y `crates/ui/src/terminal/{layout,metrics}.rs` controlan pestañas adaptativas (completas/compactas/overflow), paneles divididos con tamaño mínimo, colocación/flip/clamp del popup de autocompletado y truncado de cabeceras de bloque.
-- El redimensionado en vivo realiza reflow visual inmediato mientras coalesciona los avisos de resize al PTY (`TIOCSWINSZ`/ConPTY).
+## Métricas de celda, DPI alto y zoom
 
-*Los breakpoints detallados, fórmulas de métricas y tests headless se amplían en la fase 4.*
+- `CellMetrics::compute` calcula ancho y alto lógicos de celda a partir del tamaño base de fuente, `scale_factor` del monitor (escalado fraccional Wayland/X11 en Linux; PerMonitorV2 en Windows) y nivel de zoom (`50%`–`300%`, pasos de `10%` con `Ctrl+=` / `Ctrl+-` / `Ctrl+0` o desde Ajustes).
+- Las celdas se ajustan a píxeles físicos enteros (`round(raw * scale) / scale`) para mantener nitidez en monitores 1×, 1.25×, 1.5× y 2×.
+- Al cambiar de DPI o zoom se invalida `GlyphRunCache` y se recalcula el reflow inmediatamente en todos los paneles abiertos.
+- `GridDimensions::from_viewport` siempre garantiza un mínimo seguro de `1×1` celdas.
+
+## Redimensionado en vivo y coalescencia de PTY
+
+- `ResizeCoalescer` (intervalo mínimo `32 ms`) mantiene reflow visual instantáneo al arrastrar la ventana o paneles mientras coalesciona los avisos de tamaño al PTY (`TIOCSWINSZ`/ConPTY) para no saturar TUIs ni shells.
+- El reflow funciona en pantalla normal, pantalla alterna (`DECSET 1049`) y en el editor/cabeceras de bloque.
+
+## Chrome adaptable, pestañas, splits y popups
+
+| Componente | Comportamiento responsive |
+| --- | --- |
+| **Tamaño mínimo** | Mínimo de ventana `360 × 240` px lógicos (`MIN_WINDOW_WIDTH`, `MIN_WINDOW_HEIGHT`). |
+| **Breakpoints** | `Compact` (< 640 px), `Medium` (640..1080 px), `Expanded` (≥ 1080 px). En modo compacto se ocultan botones secundarios de split en la barra superior y se ajusta el truncado de cabeceras. |
+| **Barra de pestañas** | `compute_tab_bar_layout` transiciona `Full` (168 px) → `Compact` (96..168 px) → `Overflow` (muestra contador localizado `tab-overflow-tooltip`). |
+| **Paneles divididos** | Árbol binario recursivo `SplitNode` (`Horizontal`/`Vertical`) con `MIN_PANE_WIDTH` (160 px) y `MIN_PANE_HEIGHT` (96 px) y proporciones acotadas (`0.15..=0.85`). |
+| **Popups y overlays** | `compute_popup_placement` voltea automáticamente arriba/abajo respecto al cursor, hace clamp dentro de los márgenes y calcula el límite de elementos visibles con scroll. |

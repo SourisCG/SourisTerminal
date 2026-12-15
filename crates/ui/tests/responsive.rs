@@ -1,0 +1,111 @@
+use std::time::{Duration, Instant};
+
+use souris_ui::components::scrollbar::compute_scrollbar_geometry;
+use souris_ui::layout::responsive::{
+    ResizeCoalescer, TabDensity, ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout,
+    header_char_budget,
+};
+use souris_ui::panes::splits::{
+    LayoutRect, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, PaneId, SplitAxis, SplitNode,
+};
+use souris_ui::panes::tabs::TabManager;
+
+#[test]
+fn tab_bar_transitions_smoothly_across_full_compact_and_overflow() {
+    assert_eq!(classify_breakpoint(480.0), ViewportBreakpoint::Compact);
+    assert_eq!(classify_breakpoint(800.0), ViewportBreakpoint::Medium);
+    assert_eq!(classify_breakpoint(1440.0), ViewportBreakpoint::Expanded);
+
+    let full = compute_tab_bar_layout(900.0, 3);
+    assert_eq!(full.density, TabDensity::Full);
+    assert_eq!(full.visible_tabs, 3);
+    assert_eq!(full.hidden_tabs, 0);
+
+    let compact = compute_tab_bar_layout(450.0, 4);
+    assert_eq!(compact.density, TabDensity::Compact);
+    assert_eq!(compact.visible_tabs, 4);
+    assert_eq!(compact.hidden_tabs, 0);
+
+    let overflow = compute_tab_bar_layout(300.0, 8);
+    assert_eq!(overflow.density, TabDensity::Overflow);
+    assert!(overflow.visible_tabs >= 1 && overflow.visible_tabs < 8);
+    assert_eq!(overflow.visible_tabs + overflow.hidden_tabs, 8);
+}
+
+#[test]
+fn split_tree_enforces_minimum_pane_dimensions_and_clean_close() {
+    let (mut mgr, _tab1, p1) = TabManager::new();
+    let p2 = mgr.split_active(SplitAxis::Horizontal).unwrap();
+    let p3 = mgr.split_active(SplitAxis::Vertical).unwrap();
+    assert_eq!(mgr.active_pane(), p3);
+
+    let bounds = LayoutRect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+    };
+    let rects = mgr.active_tab().root.compute_rects(bounds);
+    assert_eq!(rects.len(), 3);
+    for (_, r) in &rects {
+        assert!(
+            r.width >= MIN_PANE_WIDTH,
+            "pane width {} below min",
+            r.width
+        );
+        assert!(
+            r.height >= MIN_PANE_HEIGHT,
+            "pane height {} below min",
+            r.height
+        );
+    }
+
+    // Extreme ratio adjustment still clamps within safe minimum pane sizes.
+    let mut tree = SplitNode::Leaf(p1);
+    tree.split_pane(p1, SplitAxis::Horizontal, p2);
+    tree.adjust_ratio_for(p1, -0.99);
+    let clamped_rects = tree.compute_rects(bounds);
+    assert!(clamped_rects[0].1.width >= MIN_PANE_WIDTH);
+    assert!(clamped_rects[1].1.width >= MIN_PANE_WIDTH);
+
+    // Closing panes collapses splits cleanly; closing the sole remaining pane of sole tab is prevented.
+    assert_eq!(mgr.close_active_pane(), Some(p3));
+    assert_eq!(mgr.close_active_pane(), Some(p2));
+    assert_eq!(mgr.active_pane(), p1);
+    assert_eq!(mgr.close_active_pane(), None);
+}
+
+#[test]
+fn resize_coalescer_batches_rapid_drags_and_flushes_final_size() {
+    let mut coalescer = ResizeCoalescer::new(Duration::from_millis(32));
+    let t0 = Instant::now();
+
+    assert_eq!(coalescer.request(80, 24, t0), Some((80, 24)));
+    assert_eq!(
+        coalescer.request(82, 24, t0 + Duration::from_millis(5)),
+        None
+    );
+    assert_eq!(
+        coalescer.request(90, 28, t0 + Duration::from_millis(12)),
+        None
+    );
+    assert!(coalescer.has_pending());
+    assert_eq!(coalescer.flush(t0 + Duration::from_millis(20), false), None);
+    assert_eq!(
+        coalescer.flush(t0 + Duration::from_millis(40), false),
+        Some((90, 28))
+    );
+    assert!(!coalescer.has_pending());
+
+    assert!(header_char_budget(400.0, 8.0) < header_char_budget(1200.0, 8.0));
+
+    let sb_none = compute_scrollbar_geometry(24, 0, 0);
+    assert!(!sb_none.visible);
+    let sb_top = compute_scrollbar_geometry(24, 200, 200);
+    assert!(sb_top.visible);
+    assert!(sb_top.thumb_top_ratio < 0.01);
+    let sb_bottom = compute_scrollbar_geometry(24, 200, 0);
+    assert!(sb_bottom.visible);
+    assert!(sb_bottom.thumb_top_ratio > sb_top.thumb_top_ratio);
+    let _ = PaneId(99);
+}

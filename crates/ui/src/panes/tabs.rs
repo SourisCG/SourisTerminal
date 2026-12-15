@@ -1,1 +1,160 @@
-//! Adaptive tab bar with overflow/compact modes (Phase 4).
+//! Multi-tab state model hosting recursive [`SplitNode`] pane trees.
+
+use crate::panes::splits::{PaneId, SplitAxis, SplitNode};
+
+/// Unique tab identifier within a SourisTerminal window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TabId(pub u64);
+
+/// Single terminal tab owning a recursive split tree and active focused pane.
+#[derive(Debug, Clone)]
+pub struct TabState {
+    pub id: TabId,
+    pub custom_title: Option<String>,
+    pub root: SplitNode,
+    pub active_pane: PaneId,
+}
+
+impl TabState {
+    /// Creates a new tab with one initial leaf pane.
+    pub fn new(id: TabId, pane: PaneId) -> Self {
+        Self {
+            id,
+            custom_title: None,
+            root: SplitNode::Leaf(pane),
+            active_pane: pane,
+        }
+    }
+
+    /// Splits the currently active pane along `axis` and focuses `new_pane`.
+    pub fn split_active(&mut self, axis: SplitAxis, new_pane: PaneId) -> bool {
+        if self.root.split_pane(self.active_pane, axis, new_pane) {
+            self.active_pane = new_pane;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Closes the active pane, returning `true` if the tab still has remaining panes
+    /// or `false` if this was the last pane in the tab.
+    pub fn close_active_pane(&mut self) -> bool {
+        if let Some(next_focus) = self.root.remove_pane(self.active_pane) {
+            self.active_pane = next_focus;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+/// Manages open tabs and pane/tab identifier allocation for a window.
+#[derive(Debug, Clone)]
+pub struct TabManager {
+    tabs: Vec<TabState>,
+    active_index: usize,
+    next_tab_id: u64,
+    next_pane_id: u64,
+}
+
+impl TabManager {
+    /// Initializes a window with one tab and one pane (`PaneId(1)`).
+    pub fn new() -> (Self, TabId, PaneId) {
+        let tab_id = TabId(1);
+        let pane_id = PaneId(1);
+        let mgr = Self {
+            tabs: vec![TabState::new(tab_id, pane_id)],
+            active_index: 0,
+            next_tab_id: 2,
+            next_pane_id: 2,
+        };
+        (mgr, tab_id, pane_id)
+    }
+
+    /// Allocates and appends a new tab with one initial pane, activating it.
+    pub fn add_tab(&mut self) -> (TabId, PaneId) {
+        let tab_id = TabId(self.next_tab_id);
+        self.next_tab_id += 1;
+        let pane_id = PaneId(self.next_pane_id);
+        self.next_pane_id += 1;
+        self.tabs.push(TabState::new(tab_id, pane_id));
+        self.active_index = self.tabs.len() - 1;
+        (tab_id, pane_id)
+    }
+
+    /// Splits the active pane in the active tab, returning the newly allocated [`PaneId`].
+    pub fn split_active(&mut self, axis: SplitAxis) -> Option<PaneId> {
+        let new_pane = PaneId(self.next_pane_id);
+        let tab = self.tabs.get_mut(self.active_index)?;
+        if tab.split_active(axis, new_pane) {
+            self.next_pane_id += 1;
+            Some(new_pane)
+        } else {
+            None
+        }
+    }
+
+    /// Closes the active pane (or its tab if it was the sole pane in that tab).
+    ///
+    /// Returns the removed [`PaneId`] if closed, or `None` if refusing to close the
+    /// final remaining pane of the final tab.
+    pub fn close_active_pane(&mut self) -> Option<PaneId> {
+        let tab = self.tabs.get_mut(self.active_index)?;
+        let closed_pane = tab.active_pane;
+        if tab.close_active_pane() {
+            return Some(closed_pane);
+        }
+        if self.tabs.len() <= 1 {
+            return None;
+        }
+        self.tabs.remove(self.active_index);
+        if self.active_index >= self.tabs.len() {
+            self.active_index = self.tabs.len() - 1;
+        }
+        Some(closed_pane)
+    }
+
+    /// Closes tab at `index`, returning all [`PaneId`]s owned by that tab if removed.
+    pub fn close_tab(&mut self, index: usize) -> Option<Vec<PaneId>> {
+        if self.tabs.len() <= 1 || index >= self.tabs.len() {
+            return None;
+        }
+        let removed = self.tabs.remove(index);
+        if self.active_index >= self.tabs.len() {
+            self.active_index = self.tabs.len() - 1;
+        }
+        Some(removed.root.pane_ids())
+    }
+
+    /// Selects tab at `index`.
+    pub fn select_tab(&mut self, index: usize) {
+        if index < self.tabs.len() {
+            self.active_index = index;
+        }
+    }
+
+    /// Returns all open tabs.
+    pub fn tabs(&self) -> &[TabState] {
+        &self.tabs
+    }
+
+    /// Returns the index of the active tab.
+    pub const fn active_index(&self) -> usize {
+        self.active_index
+    }
+
+    /// Returns a reference to the active tab.
+    pub fn active_tab(&self) -> &TabState {
+        &self.tabs[self.active_index]
+    }
+
+    /// Returns a mutable reference to the active tab.
+    pub fn active_tab_mut(&mut self) -> &mut TabState {
+        &mut self.tabs[self.active_index]
+    }
+
+    /// Returns the active [`PaneId`] in the active tab.
+    pub fn active_pane(&self) -> PaneId {
+        self.active_tab().active_pane
+    }
+}

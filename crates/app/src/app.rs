@@ -10,16 +10,15 @@ use gpui::{
     App, Bounds, QuitMode, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size,
 };
 use souris_i18n::{I18n, MessageId};
-use souris_shell_integration::{IntegrationInstall, LaunchOptions, ShellKind};
-use souris_terminal_core::pty::command::PtyCommandSpec;
+use souris_shell_integration::ShellKind;
 use souris_terminal_core::pty::session::PtySessionConfig;
+use souris_ui::layout::responsive::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
 use souris_ui::theme::ThemePreset;
 use souris_ui::{RootViewOptions, SourisRootView};
 
 use crate::config::AppConfig;
 
-/// Initializes tracing, loads config + i18n, prepares non-invasive shell integration,
-/// and launches the GPUI window.
+/// Initializes tracing, loads config + i18n, and launches the GPUI window.
 pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>> {
     platform::init_platform();
 
@@ -37,31 +36,19 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         _ => ShellKind::detect_default().0,
     };
 
-    let (command_spec, integration_guard) = match IntegrationInstall::prepare_command(
-        &shell_program,
-        &LaunchOptions::default(),
-    ) {
-        Ok((spec, guard)) => (spec, Some(guard)),
-        Err(err) => {
-            tracing::warn!(error = %err, "shell integration unavailable; falling back to raw shell");
-            (PtyCommandSpec::new(&shell_program), None)
-        }
-    };
-
     let session_config = PtySessionConfig {
         scrollback_lines: cfg.scrollback_lines,
         clipboard_policy: cfg.clipboard_policy(),
         ..PtySessionConfig::default()
     };
 
-    let mut root_options = Some(RootViewOptions {
+    let root_options = RootViewOptions {
         theme_preset,
         font_family: cfg.font_family.clone(),
         font_size: cfg.font_size,
-        command_spec,
-        integration_guard,
+        shell_program,
         session_config,
-    });
+    };
 
     gpui_platform::application()
         .with_quit_mode(QuitMode::LastWindowClosed)
@@ -73,15 +60,13 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
                     title: Some(window_title.clone().into()),
                     ..Default::default()
                 }),
-                window_min_size: Some(size(px(360.0), px(240.0))),
+                window_min_size: Some(size(px(MIN_WINDOW_WIDTH), px(MIN_WINDOW_HEIGHT))),
                 ..Default::default()
             };
 
-            let initial = root_options
-                .take()
-                .expect("application run callback fires once");
+            let root_options = root_options.clone();
             let opening = cx.open_window(options, move |_window, cx| {
-                cx.new(|cx| SourisRootView::new(i18n.clone(), initial, cx))
+                cx.new(|cx| SourisRootView::new(i18n.clone(), root_options, cx))
             });
 
             cx.spawn(async move |cx| {

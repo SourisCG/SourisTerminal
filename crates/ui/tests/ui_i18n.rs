@@ -13,9 +13,18 @@ fn bundled_themes_parse_and_ui_locale_switches_cleanly() {
 
     let i18n = I18n::with_locale(Locale::En).unwrap();
     assert_eq!(i18n.t(MessageId::AppTitle), "SourisTerminal");
+    assert_eq!(i18n.t(MessageId::SettingsTitle), "Preferences");
+    assert_eq!(i18n.t(MessageId::PaneSplitRight), "Split right");
     assert_eq!(i18n.t(MessageId::ThemeDark), "Dark");
 
+    // Verify hot locale switching across tabs, splits, settings, and status messages.
     i18n.set_locale(Locale::Es);
+    assert_eq!(i18n.t(MessageId::SettingsTitle), "Preferencias");
+    assert_eq!(i18n.t(MessageId::PaneSplitRight), "Dividir a la derecha");
     assert_eq!(i18n.t(MessageId::ThemeDark), "Oscuro");
     assert_eq!(i18n.t(MessageId::ThemeLight), "Claro");
+    assert_eq!(
+        i18n.t_args(MessageId::TabOverflowTooltip, &[("count", "3".to_owned())]),
+        "Mostrar pestañas ocultas (3)"
+    );
 }

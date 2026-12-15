@@ -1,1 +1,265 @@
-//! Headless-testable responsive layout breakpoints and geometry (Phase 4).
+//! Headless-testable responsive layout algorithms (breakpoints, tab overflow,
+//! completion popup flip/clamp/scroll, header truncation, and resize coalescing).
+
+use std::time::{Duration, Instant};
+
+/// Minimum window dimensions enforced by the application window and layout solvers.
+pub const MIN_WINDOW_WIDTH: f32 = 360.0;
+pub const MIN_WINDOW_HEIGHT: f32 = 240.0;
+
+/// Responsive layout width breakpoint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewportBreakpoint {
+    /// Narrow window (< 640 px): compact tabs, condensed status bar, truncated headers.
+    Compact,
+    /// Standard window (640..1080 px).
+    Medium,
+    /// Wide desktop window (>= 1080 px).
+    Expanded,
+}
+
+/// Classifies a logical viewport width into a [`ViewportBreakpoint`].
+pub fn classify_breakpoint(width: f32) -> ViewportBreakpoint {
+    if width < 640.0 {
+        ViewportBreakpoint::Compact
+    } else if width < 1080.0 {
+        ViewportBreakpoint::Medium
+    } else {
+        ViewportBreakpoint::Expanded
+    }
+}
+
+/// Adaptive density mode for the top tab strip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TabDensity {
+    Full,
+    Compact,
+    Overflow,
+}
+
+/// Computed layout plan for the adaptive tab bar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TabBarLayout {
+    pub density: TabDensity,
+    pub visible_tabs: usize,
+    pub hidden_tabs: usize,
+    pub tab_width: f32,
+}
+
+/// Solves how many tabs fit in `available_width` and at what density (`Full`, `Compact`, `Overflow`).
+pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarLayout {
+    const FULL_TAB_WIDTH: f32 = 168.0;
+    const MIN_COMPACT_TAB_WIDTH: f32 = 96.0;
+    const OVERFLOW_BADGE_WIDTH: f32 = 44.0;
+    const TAB_GAP: f32 = 4.0;
+
+    if tab_count == 0 {
+        return TabBarLayout {
+            density: TabDensity::Full,
+            visible_tabs: 0,
+            hidden_tabs: 0,
+            tab_width: FULL_TAB_WIDTH,
+        };
+    }
+
+    let width = available_width.max(MIN_COMPACT_TAB_WIDTH);
+    let gaps = (tab_count.saturating_sub(1) as f32) * TAB_GAP;
+    let per_tab = ((width - gaps) / tab_count as f32).max(1.0);
+
+    if per_tab >= FULL_TAB_WIDTH {
+        return TabBarLayout {
+            density: TabDensity::Full,
+            visible_tabs: tab_count,
+            hidden_tabs: 0,
+            tab_width: FULL_TAB_WIDTH,
+        };
+    }
+
+    if per_tab >= MIN_COMPACT_TAB_WIDTH {
+        return TabBarLayout {
+            density: TabDensity::Compact,
+            visible_tabs: tab_count,
+            hidden_tabs: 0,
+            tab_width: per_tab,
+        };
+    }
+
+    let usable = (width - OVERFLOW_BADGE_WIDTH).max(MIN_COMPACT_TAB_WIDTH);
+    let visible = ((usable + TAB_GAP) / (MIN_COMPACT_TAB_WIDTH + TAB_GAP))
+        .floor()
+        .max(1.0) as usize;
+    let visible = visible.min(tab_count);
+    let hidden = tab_count.saturating_sub(visible);
+    let final_gaps = (visible.saturating_sub(1) as f32) * TAB_GAP;
+    let tab_width =
+        ((usable - final_gaps) / visible as f32).clamp(MIN_COMPACT_TAB_WIDTH, FULL_TAB_WIDTH);
+
+    TabBarLayout {
+        density: TabDensity::Overflow,
+        visible_tabs: visible,
+        hidden_tabs: hidden,
+        tab_width,
+    }
+}
+
+/// Inputs to the completion popup / tooltip placement solver.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PopupPlacementRequest {
+    pub anchor_x: f32,
+    pub anchor_y: f32,
+    pub anchor_line_height: f32,
+    pub viewport_width: f32,
+    pub viewport_height: f32,
+    pub desired_width: f32,
+    pub item_count: usize,
+    pub item_height: f32,
+    pub max_visible_items: usize,
+    pub margin: f32,
+}
+
+/// Solved screen-space geometry for a completion popup or overlay menu.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PopupPlacement {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub flipped_above: bool,
+    pub scrollable: bool,
+    pub visible_items: usize,
+}
+
+/// Places a popup anchored to the prompt cursor with automatic vertical flip
+/// (below vs. above), horizontal & vertical viewport clamping, and scroll budgeting.
+pub fn compute_popup_placement(req: PopupPlacementRequest) -> PopupPlacement {
+    let margin = req.margin.max(0.0);
+    let vp_w = req.viewport_width.max(margin * 2.0 + 40.0);
+    let vp_h = req.viewport_height.max(margin * 2.0 + 40.0);
+
+    let max_width = (vp_w - margin * 2.0).max(40.0);
+    let width = req.desired_width.clamp(120.0_f32.min(max_width), max_width);
+
+    let x = req
+        .anchor_x
+        .clamp(margin, (vp_w - margin - width).max(margin));
+
+    let item_h = req.item_height.max(16.0);
+    let capped_items = req.item_count.min(req.max_visible_items.max(1));
+    let desired_h = (capped_items as f32 * item_h + 8.0).max(item_h + 8.0);
+
+    let below_top = req.anchor_y + req.anchor_line_height + 2.0;
+    let space_below = (vp_h - margin - below_top).max(0.0);
+    let space_above = (req.anchor_y - margin - 2.0).max(0.0);
+
+    let flipped_above = space_below < desired_h && space_above > space_below;
+    let avail_h = if flipped_above {
+        space_above
+    } else {
+        space_below
+    }
+    .max(item_h + 8.0);
+
+    let height = desired_h.min(avail_h).min(vp_h - margin * 2.0);
+    let visible_items = (((height - 8.0).max(item_h)) / item_h).floor().max(1.0) as usize;
+    let scrollable = req.item_count > visible_items;
+
+    let y = if flipped_above {
+        (req.anchor_y - 2.0 - height).clamp(margin, (vp_h - margin - height).max(margin))
+    } else {
+        below_top.clamp(margin, (vp_h - margin - height).max(margin))
+    };
+
+    PopupPlacement {
+        x,
+        y,
+        width,
+        height,
+        flipped_above,
+        scrollable,
+        visible_items: visible_items.min(req.item_count.max(1)),
+    }
+}
+
+/// Computes maximum character budget for block/prompt headers given logical viewport width.
+pub fn header_char_budget(viewport_width: f32, cell_width: f32) -> usize {
+    let cols = if cell_width > 0.0 {
+        (viewport_width / cell_width).floor() as usize
+    } else {
+        40
+    };
+    match classify_breakpoint(viewport_width) {
+        ViewportBreakpoint::Compact => cols.saturating_sub(14).clamp(10, 32),
+        ViewportBreakpoint::Medium => cols.saturating_sub(20).clamp(16, 64),
+        ViewportBreakpoint::Expanded => cols.saturating_sub(24).clamp(24, 120),
+    }
+}
+
+/// Coalesces rapid live resize requests (e.g. during window or split-divider drag)
+/// so visual reflow stays instant while PTY `TIOCSWINSZ`/ConPTY ioctls are rate-limited.
+#[derive(Debug, Clone)]
+pub struct ResizeCoalescer {
+    min_interval: Duration,
+    last_applied: Option<Instant>,
+    last_dims: Option<(usize, usize)>,
+    pending: Option<(usize, usize)>,
+}
+
+impl ResizeCoalescer {
+    /// Creates a new coalescer allowing at most one PTY resize per `min_interval`.
+    pub fn new(min_interval: Duration) -> Self {
+        Self {
+            min_interval,
+            last_applied: None,
+            last_dims: None,
+            pending: None,
+        }
+    }
+
+    /// Submits a newly computed grid size at timestamp `now`.
+    ///
+    /// Returns `Some((cols, rows))` immediately when ready to apply to the PTY,
+    /// or `None` if coalesced into `pending` for later flush.
+    pub fn request(&mut self, cols: usize, rows: usize, now: Instant) -> Option<(usize, usize)> {
+        let dims = (cols.max(1), rows.max(1));
+        if self.last_dims == Some(dims) && self.pending.is_none() {
+            return None;
+        }
+        let can_emit = self
+            .last_applied
+            .is_none_or(|prev| now.saturating_duration_since(prev) >= self.min_interval);
+        if can_emit {
+            self.last_applied = Some(now);
+            self.last_dims = Some(dims);
+            self.pending = None;
+            Some(dims)
+        } else {
+            self.pending = Some(dims);
+            None
+        }
+    }
+
+    /// Flushes any pending coalesced size once `min_interval` has elapsed (or unconditionally if `force`).
+    pub fn flush(&mut self, now: Instant, force: bool) -> Option<(usize, usize)> {
+        let pending = self.pending?;
+        if force
+            || self
+                .last_applied
+                .is_none_or(|prev| now.saturating_duration_since(prev) >= self.min_interval)
+        {
+            self.pending = None;
+            if self.last_dims == Some(pending) {
+                return None;
+            }
+            self.last_applied = Some(now);
+            self.last_dims = Some(pending);
+            Some(pending)
+        } else {
+            None
+        }
+    }
+
+    /// Returns whether a deferred resize is waiting to be flushed.
+    pub const fn has_pending(&self) -> bool {
+        self.pending.is_some()
+    }
+}

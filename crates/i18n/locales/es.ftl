@@ -14,6 +14,9 @@ pane-close = Cerrar panel
 
 # Menús y ajustes
 menu-settings = Ajustes
+settings-title = Preferencias
+settings-close = Cerrar ajustes
+settings-zoom = Nivel de zoom
 menu-language = Idioma
 menu-theme = Tema
 menu-copy = Copiar

@@ -57,6 +57,8 @@ cargo run --bin souris-terminal -- --check-config
 
 ## Reglas del repositorio
 
+- **Tamaño reducido en `target/`**: `[profile.dev]` utiliza `debug = "line-tables-only"` para los crates propios y `[profile.dev.package."*"] debug = false` para las dependencias externas, reduciendo el tamaño de `target/` en ~80% y acelerando el enlazado manteniendo trazas archivo:línea en panics. Ejecuta `cargo clean` si cambias de versión de toolchain.
+
 - **Todo el código en inglés**: identificadores, comentarios, doc comments, tests, scripts, claves JSON, errores internos y mensajes de commit.
 - **Cero tests inline en `src/`**: los tests viven exclusivamente en `crates/<crate>/tests/` y prueban vía API pública. Los benchmarks viven en `crates/<crate>/benches/`.
 - **Cero textos hardcodeados en la UI**: cada texto visible se añade a `crates/i18n/locales/en.ftl` y `crates/i18n/locales/es.ftl` y se registra en `MessageId`.

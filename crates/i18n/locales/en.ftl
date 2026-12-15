@@ -14,6 +14,9 @@ pane-close = Close pane
 
 # Menus & settings
 menu-settings = Settings
+settings-title = Preferences
+settings-close = Close settings
+settings-zoom = Zoom level
 menu-language = Language
 menu-theme = Theme
 menu-copy = Copy

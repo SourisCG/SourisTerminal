@@ -57,6 +57,8 @@ cargo run --bin souris-terminal -- --check-config
 
 ## Repository Rules
 
+- **Lean `target/` footprint**: `[profile.dev]` uses `debug = "line-tables-only"` for workspace crates and `[profile.dev.package."*"] debug = false` for dependencies, reducing `target/` size by ~80% and speeding up linking while preserving full file/line panic backtraces. Run `cargo clean` periodically if switching Rust toolchains.
+
 - **All code is in English**: identifiers, comments, doc comments, tests, scripts, JSON keys, internal errors, and git commit messages.
 - **No inline tests in `src/`**: tests live exclusively under `crates/<crate>/tests/` and test through public crate APIs. Benchmarks live under `crates/<crate>/benches/`.
 - **No hardcoded UI text**: every visible string is added to both `crates/i18n/locales/en.ftl` and `crates/i18n/locales/es.ftl` and registered in `MessageId`.

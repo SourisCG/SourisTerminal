@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gpui::{
     Bounds, ClipboardItem, Context, FocusHandle, Focusable, IntoElement, KeyDownEvent, KeyUpEvent,
@@ -26,7 +27,9 @@ use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
 use crate::blocks::header::render_block_header;
+use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
 use crate::editor::view::render_prompt_composer;
+use crate::layout::responsive::ResizeCoalescer;
 use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement};
 use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
@@ -60,6 +63,7 @@ pub struct TerminalView {
     focus_handle: FocusHandle,
     text_cache: Rc<RefCell<GlyphRunCache>>,
     last_bounds: ObservedBounds,
+    resize_coalescer: ResizeCoalescer,
 }
 
 impl std::fmt::Debug for TerminalView {
@@ -148,6 +152,7 @@ impl TerminalView {
             focus_handle: cx.focus_handle(),
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
             last_bounds: Rc::new(RefCell::new(None)),
+            resize_coalescer: ResizeCoalescer::new(Duration::from_millis(32)),
         }
     }
 
@@ -289,10 +294,21 @@ impl TerminalView {
         );
         if next_dims != self.grid_dims {
             self.grid_dims = next_dims;
-            if let Some(session) = &self.session {
+            let now = Instant::now();
+            if let Some((cols, rows)) =
+                self.resize_coalescer
+                    .request(next_dims.cols, next_dims.rows, now)
+                && let Some(session) = &self.session
+            {
                 let (w_px, h_px) = next_dims.pixel_size(self.metrics);
-                let _ = session.resize(next_dims.cols, next_dims.rows, w_px, h_px);
+                let _ = session.resize(cols, rows, w_px, h_px);
             }
+        } else if self.resize_coalescer.has_pending()
+            && let Some((cols, rows)) = self.resize_coalescer.flush(Instant::now(), false)
+            && let Some(session) = &self.session
+        {
+            let (w_px, h_px) = self.grid_dims.pixel_size(self.metrics);
+            let _ = session.resize(cols, rows, w_px, h_px);
         }
     }
 
@@ -816,7 +832,24 @@ impl Render for TerminalView {
             root = root.child(header);
         }
 
-        root = root.child(div().flex_1().size_full().child(grid));
+        let sb_geom = compute_scrollbar_geometry(
+            self.snapshot.rows,
+            self.snapshot.history_size,
+            self.snapshot.display_offset,
+        );
+        let track_h = self
+            .last_bounds
+            .borrow()
+            .map_or(320.0, |(b, _)| b.size.height.into());
+        root = root.child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_1()
+                .size_full()
+                .child(div().flex_1().size_full().child(grid))
+                .child(render_scrollbar(sb_geom, track_h, &self.theme)),
+        );
 
         // Mount custom prompt composer ONLY when strictly in PromptReady (never in raw TUI!).
         if self.is_editor_active()

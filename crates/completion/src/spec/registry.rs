@@ -12,36 +12,115 @@ use crate::spec::loader::{SpecLoadError, load_spec_file, parse_spec_str};
 use crate::spec::schema::{CommandSpec, FlagSpec, SubcommandSpec};
 
 const BUNDLED_SPECS: &[(&str, &str)] = &[
+    (
+        "Add-LocalGroupMember.json",
+        include_str!("../../specs/Add-LocalGroupMember.json"),
+    ),
+    (
+        "Compress-Archive.json",
+        include_str!("../../specs/Compress-Archive.json"),
+    ),
     ("Copy-Item.json", include_str!("../../specs/Copy-Item.json")),
+    (
+        "Expand-Archive.json",
+        include_str!("../../specs/Expand-Archive.json"),
+    ),
     (
         "ForEach-Object.json",
         include_str!("../../specs/ForEach-Object.json"),
     ),
+    ("Get-Acl.json", include_str!("../../specs/Get-Acl.json")),
     (
         "Get-ChildItem.json",
         include_str!("../../specs/Get-ChildItem.json"),
+    ),
+    (
+        "Get-CimInstance.json",
+        include_str!("../../specs/Get-CimInstance.json"),
     ),
     (
         "Get-Command.json",
         include_str!("../../specs/Get-Command.json"),
     ),
     (
+        "Get-ComputerInfo.json",
+        include_str!("../../specs/Get-ComputerInfo.json"),
+    ),
+    (
         "Get-Content.json",
         include_str!("../../specs/Get-Content.json"),
+    ),
+    ("Get-Disk.json", include_str!("../../specs/Get-Disk.json")),
+    (
+        "Get-ExecutionPolicy.json",
+        include_str!("../../specs/Get-ExecutionPolicy.json"),
+    ),
+    (
+        "Get-FileHash.json",
+        include_str!("../../specs/Get-FileHash.json"),
     ),
     ("Get-Help.json", include_str!("../../specs/Get-Help.json")),
     ("Get-Item.json", include_str!("../../specs/Get-Item.json")),
     (
+        "Get-ItemProperty.json",
+        include_str!("../../specs/Get-ItemProperty.json"),
+    ),
+    ("Get-Job.json", include_str!("../../specs/Get-Job.json")),
+    (
+        "Get-LocalUser.json",
+        include_str!("../../specs/Get-LocalUser.json"),
+    ),
+    (
         "Get-Location.json",
         include_str!("../../specs/Get-Location.json"),
+    ),
+    (
+        "Get-Module.json",
+        include_str!("../../specs/Get-Module.json"),
+    ),
+    (
+        "Get-NetAdapter.json",
+        include_str!("../../specs/Get-NetAdapter.json"),
+    ),
+    (
+        "Get-NetIPAddress.json",
+        include_str!("../../specs/Get-NetIPAddress.json"),
     ),
     (
         "Get-Process.json",
         include_str!("../../specs/Get-Process.json"),
     ),
     (
+        "Get-ScheduledTask.json",
+        include_str!("../../specs/Get-ScheduledTask.json"),
+    ),
+    (
         "Get-Service.json",
         include_str!("../../specs/Get-Service.json"),
+    ),
+    (
+        "Get-Variable.json",
+        include_str!("../../specs/Get-Variable.json"),
+    ),
+    (
+        "Get-Volume.json",
+        include_str!("../../specs/Get-Volume.json"),
+    ),
+    (
+        "Get-WinEvent.json",
+        include_str!("../../specs/Get-WinEvent.json"),
+    ),
+    (
+        "Import-Module.json",
+        include_str!("../../specs/Import-Module.json"),
+    ),
+    (
+        "Install-Module.json",
+        include_str!("../../specs/Install-Module.json"),
+    ),
+    (
+        "Invoke-Command.json",
+        include_str!("../../specs/Invoke-Command.json"),
     ),
     (
         "Invoke-RestMethod.json",
@@ -57,10 +136,34 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ),
     ("Move-Item.json", include_str!("../../specs/Move-Item.json")),
     ("New-Item.json", include_str!("../../specs/New-Item.json")),
+    (
+        "New-ItemProperty.json",
+        include_str!("../../specs/New-ItemProperty.json"),
+    ),
+    (
+        "New-LocalUser.json",
+        include_str!("../../specs/New-LocalUser.json"),
+    ),
     ("Out-File.json", include_str!("../../specs/Out-File.json")),
+    (
+        "Receive-Job.json",
+        include_str!("../../specs/Receive-Job.json"),
+    ),
+    (
+        "Register-ScheduledTask.json",
+        include_str!("../../specs/Register-ScheduledTask.json"),
+    ),
     (
         "Remove-Item.json",
         include_str!("../../specs/Remove-Item.json"),
+    ),
+    (
+        "Remove-ItemProperty.json",
+        include_str!("../../specs/Remove-ItemProperty.json"),
+    ),
+    (
+        "Resolve-DnsName.json",
+        include_str!("../../specs/Resolve-DnsName.json"),
     ),
     (
         "Restart-Service.json",
@@ -74,18 +177,32 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
         "Select-String.json",
         include_str!("../../specs/Select-String.json"),
     ),
+    ("Set-Acl.json", include_str!("../../specs/Set-Acl.json")),
     (
         "Set-Content.json",
         include_str!("../../specs/Set-Content.json"),
+    ),
+    (
+        "Set-ExecutionPolicy.json",
+        include_str!("../../specs/Set-ExecutionPolicy.json"),
+    ),
+    (
+        "Set-ItemProperty.json",
+        include_str!("../../specs/Set-ItemProperty.json"),
     ),
     (
         "Set-Location.json",
         include_str!("../../specs/Set-Location.json"),
     ),
     (
+        "Set-Variable.json",
+        include_str!("../../specs/Set-Variable.json"),
+    ),
+    (
         "Sort-Object.json",
         include_str!("../../specs/Sort-Object.json"),
     ),
+    ("Start-Job.json", include_str!("../../specs/Start-Job.json")),
     (
         "Start-Process.json",
         include_str!("../../specs/Start-Process.json"),
@@ -94,6 +211,7 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
         "Start-Service.json",
         include_str!("../../specs/Start-Service.json"),
     ),
+    ("Stop-Job.json", include_str!("../../specs/Stop-Job.json")),
     (
         "Stop-Process.json",
         include_str!("../../specs/Stop-Process.json"),
@@ -102,7 +220,15 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
         "Stop-Service.json",
         include_str!("../../specs/Stop-Service.json"),
     ),
+    (
+        "Test-Connection.json",
+        include_str!("../../specs/Test-Connection.json"),
+    ),
     ("Test-Path.json", include_str!("../../specs/Test-Path.json")),
+    (
+        "Unregister-ScheduledTask.json",
+        include_str!("../../specs/Unregister-ScheduledTask.json"),
+    ),
     (
         "Where-Object.json",
         include_str!("../../specs/Where-Object.json"),
@@ -118,7 +244,10 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("call.json", include_str!("../../specs/call.json")),
     ("cargo.json", include_str!("../../specs/cargo.json")),
     ("cd.json", include_str!("../../specs/cd.json")),
+    ("celery.json", include_str!("../../specs/celery.json")),
+    ("chkdsk.json", include_str!("../../specs/chkdsk.json")),
     ("chmod.json", include_str!("../../specs/chmod.json")),
+    ("choco.json", include_str!("../../specs/choco.json")),
     ("chown.json", include_str!("../../specs/chown.json")),
     ("clang.json", include_str!("../../specs/clang.json")),
     ("cls.json", include_str!("../../specs/cls.json")),
@@ -128,7 +257,9 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
         include_str!("../../specs/code-insiders.json"),
     ),
     ("code.json", include_str!("../../specs/code.json")),
+    ("comp.json", include_str!("../../specs/comp.json")),
     ("composer.json", include_str!("../../specs/composer.json")),
+    ("conda.json", include_str!("../../specs/conda.json")),
     ("copy.json", include_str!("../../specs/copy.json")),
     ("cp.json", include_str!("../../specs/cp.json")),
     ("curl.json", include_str!("../../specs/curl.json")),
@@ -137,6 +268,7 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("df.json", include_str!("../../specs/df.json")),
     ("dig.json", include_str!("../../specs/dig.json")),
     ("dir.json", include_str!("../../specs/dir.json")),
+    ("diskpart.json", include_str!("../../specs/diskpart.json")),
     (
         "django-admin.json",
         include_str!("../../specs/django-admin.json"),
@@ -145,9 +277,13 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("docker.json", include_str!("../../specs/docker.json")),
     ("dpkg.json", include_str!("../../specs/dpkg.json")),
     ("du.json", include_str!("../../specs/du.json")),
+    ("eslint.json", include_str!("../../specs/eslint.json")),
+    ("expand.json", include_str!("../../specs/expand.json")),
     ("export.json", include_str!("../../specs/export.json")),
+    ("fc.json", include_str!("../../specs/fc.json")),
     ("fd.json", include_str!("../../specs/fd.json")),
     ("find.json", include_str!("../../specs/find.json")),
+    ("findstr.json", include_str!("../../specs/findstr.json")),
     (
         "firewall-cmd.json",
         include_str!("../../specs/firewall-cmd.json"),
@@ -161,8 +297,11 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("git.json", include_str!("../../specs/git.json")),
     ("godot.json", include_str!("../../specs/godot.json")),
     ("godot4.json", include_str!("../../specs/godot4.json")),
+    ("gpresult.json", include_str!("../../specs/gpresult.json")),
+    ("gpupdate.json", include_str!("../../specs/gpupdate.json")),
     ("gradle.json", include_str!("../../specs/gradle.json")),
     ("grep.json", include_str!("../../specs/grep.json")),
+    ("gunicorn.json", include_str!("../../specs/gunicorn.json")),
     (
         "hostnamectl.json",
         include_str!("../../specs/hostnamectl.json"),
@@ -185,14 +324,18 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("jq.json", include_str!("../../specs/jq.json")),
     ("jshell.json", include_str!("../../specs/jshell.json")),
     ("jstat.json", include_str!("../../specs/jstat.json")),
+    ("jupyter.json", include_str!("../../specs/jupyter.json")),
     ("keytool.json", include_str!("../../specs/keytool.json")),
     ("kill.json", include_str!("../../specs/kill.json")),
     ("kubectl.json", include_str!("../../specs/kubectl.json")),
+    ("laravel.json", include_str!("../../specs/laravel.json")),
     ("less.json", include_str!("../../specs/less.json")),
     ("ls.json", include_str!("../../specs/ls.json")),
     ("lsblk.json", include_str!("../../specs/lsblk.json")),
     ("make.json", include_str!("../../specs/make.json")),
+    ("mamba.json", include_str!("../../specs/mamba.json")),
     ("mkdir.json", include_str!("../../specs/mkdir.json")),
+    ("more.json", include_str!("../../specs/more.json")),
     ("mount.json", include_str!("../../specs/mount.json")),
     ("move.json", include_str!("../../specs/move.json")),
     ("mv.json", include_str!("../../specs/mv.json")),
@@ -206,6 +349,8 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("ninja.json", include_str!("../../specs/ninja.json")),
     ("node.json", include_str!("../../specs/node.json")),
     ("npm.json", include_str!("../../specs/npm.json")),
+    ("npx.json", include_str!("../../specs/npx.json")),
+    ("nvm.json", include_str!("../../specs/nvm.json")),
     ("opencode.json", include_str!("../../specs/opencode.json")),
     ("pacman.json", include_str!("../../specs/pacman.json")),
     ("php.json", include_str!("../../specs/php.json")),
@@ -215,12 +360,19 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("pint.json", include_str!("../../specs/pint.json")),
     ("pip.json", include_str!("../../specs/pip.json")),
     ("pip3.json", include_str!("../../specs/pip3.json")),
+    ("pipenv.json", include_str!("../../specs/pipenv.json")),
     ("pipx.json", include_str!("../../specs/pipx.json")),
     ("pnpm.json", include_str!("../../specs/pnpm.json")),
     ("podman.json", include_str!("../../specs/podman.json")),
     ("poetry.json", include_str!("../../specs/poetry.json")),
+    (
+        "powershell.json",
+        include_str!("../../specs/powershell.json"),
+    ),
+    ("prettier.json", include_str!("../../specs/prettier.json")),
     ("ps.json", include_str!("../../specs/ps.json")),
     ("psalm.json", include_str!("../../specs/psalm.json")),
+    ("pwsh.json", include_str!("../../specs/pwsh.json")),
     ("pyenv.json", include_str!("../../specs/pyenv.json")),
     ("pytest.json", include_str!("../../specs/pytest.json")),
     ("python.json", include_str!("../../specs/python.json")),
@@ -234,8 +386,11 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("ruff.json", include_str!("../../specs/ruff.json")),
     ("rustc.json", include_str!("../../specs/rustc.json")),
     ("sc.json", include_str!("../../specs/sc.json")),
+    ("schtasks.json", include_str!("../../specs/schtasks.json")),
+    ("scoop.json", include_str!("../../specs/scoop.json")),
     ("scp.json", include_str!("../../specs/scp.json")),
     ("sed.json", include_str!("../../specs/sed.json")),
+    ("setx.json", include_str!("../../specs/setx.json")),
     ("snap.json", include_str!("../../specs/snap.json")),
     ("source.json", include_str!("../../specs/source.json")),
     ("ss.json", include_str!("../../specs/ss.json")),
@@ -243,6 +398,10 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("start.json", include_str!("../../specs/start.json")),
     ("symfony.json", include_str!("../../specs/symfony.json")),
     ("systemctl.json", include_str!("../../specs/systemctl.json")),
+    (
+        "systeminfo.json",
+        include_str!("../../specs/systeminfo.json"),
+    ),
     ("tar.json", include_str!("../../specs/tar.json")),
     ("taskkill.json", include_str!("../../specs/taskkill.json")),
     ("tasklist.json", include_str!("../../specs/tasklist.json")),
@@ -251,6 +410,8 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("touch.json", include_str!("../../specs/touch.json")),
     ("tox.json", include_str!("../../specs/tox.json")),
     ("tracert.json", include_str!("../../specs/tracert.json")),
+    ("tree.json", include_str!("../../specs/tree.json")),
+    ("tsc.json", include_str!("../../specs/tsc.json")),
     ("type.json", include_str!("../../specs/type.json")),
     ("ufw.json", include_str!("../../specs/ufw.json")),
     ("umount.json", include_str!("../../specs/umount.json")),
@@ -259,15 +420,19 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("useradd.json", include_str!("../../specs/useradd.json")),
     ("usermod.json", include_str!("../../specs/usermod.json")),
     ("uv.json", include_str!("../../specs/uv.json")),
+    ("uvicorn.json", include_str!("../../specs/uvicorn.json")),
     ("vim.json", include_str!("../../specs/vim.json")),
     (
         "virtualenv.json",
         include_str!("../../specs/virtualenv.json"),
     ),
     ("vite.json", include_str!("../../specs/vite.json")),
+    ("webpack.json", include_str!("../../specs/webpack.json")),
     ("wget.json", include_str!("../../specs/wget.json")),
     ("where.json", include_str!("../../specs/where.json")),
+    ("winget.json", include_str!("../../specs/winget.json")),
     ("wmic.json", include_str!("../../specs/wmic.json")),
+    ("wsl.json", include_str!("../../specs/wsl.json")),
     ("xcopy.json", include_str!("../../specs/xcopy.json")),
     ("yarn.json", include_str!("../../specs/yarn.json")),
     ("yq.json", include_str!("../../specs/yq.json")),

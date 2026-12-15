@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "command": "Get-WinEvent",
+  "description": "Get event log records and event log information",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-LogName"], "arg": "string", "description": "Name of the event log from which to get events"},
+    {"names": ["-Path"], "arg": "file", "description": "Path to an event log file to read"},
+    {"names": ["-FilterHashtable"], "arg": "string", "description": "Hashtable defining a structured event filter"},
+    {"names": ["-FilterXml"], "arg": "string", "description": "XML string defining an event filter"},
+    {"names": ["-FilterXPath"], "arg": "string", "description": "XPath query defining an event filter"},
+    {"names": ["-ComputerName"], "arg": "string", "description": "Computer from which to retrieve events"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for accessing remote event logs"},
+    {"names": ["-MaxEvents"], "arg": "string", "description": "Maximum number of events to return"},
+    {"names": ["-Oldest"], "arg": "none", "description": "Return events starting from the oldest record"},
+    {"names": ["-ListLog"], "arg": "string", "description": "List event logs matching the specified name"},
+    {"names": ["-ListProvider"], "arg": "string", "description": "List event providers matching the specified name"},
+    {"names": ["-ProviderName"], "arg": "string", "description": "Event provider that generated the events"},
+    {"names": ["-SuppressHashFilter"], "arg": "string", "description": "Hashtable of properties to exclude from the filter"},
+    {"names": ["-Force"], "arg": "none", "description": "Get debug and analytic logs in addition to standard logs"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Event log name, provider, or filter to query"}
+  ]
+}

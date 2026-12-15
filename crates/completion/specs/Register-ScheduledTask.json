@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "command": "Register-ScheduledTask",
+  "description": "Create and register a scheduled task on the system",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-TaskName"], "arg": "string", "description": "Name of the scheduled task to create"},
+    {"names": ["-TaskPath"], "arg": "string", "description": "Folder path in which to register the task"},
+    {"names": ["-Action"], "arg": "string", "description": "Action object or objects performed by the task"},
+    {"names": ["-Trigger"], "arg": "string", "description": "Trigger object or objects that start the task"},
+    {"names": ["-Settings"], "arg": "string", "description": "Settings object controlling task behavior"},
+    {"names": ["-Principal"], "arg": "string", "description": "Principal object defining security context for the task"},
+    {"names": ["-Description"], "arg": "string", "description": "Description of the scheduled task"},
+    {"names": ["-User"], "arg": "string", "description": "User account under which the task runs"},
+    {"names": ["-Password"], "arg": "string", "description": "Password for the user account"},
+    {"names": ["-RunLevel"], "arg": "choice", "description": "Privilege level at which the task runs", "choices": [
+      {"value": "Limited", "description": "Run with least privileges"},
+      {"value": "Highest", "description": "Run with highest privileges"}
+    ]},
+    {"names": ["-Force"], "arg": "none", "description": "Overwrite an existing scheduled task without prompting"},
+    {"names": ["-Xml"], "arg": "string", "description": "XML definition of the scheduled task"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Task object used to register the task"},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session on which to run the command"},
+    {"names": ["-CimResourceUri"], "arg": "string", "description": "CIM resource URI for remote task registration"},
+    {"names": ["-CimNamespace"], "arg": "string", "description": "CIM namespace for remote task registration"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without making changes"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before registering the task"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the scheduled task to register"}
+  ]
+}

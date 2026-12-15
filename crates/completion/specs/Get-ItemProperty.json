@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "command": "Get-ItemProperty",
+  "description": "Get the properties of a specified item",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Path"], "arg": "file", "description": "Path to the item whose properties are retrieved"},
+    {"names": ["-LiteralPath"], "arg": "string", "description": "Path used literally without wildcard expansion"},
+    {"names": ["-Name"], "arg": "string", "description": "Name of the property or properties to get"},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter path using provider syntax"},
+    {"names": ["-Include"], "arg": "string", "description": "Include only items matching the specified pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude items matching the specified pattern"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for accessing the item"},
+    {"names": ["-Stream"], "arg": "string", "description": "Get the specified alternate data stream"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"},
+    {"names": ["-InformationAction"], "arg": "choice", "description": "Specify action for informational messages", "choices": [
+      {"value": "Continue", "description": "Display informational message and continue"},
+      {"value": "Stop", "description": "Stop on informational message"},
+      {"value": "SilentlyContinue", "description": "Suppress informational message"},
+      {"value": "Ignore", "description": "Ignore informational message"},
+      {"value": "Inquire", "description": "Prompt on informational message"}
+    ]},
+    {"names": ["-InformationVariable"], "arg": "string", "description": "Store informational messages in a variable"}
+  ],
+  "args": [
+    {"type": "file", "description": "Path to the item whose properties are retrieved"}
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "command": "wsl",
+  "description": "Run Linux commands or manage Windows Subsystem for Linux distributions",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["wsl.exe"],
+  "flags": [
+    {"names": ["--help", "-h"], "arg": "none", "description": "Show help information"},
+    {"names": ["--version"], "arg": "none", "description": "Display WSL version information"},
+    {"names": ["--status"], "arg": "none", "description": "Show the status of WSL"},
+    {"names": ["--shutdown"], "arg": "none", "description": "Terminate all running distributions and WSL"},
+    {"names": ["--terminate", "-t"], "arg": "string", "description": "Terminate the specified distribution"},
+    {"names": ["--distribution", "-d"], "arg": "string", "description": "Run in the specified distribution"},
+    {"names": ["--user", "-u"], "arg": "string", "description": "Run as the specified user"},
+    {"names": ["--cd"], "arg": "directory", "description": "Set the working directory for the command"},
+    {"names": ["--exec", "-e"], "arg": "executable", "description": "Execute the command without using the default shell"},
+    {"names": ["--shell-type"], "arg": "choice", "description": "Shell type used to run the command", "choices": [
+      {"value": "standard", "description": "Use the distribution default shell"},
+      {"value": "login", "description": "Use a login shell"},
+      {"value": "none", "description": "Do not use a shell"}
+    ]},
+    {"names": ["--list", "-l"], "arg": "none", "description": "List installed distributions"},
+    {"names": ["--all"], "arg": "none", "description": "Include all distributions in list operations"},
+    {"names": ["--running"], "arg": "none", "description": "List only running distributions"},
+    {"names": ["--verbose", "-v"], "arg": "none", "description": "Show detailed output in list operations"},
+    {"names": ["--set-default", "-s"], "arg": "string", "description": "Set the default distribution"},
+    {"names": ["--set-default-version"], "arg": "string", "description": "Set the default WSL version for new distributions"},
+    {"names": ["--set-version"], "arg": "string", "description": "Change the WSL version of a distribution"},
+    {"names": ["--install"], "arg": "string", "description": "Install a WSL distribution"},
+    {"names": ["--no-distribution"], "arg": "none", "description": "Do not install a distribution during WSL install"},
+    {"names": ["--from-file"], "arg": "file", "description": "Install a distribution from a .wsl file"},
+    {"names": ["--import"], "arg": "string", "description": "Import a distribution from a tar file"},
+    {"names": ["--export"], "arg": "string", "description": "Export a distribution to a tar file"},
+    {"names": ["--unregister"], "arg": "string", "description": "Unregister and delete a distribution"},
+    {"names": ["--mount"], "arg": "string", "description": "Mount a disk image for use in WSL"},
+    {"names": ["--unmount"], "arg": "string", "description": "Unmount a disk image from WSL"},
+    {"names": ["--debug-shell"], "arg": "none", "description": "Start a WSL debug shell"},
+    {"names": ["--system"], "arg": "none", "description": "Run as the WSL system distribution"},
+    {"names": ["--manage"], "arg": "none", "description": "Manage WSL distributions and features"}
+  ],
+  "args": [
+    {"type": "string", "description": "Linux command and arguments to run in WSL"}
+  ]
+}

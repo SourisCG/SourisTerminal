@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "command": "Stop-Job",
+  "description": "Stop one or more PowerShell background jobs",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Id"], "arg": "string", "description": "ID of the job or jobs to stop"},
+    {"names": ["-Name"], "arg": "string", "description": "Name of the job or jobs to stop"},
+    {"names": ["-InstanceId"], "arg": "string", "description": "Instance ID of the job or jobs to stop"},
+    {"names": ["-Job"], "arg": "string", "description": "Job object or objects to stop"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return the job object for each job stopped"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without making changes"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before stopping jobs"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name or ID of the job to stop"}
+  ]
+}

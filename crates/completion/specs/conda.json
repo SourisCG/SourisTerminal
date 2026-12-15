@@ -1,0 +1,2167 @@
+{
+  "version": 1,
+  "command": "conda",
+  "description": "Package and environment manager for data science and Python",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "-V",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show version information and exit"
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ],
+      "arg": "none",
+      "description": "Increase verbosity; may be repeated"
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ],
+      "arg": "none",
+      "description": "Reduce output verbosity"
+    },
+    {
+      "names": [
+        "--json"
+      ],
+      "arg": "none",
+      "description": "Report results as JSON"
+    },
+    {
+      "names": [
+        "--offline"
+      ],
+      "arg": "none",
+      "description": "Use cached repodata without network access"
+    },
+    {
+      "names": [
+        "-y",
+        "--yes"
+      ],
+      "arg": "none",
+      "description": "Automatically answer yes to prompts"
+    },
+    {
+      "names": [
+        "-d",
+        "--dry-run"
+      ],
+      "arg": "none",
+      "description": "Display actions without executing them"
+    },
+    {
+      "names": [
+        "-c",
+        "--channel"
+      ],
+      "arg": "string",
+      "description": "Additional channel to search for packages"
+    },
+    {
+      "names": [
+        "--override-channels"
+      ],
+      "arg": "none",
+      "description": "Do not search default channels"
+    },
+    {
+      "names": [
+        "--use-local"
+      ],
+      "arg": "none",
+      "description": "Use locally built package metadata"
+    },
+    {
+      "names": [
+        "-n",
+        "--name"
+      ],
+      "arg": "string",
+      "description": "Name of the environment"
+    },
+    {
+      "names": [
+        "-p",
+        "--prefix"
+      ],
+      "arg": "directory",
+      "description": "Full path to the environment prefix"
+    },
+    {
+      "names": [
+        "--cwd"
+      ],
+      "arg": "directory",
+      "description": "Current working directory for the command"
+    },
+    {
+      "names": [
+        "--no-plugins"
+      ],
+      "arg": "none",
+      "description": "Disable loading of plugins"
+    },
+    {
+      "names": [
+        "--solver"
+      ],
+      "arg": "choice",
+      "description": "Dependency solver backend to use",
+      "choices": [
+        {
+          "value": "classic",
+          "description": "Use the classic solver"
+        },
+        {
+          "value": "libmamba",
+          "description": "Use the libmamba solver"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--show-channel-urls"
+      ],
+      "arg": "none",
+      "description": "Show channel URLs in output"
+    },
+    {
+      "names": [
+        "--debug"
+      ],
+      "arg": "none",
+      "description": "Show debug output"
+    },
+    {
+      "names": [
+        "--trace"
+      ],
+      "arg": "none",
+      "description": "Show trace output for debugging"
+    }
+  ],
+  "subcommands": {
+    "init": {
+      "description": "Initialize shell support for the command",
+      "flags": [
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Initialize all available shells"
+        },
+        {
+          "names": [
+            "--user"
+          ],
+          "arg": "none",
+          "description": "Initialize for the current user only"
+        },
+        {
+          "names": [
+            "--system"
+          ],
+          "arg": "none",
+          "description": "Initialize system-wide"
+        },
+        {
+          "names": [
+            "--conda"
+          ],
+          "arg": "none",
+          "description": "Initialize conda integration as well"
+        },
+        {
+          "names": [
+            "--no-conda"
+          ],
+          "arg": "none",
+          "description": "Do not initialize conda integration"
+        },
+        {
+          "names": [
+            "--reverse"
+          ],
+          "arg": "none",
+          "description": "Undo shell initialization"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show changes without modifying shell files"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "choice",
+          "description": "Shell to initialize",
+          "choices": [
+            {
+              "value": "bash",
+              "description": "Bash shell"
+            },
+            {
+              "value": "zsh",
+              "description": "Zsh shell"
+            },
+            {
+              "value": "fish",
+              "description": "Fish shell"
+            },
+            {
+              "value": "tcsh",
+              "description": "Tcsh shell"
+            },
+            {
+              "value": "xonsh",
+              "description": "Xonsh shell"
+            },
+            {
+              "value": "powershell",
+              "description": "PowerShell"
+            },
+            {
+              "value": "cmd.exe",
+              "description": "Windows Command Prompt"
+            }
+          ]
+        }
+      ]
+    },
+    "info": {
+      "description": "Display information about the installation and environments",
+      "flags": [
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Show all available information"
+        },
+        {
+          "names": [
+            "--base"
+          ],
+          "arg": "none",
+          "description": "Show the base environment path"
+        },
+        {
+          "names": [
+            "--envs"
+          ],
+          "arg": "none",
+          "description": "List all environments"
+        },
+        {
+          "names": [
+            "--unsatisfied-deps"
+          ],
+          "arg": "none",
+          "description": "List packages with unsatisfied dependencies"
+        },
+        {
+          "names": [
+            "--system"
+          ],
+          "arg": "none",
+          "description": "Show system information"
+        },
+        {
+          "names": [
+            "--license"
+          ],
+          "arg": "none",
+          "description": "Show license information"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output information as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package or environment name to inspect"
+        }
+      ]
+    },
+    "create": {
+      "description": "Create a new environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Name of the new environment"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Path of the new environment"
+        },
+        {
+          "names": [
+            "-c",
+            "--channel"
+          ],
+          "arg": "string",
+          "description": "Channel to search for packages"
+        },
+        {
+          "names": [
+            "--override-channels"
+          ],
+          "arg": "none",
+          "description": "Do not search default channels"
+        },
+        {
+          "names": [
+            "--clone"
+          ],
+          "arg": "string",
+          "description": "Clone an existing environment"
+        },
+        {
+          "names": [
+            "-f",
+            "--file"
+          ],
+          "arg": "file",
+          "description": "Read package specifications from a file"
+        },
+        {
+          "names": [
+            "--no-default-packages"
+          ],
+          "arg": "none",
+          "description": "Do not install default packages"
+        },
+        {
+          "names": [
+            "--only-deps"
+          ],
+          "arg": "none",
+          "description": "Install only dependencies, not requested packages"
+        },
+        {
+          "names": [
+            "--no-deps"
+          ],
+          "arg": "none",
+          "description": "Do not install dependencies"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be installed"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        },
+        {
+          "names": [
+            "--solver"
+          ],
+          "arg": "choice",
+          "description": "Dependency solver backend",
+          "choices": [
+            {
+              "value": "classic",
+              "description": "Use the classic solver"
+            },
+            {
+              "value": "libmamba",
+              "description": "Use the libmamba solver"
+            }
+          ]
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package specifications with optional versions"
+        }
+      ]
+    },
+    "install": {
+      "description": "Install packages into an environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Target environment name"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Target environment path"
+        },
+        {
+          "names": [
+            "-c",
+            "--channel"
+          ],
+          "arg": "string",
+          "description": "Channel to search for packages"
+        },
+        {
+          "names": [
+            "--override-channels"
+          ],
+          "arg": "none",
+          "description": "Do not search default channels"
+        },
+        {
+          "names": [
+            "-f",
+            "--file"
+          ],
+          "arg": "file",
+          "description": "Read package specifications from a file"
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Install all packages from the file"
+        },
+        {
+          "names": [
+            "--revision"
+          ],
+          "arg": "string",
+          "description": "Revert to the specified environment revision"
+        },
+        {
+          "names": [
+            "--freeze-installed"
+          ],
+          "arg": "none",
+          "description": "Do not update already installed packages"
+        },
+        {
+          "names": [
+            "--update-deps"
+          ],
+          "arg": "none",
+          "description": "Update dependencies of installed packages"
+        },
+        {
+          "names": [
+            "--no-deps"
+          ],
+          "arg": "none",
+          "description": "Do not install dependencies"
+        },
+        {
+          "names": [
+            "--only-deps"
+          ],
+          "arg": "none",
+          "description": "Install only dependencies"
+        },
+        {
+          "names": [
+            "--force-reinstall"
+          ],
+          "arg": "none",
+          "description": "Reinstall packages even if already present"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be installed"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        },
+        {
+          "names": [
+            "--solver"
+          ],
+          "arg": "choice",
+          "description": "Dependency solver backend",
+          "choices": [
+            {
+              "value": "classic",
+              "description": "Use the classic solver"
+            },
+            {
+              "value": "libmamba",
+              "description": "Use the libmamba solver"
+            }
+          ]
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package specifications to install"
+        }
+      ]
+    },
+    "update": {
+      "description": "Update packages in an environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Target environment name"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Target environment path"
+        },
+        {
+          "names": [
+            "-c",
+            "--channel"
+          ],
+          "arg": "string",
+          "description": "Channel to search for packages"
+        },
+        {
+          "names": [
+            "--override-channels"
+          ],
+          "arg": "none",
+          "description": "Do not search default channels"
+        },
+        {
+          "names": [
+            "-f",
+            "--file"
+          ],
+          "arg": "file",
+          "description": "Read package specifications from a file"
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Update all installed packages"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be updated"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        },
+        {
+          "names": [
+            "--solver"
+          ],
+          "arg": "choice",
+          "description": "Dependency solver backend",
+          "choices": [
+            {
+              "value": "classic",
+              "description": "Use the classic solver"
+            },
+            {
+              "value": "libmamba",
+              "description": "Use the libmamba solver"
+            }
+          ]
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package specifications to update"
+        }
+      ]
+    },
+    "upgrade": {
+      "description": "Upgrade packages in an environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Target environment name"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Target environment path"
+        },
+        {
+          "names": [
+            "-c",
+            "--channel"
+          ],
+          "arg": "string",
+          "description": "Channel to search for packages"
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Upgrade all installed packages"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be upgraded"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package specifications to upgrade"
+        }
+      ]
+    },
+    "remove": {
+      "description": "Remove packages from an environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Target environment name"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Target environment path"
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Remove all packages from the environment"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be removed"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        },
+        {
+          "names": [
+            "--force"
+          ],
+          "arg": "none",
+          "description": "Force removal even with dependency conflicts"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package names to remove"
+        }
+      ]
+    },
+    "uninstall": {
+      "description": "Remove packages from an environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Target environment name"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Target environment path"
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Remove all packages from the environment"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be removed"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package names to remove"
+        }
+      ]
+    },
+    "list": {
+      "description": "List installed packages in an environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Environment name to list"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Environment path to list"
+        },
+        {
+          "names": [
+            "--show-channel-urls"
+          ],
+          "arg": "none",
+          "description": "Show channel URLs for each package"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output package list as JSON"
+        },
+        {
+          "names": [
+            "--explicit"
+          ],
+          "arg": "none",
+          "description": "List packages in explicit requirement format"
+        },
+        {
+          "names": [
+            "--md5"
+          ],
+          "arg": "none",
+          "description": "Include MD5 hashes in explicit output"
+        },
+        {
+          "names": [
+            "--sha256"
+          ],
+          "arg": "none",
+          "description": "Include SHA256 hashes in explicit output"
+        },
+        {
+          "names": [
+            "--revisions"
+          ],
+          "arg": "none",
+          "description": "List environment revisions"
+        },
+        {
+          "names": [
+            "--reverse"
+          ],
+          "arg": "none",
+          "description": "Reverse the order of listed packages"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Regular expression matching package names"
+        }
+      ]
+    },
+    "search": {
+      "description": "Search packages in configured channels",
+      "flags": [
+        {
+          "names": [
+            "-c",
+            "--channel"
+          ],
+          "arg": "string",
+          "description": "Channel to search"
+        },
+        {
+          "names": [
+            "--override-channels"
+          ],
+          "arg": "none",
+          "description": "Do not search default channels"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output search results as JSON"
+        },
+        {
+          "names": [
+            "--info"
+          ],
+          "arg": "none",
+          "description": "Show package detail information"
+        },
+        {
+          "names": [
+            "--platform"
+          ],
+          "arg": "choice",
+          "description": "Platform to search for packages",
+          "choices": [
+            {
+              "value": "linux-64",
+              "description": "Linux 64-bit"
+            },
+            {
+              "value": "linux-aarch64",
+              "description": "Linux ARM64"
+            },
+            {
+              "value": "osx-64",
+              "description": "macOS 64-bit"
+            },
+            {
+              "value": "osx-arm64",
+              "description": "macOS Apple Silicon"
+            },
+            {
+              "value": "win-64",
+              "description": "Windows 64-bit"
+            },
+            {
+              "value": "win-arm64",
+              "description": "Windows ARM64"
+            },
+            {
+              "value": "noarch",
+              "description": "Platform-independent packages"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--subdir"
+          ],
+          "arg": "string",
+          "description": "Subdirectory to search"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package name or match spec"
+        }
+      ]
+    },
+    "clean": {
+      "description": "Remove cached packages, indexes, and temporary files",
+      "flags": [
+        {
+          "names": [
+            "-a",
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Remove all caches and temporary files"
+        },
+        {
+          "names": [
+            "-i",
+            "--index-cache"
+          ],
+          "arg": "none",
+          "description": "Remove the repodata index cache"
+        },
+        {
+          "names": [
+            "-p",
+            "--packages"
+          ],
+          "arg": "none",
+          "description": "Remove unused extracted packages"
+        },
+        {
+          "names": [
+            "-t",
+            "--tarballs"
+          ],
+          "arg": "none",
+          "description": "Remove downloaded package tarballs"
+        },
+        {
+          "names": [
+            "-f",
+            "--force-pkgs-dirs"
+          ],
+          "arg": "none",
+          "description": "Force removal of all package cache directories"
+        },
+        {
+          "names": [
+            "-c",
+            "--tempfiles"
+          ],
+          "arg": "none",
+          "description": "Remove temporary files and directories"
+        },
+        {
+          "names": [
+            "-l",
+            "--logfiles"
+          ],
+          "arg": "none",
+          "description": "Remove log files"
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "arg": "none",
+          "description": "Automatically answer yes to prompts"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be removed"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        }
+      ]
+    },
+    "config": {
+      "description": "Read and modify configuration values",
+      "flags": [
+        {
+          "names": [
+            "--show"
+          ],
+          "arg": "none",
+          "description": "Show configuration values"
+        },
+        {
+          "names": [
+            "--show-sources"
+          ],
+          "arg": "none",
+          "description": "Show configuration sources"
+        },
+        {
+          "names": [
+            "--validate"
+          ],
+          "arg": "none",
+          "description": "Validate configuration files"
+        },
+        {
+          "names": [
+            "--describe"
+          ],
+          "arg": "none",
+          "description": "Describe the specified configuration key"
+        },
+        {
+          "names": [
+            "--write-default"
+          ],
+          "arg": "none",
+          "description": "Write the default configuration to a file"
+        },
+        {
+          "names": [
+            "--get"
+          ],
+          "arg": "string",
+          "description": "Get the value of a configuration key"
+        },
+        {
+          "names": [
+            "--set"
+          ],
+          "arg": "string",
+          "description": "Set a configuration key to a value"
+        },
+        {
+          "names": [
+            "--add"
+          ],
+          "arg": "string",
+          "description": "Add a value to a sequence configuration key"
+        },
+        {
+          "names": [
+            "--prepend"
+          ],
+          "arg": "string",
+          "description": "Prepend a value to a sequence configuration key"
+        },
+        {
+          "names": [
+            "--append"
+          ],
+          "arg": "string",
+          "description": "Append a value to a sequence configuration key"
+        },
+        {
+          "names": [
+            "--remove"
+          ],
+          "arg": "string",
+          "description": "Remove a value from a sequence configuration key"
+        },
+        {
+          "names": [
+            "--remove-key"
+          ],
+          "arg": "string",
+          "description": "Remove a configuration key"
+        },
+        {
+          "names": [
+            "--stdin"
+          ],
+          "arg": "none",
+          "description": "Read configuration keys from standard input"
+        },
+        {
+          "names": [
+            "--file"
+          ],
+          "arg": "file",
+          "description": "Configuration file to modify"
+        },
+        {
+          "names": [
+            "--system"
+          ],
+          "arg": "none",
+          "description": "Modify the system configuration file"
+        },
+        {
+          "names": [
+            "--env"
+          ],
+          "arg": "none",
+          "description": "Modify the active environment configuration"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output configuration as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Configuration key and optional value"
+        }
+      ]
+    },
+    "run": {
+      "description": "Run an executable in a conda environment",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Environment name in which to run"
+        },
+        {
+          "names": [
+            "-p",
+            "--prefix"
+          ],
+          "arg": "directory",
+          "description": "Environment prefix in which to run"
+        },
+        {
+          "names": [
+            "--cwd"
+          ],
+          "arg": "directory",
+          "description": "Working directory for the command"
+        },
+        {
+          "names": [
+            "--live-stream"
+          ],
+          "arg": "none",
+          "description": "Stream output directly to the terminal"
+        },
+        {
+          "names": [
+            "--no-capture-output"
+          ],
+          "arg": "none",
+          "description": "Do not capture stdout and stderr"
+        },
+        {
+          "names": [
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Run in development mode"
+        },
+        {
+          "names": [
+            "--debug-wrapper-scripts"
+          ],
+          "arg": "none",
+          "description": "Echo wrapper script commands"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "executable",
+          "description": "Executable to run"
+        },
+        {
+          "type": "string",
+          "description": "Arguments passed to the executable"
+        }
+      ]
+    },
+    "activate": {
+      "description": "Activate an environment in the current shell",
+      "flags": [
+        {
+          "names": [
+            "--stack"
+          ],
+          "arg": "none",
+          "description": "Stack the environment on top of the current one"
+        },
+        {
+          "names": [
+            "--no-stack"
+          ],
+          "arg": "none",
+          "description": "Do not stack environments"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Environment name or path to activate"
+        }
+      ]
+    },
+    "deactivate": {
+      "description": "Deactivate the current environment"
+    },
+    "env": {
+      "description": "Create and manage named environments",
+      "subcommands": {
+        "list": {
+          "description": "List all environments",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output environments as JSON"
+            },
+            {
+              "names": [
+                "--quiet"
+              ],
+              "arg": "none",
+              "description": "Show only environment paths"
+            }
+          ]
+        },
+        "create": {
+          "description": "Create an environment from a YAML file",
+          "flags": [
+            {
+              "names": [
+                "-n",
+                "--name"
+              ],
+              "arg": "string",
+              "description": "Name of the new environment"
+            },
+            {
+              "names": [
+                "-p",
+                "--prefix"
+              ],
+              "arg": "directory",
+              "description": "Path of the new environment"
+            },
+            {
+              "names": [
+                "-f",
+                "--file"
+              ],
+              "arg": "file",
+              "description": "Path to the environment YAML file"
+            },
+            {
+              "names": [
+                "-c",
+                "--channel"
+              ],
+              "arg": "string",
+              "description": "Channel to search for packages"
+            },
+            {
+              "names": [
+                "--override-channels"
+              ],
+              "arg": "none",
+              "description": "Do not search default channels"
+            },
+            {
+              "names": [
+                "--clone"
+              ],
+              "arg": "string",
+              "description": "Clone an existing environment"
+            },
+            {
+              "names": [
+                "--no-default-packages"
+              ],
+              "arg": "none",
+              "description": "Do not install default packages"
+            },
+            {
+              "names": [
+                "--yes"
+              ],
+              "arg": "none",
+              "description": "Automatically answer yes to prompts"
+            },
+            {
+              "names": [
+                "--dry-run"
+              ],
+              "arg": "none",
+              "description": "Show what would be installed"
+            },
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output results as JSON"
+            },
+            {
+              "names": [
+                "--solver"
+              ],
+              "arg": "choice",
+              "description": "Dependency solver backend",
+              "choices": [
+                {
+                  "value": "classic",
+                  "description": "Use the classic solver"
+                },
+                {
+                  "value": "libmamba",
+                  "description": "Use the libmamba solver"
+                }
+              ]
+            }
+          ]
+        },
+        "remove": {
+          "description": "Remove an environment",
+          "flags": [
+            {
+              "names": [
+                "-n",
+                "--name"
+              ],
+              "arg": "string",
+              "description": "Environment name to remove"
+            },
+            {
+              "names": [
+                "-p",
+                "--prefix"
+              ],
+              "arg": "directory",
+              "description": "Environment path to remove"
+            },
+            {
+              "names": [
+                "--all"
+              ],
+              "arg": "none",
+              "description": "Remove all environments"
+            },
+            {
+              "names": [
+                "--yes"
+              ],
+              "arg": "none",
+              "description": "Automatically answer yes to prompts"
+            },
+            {
+              "names": [
+                "--dry-run"
+              ],
+              "arg": "none",
+              "description": "Show what would be removed"
+            },
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output results as JSON"
+            }
+          ]
+        },
+        "export": {
+          "description": "Export an environment to a YAML or JSON file",
+          "flags": [
+            {
+              "names": [
+                "-n",
+                "--name"
+              ],
+              "arg": "string",
+              "description": "Environment name to export"
+            },
+            {
+              "names": [
+                "-p",
+                "--prefix"
+              ],
+              "arg": "directory",
+              "description": "Environment path to export"
+            },
+            {
+              "names": [
+                "-f",
+                "--file"
+              ],
+              "arg": "file",
+              "description": "Output file path"
+            },
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Export in JSON format"
+            },
+            {
+              "names": [
+                "--from-history"
+              ],
+              "arg": "none",
+              "description": "Include only explicitly requested packages"
+            },
+            {
+              "names": [
+                "--no-builds"
+              ],
+              "arg": "none",
+              "description": "Remove build strings from package specs"
+            }
+          ]
+        },
+        "update": {
+          "description": "Update an environment from a YAML file",
+          "flags": [
+            {
+              "names": [
+                "-n",
+                "--name"
+              ],
+              "arg": "string",
+              "description": "Environment name to update"
+            },
+            {
+              "names": [
+                "-p",
+                "--prefix"
+              ],
+              "arg": "directory",
+              "description": "Environment path to update"
+            },
+            {
+              "names": [
+                "-f",
+                "--file"
+              ],
+              "arg": "file",
+              "description": "Path to the environment YAML file"
+            },
+            {
+              "names": [
+                "--prune"
+              ],
+              "arg": "none",
+              "description": "Remove installed packages not in the environment file"
+            },
+            {
+              "names": [
+                "--yes"
+              ],
+              "arg": "none",
+              "description": "Automatically answer yes to prompts"
+            },
+            {
+              "names": [
+                "--dry-run"
+              ],
+              "arg": "none",
+              "description": "Show what would be updated"
+            },
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output results as JSON"
+            },
+            {
+              "names": [
+                "--solver"
+              ],
+              "arg": "choice",
+              "description": "Dependency solver backend",
+              "choices": [
+                {
+                  "value": "classic",
+                  "description": "Use the classic solver"
+                },
+                {
+                  "value": "libmamba",
+                  "description": "Use the libmamba solver"
+                }
+              ]
+            }
+          ],
+          "args": [
+            {
+              "type": "file",
+              "description": "Environment YAML file"
+            }
+          ]
+        },
+        "config": {
+          "description": "Configure environment variables",
+          "subcommands": {
+            "vars": {
+              "description": "Manage environment variables for an environment",
+              "subcommands": {
+                "list": {
+                  "description": "List environment variables",
+                  "flags": [
+                    {
+                      "names": [
+                        "-n",
+                        "--name"
+                      ],
+                      "arg": "string",
+                      "description": "Environment name"
+                    },
+                    {
+                      "names": [
+                        "-p",
+                        "--prefix"
+                      ],
+                      "arg": "directory",
+                      "description": "Environment path"
+                    },
+                    {
+                      "names": [
+                        "--json"
+                      ],
+                      "arg": "none",
+                      "description": "Output variables as JSON"
+                    }
+                  ]
+                },
+                "set": {
+                  "description": "Set environment variables",
+                  "flags": [
+                    {
+                      "names": [
+                        "-n",
+                        "--name"
+                      ],
+                      "arg": "string",
+                      "description": "Environment name"
+                    },
+                    {
+                      "names": [
+                        "-p",
+                        "--prefix"
+                      ],
+                      "arg": "directory",
+                      "description": "Environment path"
+                    }
+                  ],
+                  "args": [
+                    {
+                      "type": "string",
+                      "description": "KEY=VALUE pairs"
+                    }
+                  ]
+                },
+                "unset": {
+                  "description": "Unset environment variables",
+                  "flags": [
+                    {
+                      "names": [
+                        "-n",
+                        "--name"
+                      ],
+                      "arg": "string",
+                      "description": "Environment name"
+                    },
+                    {
+                      "names": [
+                        "-p",
+                        "--prefix"
+                      ],
+                      "arg": "directory",
+                      "description": "Environment path"
+                    }
+                  ],
+                  "args": [
+                    {
+                      "type": "string",
+                      "description": "Variable names to unset"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.posix": {
+      "description": "Shell integration helpers for posix",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.bash": {
+      "description": "Shell integration helpers for bash",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.zsh": {
+      "description": "Shell integration helpers for zsh",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.fish": {
+      "description": "Shell integration helpers for fish",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.tcsh": {
+      "description": "Shell integration helpers for tcsh",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.xonsh": {
+      "description": "Shell integration helpers for xonsh",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.powershell": {
+      "description": "Shell integration helpers for powershell",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    },
+    "shell.cmd.exe": {
+      "description": "Shell integration helpers for cmd.exe",
+      "subcommands": {
+        "hook": {
+          "description": "Print the shell hook script used by shell initialization",
+          "flags": [
+            {
+              "names": [
+                "--dev"
+              ],
+              "arg": "none",
+              "description": "Use development mode"
+            }
+          ]
+        },
+        "activate": {
+          "description": "Print shell code to activate an environment",
+          "flags": [
+            {
+              "names": [
+                "--stack"
+              ],
+              "arg": "none",
+              "description": "Stack the environment on top of the current one"
+            },
+            {
+              "names": [
+                "--no-stack"
+              ],
+              "arg": "none",
+              "description": "Do not stack environments"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Environment name or path to activate"
+            }
+          ]
+        },
+        "deactivate": {
+          "description": "Print shell code to deactivate the current environment",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output deactivation data as JSON"
+            }
+          ]
+        },
+        "reactivate": {
+          "description": "Print shell code to reactivate the currently active environment"
+        }
+      }
+    }
+  }
+}

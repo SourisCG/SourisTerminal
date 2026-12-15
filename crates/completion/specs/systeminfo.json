@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "command": "systeminfo",
+  "description": "Display operating system and hardware configuration information",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["systeminfo.exe"],
+  "flags": [
+    {"names": ["/FO"], "arg": "choice", "description": "Output format for the information", "choices": [
+      {"value": "TABLE", "description": "Tabular format"},
+      {"value": "LIST", "description": "List format"},
+      {"value": "CSV", "description": "Comma-separated values format"}
+    ]},
+    {"names": ["/NH"], "arg": "none", "description": "Suppress column headings in output"},
+    {"names": ["/S"], "arg": "string", "description": "Remote computer on which to query information"},
+    {"names": ["/U"], "arg": "string", "description": "User account for the remote connection"},
+    {"names": ["/P"], "arg": "string", "description": "Password for the remote user account"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": []
+}

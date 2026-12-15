@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "command": "winget",
+  "description": "Install and manage Windows applications with Windows Package Manager",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["winget.exe"],
+  "flags": [
+    {"names": ["--version", "-v"], "arg": "none", "description": "Display the winget version"},
+    {"names": ["--info"], "arg": "none", "description": "Display winget diagnostic information"},
+    {"names": ["--help", "-?"], "arg": "none", "description": "Show help information"},
+    {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"},
+    {"names": ["--no-progress"], "arg": "none", "description": "Hide progress bars during operations"},
+    {"names": ["--verbose"], "arg": "none", "description": "Show verbose logging output"},
+    {"names": ["--wait"], "arg": "none", "description": "Wait for the command to finish before returning"},
+    {"names": ["--source"], "arg": "string", "description": "Source repository to use"},
+    {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install an application package",
+      "flags": [
+        {"names": ["--id"], "arg": "string", "description": "Package identifier"},
+        {"names": ["--name"], "arg": "string", "description": "Package name"},
+        {"names": ["--moniker"], "arg": "string", "description": "Package moniker"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to search"},
+        {"names": ["--exact", "-e"], "arg": "none", "description": "Require an exact match on query"},
+        {"names": ["--version"], "arg": "string", "description": "Specify the package version"},
+        {"names": ["--scope"], "arg": "choice", "description": "Installation scope", "choices": [
+          {"value": "user", "description": "Install for the current user"},
+          {"value": "machine", "description": "Install for all users"}
+        ]},
+        {"names": ["--silent", "-h"], "arg": "none", "description": "Install silently"},
+        {"names": ["--force"], "arg": "none", "description": "Override installed package checks"},
+        {"names": ["--accept-package-agreements"], "arg": "none", "description": "Accept package license agreements automatically"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"},
+        {"names": ["--no-upgrade"], "arg": "none", "description": "Skip upgrading if already installed"},
+        {"names": ["--ignore-security-hash"], "arg": "none", "description": "Ignore installer hash check failures"},
+        {"names": ["--skip-dependencies"], "arg": "none", "description": "Skip installing package dependencies"},
+        {"names": ["--location", "-l"], "arg": "directory", "description": "Installation location"},
+        {"names": ["--override"], "arg": "string", "description": "Override installer arguments"},
+        {"names": ["--log"], "arg": "file", "description": "Path to the installation log file"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": [{"type": "string", "description": "Package query"}]
+    },
+    "search": {
+      "description": "Search for application packages",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to search"},
+        {"names": ["--exact", "-e"], "arg": "none", "description": "Require an exact match"},
+        {"names": ["--count"], "arg": "string", "description": "Maximum number of results to return"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": [{"type": "string", "description": "Package search query"}]
+    },
+    "list": {
+      "description": "List installed application packages",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Filter installed packages by source"},
+        {"names": ["--exact", "-e"], "arg": "none", "description": "Require an exact match"},
+        {"names": ["--name"], "arg": "string", "description": "Filter by package name"},
+        {"names": ["--id"], "arg": "string", "description": "Filter by package identifier"},
+        {"names": ["--upgrade-available", "-u"], "arg": "none", "description": "List only packages with available upgrades"},
+        {"names": ["--include-unknown"], "arg": "none", "description": "Include packages with unknown versions"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": []
+    },
+    "show": {
+      "description": "Show details for an application package",
+      "flags": [
+        {"names": ["--id"], "arg": "string", "description": "Package identifier"},
+        {"names": ["--name"], "arg": "string", "description": "Package name"},
+        {"names": ["--moniker"], "arg": "string", "description": "Package moniker"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to query"},
+        {"names": ["--exact", "-e"], "arg": "none", "description": "Require an exact match"},
+        {"names": ["--version"], "arg": "string", "description": "Specify the package version"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": [{"type": "string", "description": "Package query"}]
+    },
+    "upgrade": {
+      "description": "Upgrade installed application packages",
+      "flags": [
+        {"names": ["--id"], "arg": "string", "description": "Package identifier"},
+        {"names": ["--name"], "arg": "string", "description": "Package name"},
+        {"names": ["--all"], "arg": "none", "description": "Upgrade all installed packages"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to use"},
+        {"names": ["--exact", "-e"], "arg": "none", "description": "Require an exact match"},
+        {"names": ["--silent", "-h"], "arg": "none", "description": "Run installer silently"},
+        {"names": ["--force"], "arg": "none", "description": "Force the upgrade operation"},
+        {"names": ["--accept-package-agreements"], "arg": "none", "description": "Accept package license agreements automatically"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"},
+        {"names": ["--include-unknown"], "arg": "none", "description": "Include packages with unknown versions"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": [{"type": "string", "description": "Package query to upgrade"}]
+    },
+    "uninstall": {
+      "description": "Uninstall an application package",
+      "flags": [
+        {"names": ["--id"], "arg": "string", "description": "Package identifier"},
+        {"names": ["--name"], "arg": "string", "description": "Package name"},
+        {"names": ["--moniker"], "arg": "string", "description": "Package moniker"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to use"},
+        {"names": ["--exact", "-e"], "arg": "none", "description": "Require an exact match"},
+        {"names": ["--version"], "arg": "string", "description": "Specify the package version"},
+        {"names": ["--silent", "-h"], "arg": "none", "description": "Run uninstaller silently"},
+        {"names": ["--force"], "arg": "none", "description": "Force the uninstall operation"},
+        {"names": ["--purge"], "arg": "none", "description": "Delete all files in the package install directory"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": [{"type": "string", "description": "Package query to uninstall"}]
+    },
+    "export": {
+      "description": "Export installed packages to a file",
+      "flags": [
+        {"names": ["--output", "-o"], "arg": "file", "description": "Path of the export file"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to export from"},
+        {"names": ["--include-versions"], "arg": "none", "description": "Include package versions in the export"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"}
+      ],
+      "args": []
+    },
+    "import": {
+      "description": "Import packages from an export file",
+      "flags": [
+        {"names": ["--import-file"], "arg": "file", "description": "Path of the file to import"},
+        {"names": ["--ignore-unavailable"], "arg": "none", "description": "Skip packages that are unavailable"},
+        {"names": ["--ignore-versions"], "arg": "none", "description": "Install latest versions instead of imported versions"},
+        {"names": ["--accept-package-agreements"], "arg": "none", "description": "Accept package license agreements automatically"},
+        {"names": ["--accept-source-agreements"], "arg": "none", "description": "Accept source license agreements automatically"},
+        {"names": ["--disable-interactivity"], "arg": "none", "description": "Disable interactive prompts"}
+      ],
+      "args": [{"type": "file", "description": "Package export file to import"}]
+    },
+    "source": {
+      "description": "Manage package sources",
+      "subcommands": {
+        "list": {"description": "List configured package sources"},
+        "add": {"description": "Add a package source"},
+        "remove": {"description": "Remove a package source"},
+        "update": {"description": "Update a package source"},
+        "reset": {"description": "Reset package sources to defaults"}
+      },
+      "args": [{"type": "string", "description": "Source name"}]
+    },
+    "settings": {
+      "description": "Open or modify winget settings",
+      "flags": [
+        {"names": ["--enable"], "arg": "string", "description": "Enable a specific setting"},
+        {"names": ["--disable"], "arg": "string", "description": "Disable a specific setting"},
+        {"names": ["--list"], "arg": "none", "description": "List available settings"}
+      ],
+      "args": []
+    },
+    "hash": {
+      "description": "Compute the hash of an installer file",
+      "flags": [
+        {"names": ["--file"], "arg": "file", "description": "Path to the installer file"},
+        {"names": ["--msi"], "arg": "none", "description": "Treat the file as an MSI installer"},
+        {"names": ["--certificate"], "arg": "none", "description": "Include the signing certificate hash"}
+      ],
+      "args": [{"type": "file", "description": "Installer file to hash"}]
+    },
+    "pin": {
+      "description": "Manage package version pins",
+      "subcommands": {
+        "list": {"description": "List pinned packages"},
+        "add": {"description": "Pin a package to a version"},
+        "remove": {"description": "Remove a package pin"},
+        "reset": {"description": "Reset all package pins"}
+      },
+      "args": [{"type": "string", "description": "Package identifier"}]
+    },
+    "validate": {
+      "description": "Validate a package manifest",
+      "flags": [
+        {"names": ["--manifest"], "arg": "directory", "description": "Directory containing the manifest"},
+        {"names": ["--winget-version"], "arg": "string", "description": "Minimum winget version to validate against"}
+      ],
+      "args": [{"type": "file", "description": "Manifest file to validate"}]
+    },
+    "features": {
+      "description": "Show winget experimental features",
+      "flags": [
+        {"names": ["--list"], "arg": "none", "description": "List available experimental features"},
+        {"names": ["--enable"], "arg": "string", "description": "Enable an experimental feature"},
+        {"names": ["--disable"], "arg": "string", "description": "Disable an experimental feature"}
+      ],
+      "args": []
+    }
+  },
+  "args": []
+}

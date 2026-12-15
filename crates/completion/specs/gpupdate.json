@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "command": "gpupdate",
+  "description": "Refresh local and Active Directory group policy settings",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["gpupdate.exe"],
+  "flags": [
+    {"names": ["/Target"], "arg": "choice", "description": "Policy target to update", "choices": [
+      {"value": "Computer", "description": "Update computer policy settings"},
+      {"value": "User", "description": "Update user policy settings"}
+    ]},
+    {"names": ["/Force"], "arg": "none", "description": "Reapply all policy settings even if unchanged"},
+    {"names": ["/Wait"], "arg": "string", "description": "Wait for policy processing to finish up to specified seconds"},
+    {"names": ["/Logoff"], "arg": "none", "description": "Log off after user policy updates are applied"},
+    {"names": ["/Boot"], "arg": "none", "description": "Restart after computer policy updates are applied"},
+    {"names": ["/Sync"], "arg": "none", "description": "Apply policy synchronously before returning"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": []
+}

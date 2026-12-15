@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "command": "eslint",
+  "description": "Lint JavaScript and TypeScript files with pluggable rules",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "-v",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show ESLint version and exit"
+    },
+    {
+      "names": [
+        "--init"
+      ],
+      "arg": "none",
+      "description": "Run the configuration initialization wizard"
+    },
+    {
+      "names": [
+        "--inspect-config"
+      ],
+      "arg": "none",
+      "description": "Open the interactive configuration inspector"
+    },
+    {
+      "names": [
+        "-c",
+        "--config"
+      ],
+      "arg": "file",
+      "description": "Use the specified configuration file"
+    },
+    {
+      "names": [
+        "--no-config-lookup"
+      ],
+      "arg": "none",
+      "description": "Disable configuration file lookup"
+    },
+    {
+      "names": [
+        "--no-eslintrc"
+      ],
+      "arg": "none",
+      "description": "Disable .eslintrc configuration files"
+    },
+    {
+      "names": [
+        "--env"
+      ],
+      "arg": "string",
+      "description": "Specify environments to enable"
+    },
+    {
+      "names": [
+        "--ext"
+      ],
+      "arg": "string",
+      "description": "Specify file extensions to lint"
+    },
+    {
+      "names": [
+        "--global"
+      ],
+      "arg": "string",
+      "description": "Define global variables"
+    },
+    {
+      "names": [
+        "--parser"
+      ],
+      "arg": "string",
+      "description": "Specify the parser to use"
+    },
+    {
+      "names": [
+        "--parser-options"
+      ],
+      "arg": "string",
+      "description": "Specify parser options"
+    },
+    {
+      "names": [
+        "--plugin"
+      ],
+      "arg": "string",
+      "description": "Specify plugins to load"
+    },
+    {
+      "names": [
+        "--rule"
+      ],
+      "arg": "string",
+      "description": "Specify rules to use"
+    },
+    {
+      "names": [
+        "--resolve-plugins-relative-to"
+      ],
+      "arg": "directory",
+      "description": "Directory from which plugins are resolved"
+    },
+    {
+      "names": [
+        "--fix"
+      ],
+      "arg": "none",
+      "description": "Automatically fix problems"
+    },
+    {
+      "names": [
+        "--fix-dry-run"
+      ],
+      "arg": "none",
+      "description": "Automatically fix problems without saving changes"
+    },
+    {
+      "names": [
+        "--fix-type"
+      ],
+      "arg": "choice",
+      "description": "Specify the category of fixes to apply",
+      "choices": [
+        {
+          "value": "problem",
+          "description": "Fix problems only"
+        },
+        {
+          "value": "suggestion",
+          "description": "Fix suggestions only"
+        },
+        {
+          "value": "layout",
+          "description": "Fix layout and formatting only"
+        },
+        {
+          "value": "directive",
+          "description": "Fix directive comments only"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--ignore-path"
+      ],
+      "arg": "file",
+      "description": "Specify file to use as an ignore file"
+    },
+    {
+      "names": [
+        "--no-ignore"
+      ],
+      "arg": "none",
+      "description": "Disable ignore pattern filtering"
+    },
+    {
+      "names": [
+        "--ignore-pattern"
+      ],
+      "arg": "string",
+      "description": "Specify patterns of files to ignore"
+    },
+    {
+      "names": [
+        "--stdin"
+      ],
+      "arg": "none",
+      "description": "Lint text supplied through standard input"
+    },
+    {
+      "names": [
+        "--stdin-filename"
+      ],
+      "arg": "file",
+      "description": "Specify the filename for standard input content"
+    },
+    {
+      "names": [
+        "--quiet"
+      ],
+      "arg": "none",
+      "description": "Report errors only and ignore warnings"
+    },
+    {
+      "names": [
+        "--max-warnings"
+      ],
+      "arg": "string",
+      "description": "Fail when warning count exceeds the given threshold"
+    },
+    {
+      "names": [
+        "--no-warn-ignored"
+      ],
+      "arg": "none",
+      "description": "Suppress warnings for ignored files"
+    },
+    {
+      "names": [
+        "--error-on-unmatched-pattern"
+      ],
+      "arg": "none",
+      "description": "Fail when a file pattern matches no files"
+    },
+    {
+      "names": [
+        "--no-error-on-unmatched-pattern"
+      ],
+      "arg": "none",
+      "description": "Do not fail when a file pattern matches no files"
+    },
+    {
+      "names": [
+        "--pass-on-no-patterns"
+      ],
+      "arg": "none",
+      "description": "Exit without errors when no file patterns are given"
+    },
+    {
+      "names": [
+        "--exit-on-fatal-error"
+      ],
+      "arg": "none",
+      "description": "Exit with an error code when a fatal error occurs"
+    },
+    {
+      "names": [
+        "-f",
+        "--format"
+      ],
+      "arg": "choice",
+      "description": "Specify the output format",
+      "choices": [
+        {
+          "value": "stylish",
+          "description": "Human-readable stylish output"
+        },
+        {
+          "value": "json",
+          "description": "JSON results"
+        },
+        {
+          "value": "json-with-metadata",
+          "description": "JSON results including metadata"
+        },
+        {
+          "value": "junit",
+          "description": "JUnit XML output"
+        },
+        {
+          "value": "compact",
+          "description": "Compact one-line-per-message output"
+        },
+        {
+          "value": "checkstyle",
+          "description": "Checkstyle XML output"
+        },
+        {
+          "value": "codeframe",
+          "description": "Code frame output"
+        },
+        {
+          "value": "html",
+          "description": "HTML report"
+        },
+        {
+          "value": "unix",
+          "description": "Unix-style output with file and line"
+        },
+        {
+          "value": "visualstudio",
+          "description": "Visual Studio format"
+        },
+        {
+          "value": "sarif",
+          "description": "SARIF report"
+        },
+        {
+          "value": "tap",
+          "description": "Test Anything Protocol output"
+        }
+      ]
+    },
+    {
+      "names": [
+        "-o",
+        "--output-file"
+      ],
+      "arg": "file",
+      "description": "Write the report to the specified file"
+    },
+    {
+      "names": [
+        "--color"
+      ],
+      "arg": "none",
+      "description": "Force colored output"
+    },
+    {
+      "names": [
+        "--no-color"
+      ],
+      "arg": "none",
+      "description": "Disable colored output"
+    },
+    {
+      "names": [
+        "--cache"
+      ],
+      "arg": "none",
+      "description": "Enable lint result caching"
+    },
+    {
+      "names": [
+        "--cache-location"
+      ],
+      "arg": "file",
+      "description": "Path to store the lint cache"
+    },
+    {
+      "names": [
+        "--cache-strategy"
+      ],
+      "arg": "choice",
+      "description": "Strategy used for cache invalidation",
+      "choices": [
+        {
+          "value": "metadata",
+          "description": "Use file metadata such as size and modify time"
+        },
+        {
+          "value": "content",
+          "description": "Use file content hashes"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--print-config"
+      ],
+      "arg": "file",
+      "description": "Print the configuration used for the given file"
+    },
+    {
+      "names": [
+        "--stats"
+      ],
+      "arg": "none",
+      "description": "Print linting performance statistics"
+    },
+    {
+      "names": [
+        "--concurrency"
+      ],
+      "arg": "string",
+      "description": "Number of linting threads or auto"
+    },
+    {
+      "names": [
+        "--report-unused-disable-directives"
+      ],
+      "arg": "none",
+      "description": "Report unused eslint-disable directives as errors"
+    },
+    {
+      "names": [
+        "--report-unused-disable-directives-severity"
+      ],
+      "arg": "choice",
+      "description": "Severity for unused disable directives",
+      "choices": [
+        {
+          "value": "off",
+          "description": "Ignore unused disable directives"
+        },
+        {
+          "value": "warn",
+          "description": "Warn about unused disable directives"
+        },
+        {
+          "value": "error",
+          "description": "Error on unused disable directives"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--debug"
+      ],
+      "arg": "none",
+      "description": "Print debugging information"
+    }
+  ],
+  "args": [
+    {
+      "type": "file",
+      "description": "File or directory to lint"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "command": "Get-Acl",
+  "description": "Get the security descriptor for a file or registry key",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Path"], "arg": "file", "description": "Path to the item whose security descriptor is retrieved"},
+    {"names": ["-LiteralPath"], "arg": "string", "description": "Path used literally without wildcard expansion"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Object whose security descriptor is retrieved"},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter path using provider syntax"},
+    {"names": ["-Include"], "arg": "string", "description": "Include only items matching the specified pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude items matching the specified pattern"},
+    {"names": ["-Audit"], "arg": "none", "description": "Retrieve the audit section of the security descriptor"},
+    {"names": ["-AllCentralAccessPolicies"], "arg": "none", "description": "Retrieve all central access policies"},
+    {"names": ["-UseTransaction"], "arg": "none", "description": "Include the command in an active transaction"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "file", "description": "Item whose security descriptor is retrieved"}
+  ]
+}

@@ -1,0 +1,640 @@
+{
+  "version": 1,
+  "command": "jupyter",
+  "description": "Command-line interface for Project Jupyter applications and tools",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show versions of installed Jupyter components"
+    },
+    {
+      "names": [
+        "--debug"
+      ],
+      "arg": "none",
+      "description": "Enable debug logging"
+    },
+    {
+      "names": [
+        "--paths"
+      ],
+      "arg": "none",
+      "description": "Show Jupyter config, data, and runtime paths"
+    },
+    {
+      "names": [
+        "--config-dir"
+      ],
+      "arg": "none",
+      "description": "Print the Jupyter configuration directory"
+    },
+    {
+      "names": [
+        "--data-dir"
+      ],
+      "arg": "none",
+      "description": "Print the Jupyter data directory"
+    },
+    {
+      "names": [
+        "--runtime-dir"
+      ],
+      "arg": "none",
+      "description": "Print the Jupyter runtime directory"
+    }
+  ],
+  "subcommands": {
+    "notebook": {
+      "description": "Launch the Jupyter Notebook application",
+      "flags": [
+        {
+          "names": [
+            "--ip"
+          ],
+          "arg": "string",
+          "description": "IP address to bind the server to"
+        },
+        {
+          "names": [
+            "--port"
+          ],
+          "arg": "string",
+          "description": "Port to listen on"
+        },
+        {
+          "names": [
+            "--no-browser"
+          ],
+          "arg": "none",
+          "description": "Do not open a browser on startup"
+        },
+        {
+          "names": [
+            "--browser"
+          ],
+          "arg": "string",
+          "description": "Browser to open on startup"
+        },
+        {
+          "names": [
+            "--notebook-dir"
+          ],
+          "arg": "directory",
+          "description": "Directory to serve notebooks from"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "arg": "file",
+          "description": "Load configuration from the given file"
+        },
+        {
+          "names": [
+            "--generate-config"
+          ],
+          "arg": "none",
+          "description": "Generate a default configuration file"
+        },
+        {
+          "names": [
+            "--allow-root"
+          ],
+          "arg": "none",
+          "description": "Allow running as root"
+        },
+        {
+          "names": [
+            "--no-mathjax"
+          ],
+          "arg": "none",
+          "description": "Disable MathJax rendering"
+        }
+      ]
+    },
+    "lab": {
+      "description": "Launch JupyterLab",
+      "flags": [
+        {
+          "names": [
+            "--ip"
+          ],
+          "arg": "string",
+          "description": "IP address to bind the server to"
+        },
+        {
+          "names": [
+            "--port"
+          ],
+          "arg": "string",
+          "description": "Port to listen on"
+        },
+        {
+          "names": [
+            "--no-browser"
+          ],
+          "arg": "none",
+          "description": "Do not open a browser on startup"
+        },
+        {
+          "names": [
+            "--browser"
+          ],
+          "arg": "string",
+          "description": "Browser to open on startup"
+        },
+        {
+          "names": [
+            "--notebook-dir"
+          ],
+          "arg": "directory",
+          "description": "Directory to serve notebooks from"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "arg": "file",
+          "description": "Load configuration from the given file"
+        },
+        {
+          "names": [
+            "--generate-config"
+          ],
+          "arg": "none",
+          "description": "Generate a default configuration file"
+        },
+        {
+          "names": [
+            "--allow-root"
+          ],
+          "arg": "none",
+          "description": "Allow running as root"
+        },
+        {
+          "names": [
+            "--dev-mode"
+          ],
+          "arg": "none",
+          "description": "Run JupyterLab in development mode"
+        },
+        {
+          "names": [
+            "--app-dir"
+          ],
+          "arg": "directory",
+          "description": "Directory containing the JupyterLab app"
+        }
+      ]
+    },
+    "console": {
+      "description": "Launch a Jupyter console for a kernel",
+      "flags": [
+        {
+          "names": [
+            "--kernel"
+          ],
+          "arg": "string",
+          "description": "Kernel name to use"
+        },
+        {
+          "names": [
+            "--existing"
+          ],
+          "arg": "none",
+          "description": "Connect to an existing kernel"
+        },
+        {
+          "names": [
+            "--ssh"
+          ],
+          "arg": "string",
+          "description": "Connect to a kernel over SSH"
+        },
+        {
+          "names": [
+            "--no-confirm-exit"
+          ],
+          "arg": "none",
+          "description": "Do not ask for confirmation before exiting"
+        },
+        {
+          "names": [
+            "--confirm-exit"
+          ],
+          "arg": "none",
+          "description": "Ask for confirmation before exiting"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Kernel name or connection file"
+        }
+      ]
+    },
+    "qtconsole": {
+      "description": "Launch the Jupyter QtConsole application",
+      "flags": [
+        {
+          "names": [
+            "--kernel"
+          ],
+          "arg": "string",
+          "description": "Kernel name to use"
+        },
+        {
+          "names": [
+            "--existing"
+          ],
+          "arg": "none",
+          "description": "Connect to an existing kernel"
+        },
+        {
+          "names": [
+            "--pylab"
+          ],
+          "arg": "string",
+          "description": "Preload matplotlib and numpy support"
+        },
+        {
+          "names": [
+            "--style"
+          ],
+          "arg": "string",
+          "description": "QtConsole style name"
+        },
+        {
+          "names": [
+            "--console"
+          ],
+          "arg": "none",
+          "description": "Use the terminal console instead of Qt"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Kernel name or connection file"
+        }
+      ]
+    },
+    "nbconvert": {
+      "description": "Convert Jupyter notebooks to other formats",
+      "flags": [
+        {
+          "names": [
+            "--to"
+          ],
+          "arg": "choice",
+          "description": "Output format to convert notebooks to",
+          "choices": [
+            {
+              "value": "html",
+              "description": "HTML document"
+            },
+            {
+              "value": "pdf",
+              "description": "PDF document"
+            },
+            {
+              "value": "webpdf",
+              "description": "PDF via headless browser"
+            },
+            {
+              "value": "markdown",
+              "description": "Markdown document"
+            },
+            {
+              "value": "rst",
+              "description": "reStructuredText document"
+            },
+            {
+              "value": "script",
+              "description": "Executable script"
+            },
+            {
+              "value": "notebook",
+              "description": "Notebook JSON"
+            },
+            {
+              "value": "latex",
+              "description": "LaTeX document"
+            },
+            {
+              "value": "asciidoc",
+              "description": "AsciiDoc document"
+            },
+            {
+              "value": "slides",
+              "description": "Reveal.js HTML slides"
+            },
+            {
+              "value": "python",
+              "description": "Python script"
+            },
+            {
+              "value": "custom",
+              "description": "Custom exporter"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--execute"
+          ],
+          "arg": "none",
+          "description": "Execute notebooks before converting"
+        },
+        {
+          "names": [
+            "--inplace"
+          ],
+          "arg": "none",
+          "description": "Write output to the notebook's directory"
+        },
+        {
+          "names": [
+            "--stdout"
+          ],
+          "arg": "none",
+          "description": "Write converted output to standard output"
+        },
+        {
+          "names": [
+            "--output"
+          ],
+          "arg": "file",
+          "description": "Base name of the output file"
+        },
+        {
+          "names": [
+            "--output-dir"
+          ],
+          "arg": "directory",
+          "description": "Directory to write output files to"
+        },
+        {
+          "names": [
+            "--template"
+          ],
+          "arg": "string",
+          "description": "Template name to use for conversion"
+        },
+        {
+          "names": [
+            "--post"
+          ],
+          "arg": "string",
+          "description": "Script to run after conversion"
+        },
+        {
+          "names": [
+            "--allow-errors"
+          ],
+          "arg": "none",
+          "description": "Continue conversion when execution errors occur"
+        },
+        {
+          "names": [
+            "--clear-output"
+          ],
+          "arg": "none",
+          "description": "Clear notebook output before conversion"
+        },
+        {
+          "names": [
+            "--no-input"
+          ],
+          "arg": "none",
+          "description": "Exclude input cells from output"
+        },
+        {
+          "names": [
+            "--no-prompt"
+          ],
+          "arg": "none",
+          "description": "Exclude input and output prompts from output"
+        },
+        {
+          "names": [
+            "--log-level"
+          ],
+          "arg": "choice",
+          "description": "Logging level",
+          "choices": [
+            {
+              "value": "debug",
+              "description": "Debug logging"
+            },
+            {
+              "value": "info",
+              "description": "Informational logging"
+            },
+            {
+              "value": "warning",
+              "description": "Warning logging"
+            },
+            {
+              "value": "error",
+              "description": "Error logging"
+            },
+            {
+              "value": "critical",
+              "description": "Critical logging"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "arg": "file",
+          "description": "Load configuration from the given file"
+        }
+      ],
+      "args": [
+        {
+          "type": "file",
+          "description": "Notebook file(s) to convert"
+        }
+      ]
+    },
+    "kernelspec": {
+      "description": "Manage Jupyter kernelspecs",
+      "subcommands": {
+        "list": {
+          "description": "List installed kernelspecs",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output kernelspecs as JSON"
+            },
+            {
+              "names": [
+                "--debug"
+              ],
+              "arg": "none",
+              "description": "Show debug information"
+            }
+          ],
+          "args": [
+            {
+              "type": "string",
+              "description": "Kernel name to inspect"
+            }
+          ]
+        },
+        "install": {
+          "description": "Install a kernelspec directory",
+          "flags": [
+            {
+              "names": [
+                "--name"
+              ],
+              "arg": "string",
+              "description": "Name of the kernel"
+            },
+            {
+              "names": [
+                "--display-name"
+              ],
+              "arg": "string",
+              "description": "Display name of the kernel"
+            },
+            {
+              "names": [
+                "--prefix"
+              ],
+              "arg": "directory",
+              "description": "Install into the given prefix"
+            },
+            {
+              "names": [
+                "--sys-prefix"
+              ],
+              "arg": "none",
+              "description": "Install into the Python system prefix"
+            },
+            {
+              "names": [
+                "--user"
+              ],
+              "arg": "none",
+              "description": "Install for the current user"
+            }
+          ],
+          "args": [
+            {
+              "type": "directory",
+              "description": "Directory containing kernel.json"
+            }
+          ]
+        },
+        "remove": {
+          "description": "Remove an installed kernelspec",
+          "args": [
+            {
+              "type": "string",
+              "description": "Kernel name to remove"
+            }
+          ]
+        }
+      }
+    },
+    "server": {
+      "description": "Manage Jupyter Server extensions and settings",
+      "subcommands": {
+        "extension": {
+          "description": "Manage Jupyter Server extensions",
+          "subcommands": {
+            "list": {
+              "description": "List installed Jupyter Server extensions",
+              "flags": [
+                {
+                  "names": [
+                    "--json"
+                  ],
+                  "arg": "none",
+                  "description": "Output extensions as JSON"
+                }
+              ]
+            },
+            "enable": {
+              "description": "Enable a Jupyter Server extension",
+              "args": [
+                {
+                  "type": "string",
+                  "description": "Extension module name"
+                }
+              ]
+            },
+            "disable": {
+              "description": "Disable a Jupyter Server extension",
+              "args": [
+                {
+                  "type": "string",
+                  "description": "Extension module name"
+                }
+              ]
+            }
+          }
+        },
+        "password": {
+          "description": "Set a password for the Jupyter server"
+        },
+        "list": {
+          "description": "List running Jupyter servers",
+          "flags": [
+            {
+              "names": [
+                "--json"
+              ],
+              "arg": "none",
+              "description": "Output running servers as JSON"
+            }
+          ]
+        }
+      }
+    },
+    "trust": {
+      "description": "Sign a notebook so it is trusted on execution",
+      "flags": [
+        {
+          "names": [
+            "--reset"
+          ],
+          "arg": "none",
+          "description": "Remove trusted signatures from the notebook"
+        }
+      ],
+      "args": [
+        {
+          "type": "file",
+          "description": "Notebook file to trust"
+        }
+      ]
+    },
+    "migrate": {
+      "description": "Migrate IPython and Jupyter configuration files"
+    },
+    "troubleshoot": {
+      "description": "Print diagnostic information about the Jupyter installation"
+    }
+  }
+}

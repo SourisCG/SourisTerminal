@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "command": "Test-Connection",
+  "description": "Send ICMP echo requests to test network connectivity",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-TargetName"], "arg": "string", "description": "Computer name or IP address to test"},
+    {"names": ["-ComputerName"], "arg": "string", "description": "Computer name or IP address to test"},
+    {"names": ["-Count"], "arg": "string", "description": "Number of echo requests to send"},
+    {"names": ["-Source"], "arg": "string", "description": "Source address from which to send requests"},
+    {"names": ["-Destination"], "arg": "string", "description": "Destination address for the test"},
+    {"names": ["-BufferSize"], "arg": "string", "description": "Size in bytes of the echo request payload"},
+    {"names": ["-Delay"], "arg": "string", "description": "Delay in seconds between echo requests"},
+    {"names": ["-TTL"], "arg": "string", "description": "Time to live value for echo requests"},
+    {"names": ["-TimeoutSeconds"], "arg": "string", "description": "Timeout in seconds for each request"},
+    {"names": ["-HopLimit"], "arg": "string", "description": "Maximum number of hops for the test"},
+    {"names": ["-Quiet"], "arg": "none", "description": "Return only a boolean success result"},
+    {"names": ["-Traceroute"], "arg": "none", "description": "Trace the route to the destination"},
+    {"names": ["-MaxHops"], "arg": "string", "description": "Maximum hops for traceroute"},
+    {"names": ["-IPv4"], "arg": "none", "description": "Force use of IPv4"},
+    {"names": ["-IPv6"], "arg": "none", "description": "Force use of IPv6"},
+    {"names": ["-ResolveDestination"], "arg": "none", "description": "Resolve the destination host name"},
+    {"names": ["-MtuSize"], "arg": "none", "description": "Discover the path MTU size"},
+    {"names": ["-Detailed"], "arg": "none", "description": "Return detailed ping results"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Target computer name or IP address"}
+  ]
+}

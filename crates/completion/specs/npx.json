@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "command": "npx",
+  "description": "Run Node.js package binaries without permanently installing them",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "-v",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show npx version and exit"
+    },
+    {
+      "names": [
+        "-y",
+        "--yes"
+      ],
+      "arg": "none",
+      "description": "Automatically answer yes to install prompts"
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ],
+      "arg": "none",
+      "description": "Reduce log output"
+    },
+    {
+      "names": [
+        "--no-install"
+      ],
+      "arg": "none",
+      "description": "Fail instead of installing missing packages"
+    },
+    {
+      "names": [
+        "--ignore-existing"
+      ],
+      "arg": "none",
+      "description": "Ignore existing files when resolving packages"
+    },
+    {
+      "names": [
+        "--offline"
+      ],
+      "arg": "none",
+      "description": "Use cached packages only"
+    },
+    {
+      "names": [
+        "--prefer-offline"
+      ],
+      "arg": "none",
+      "description": "Prefer cached packages when available"
+    },
+    {
+      "names": [
+        "--prefer-online"
+      ],
+      "arg": "none",
+      "description": "Prefer network requests over cached packages"
+    },
+    {
+      "names": [
+        "--no-audit"
+      ],
+      "arg": "none",
+      "description": "Skip the security audit during installation"
+    },
+    {
+      "names": [
+        "--no-fund"
+      ],
+      "arg": "none",
+      "description": "Skip funding messages during installation"
+    },
+    {
+      "names": [
+        "-p",
+        "--package"
+      ],
+      "arg": "string",
+      "description": "Package or packages to install before running the command"
+    },
+    {
+      "names": [
+        "-c",
+        "--call"
+      ],
+      "arg": "string",
+      "description": "Execute a shell command string with the packages on PATH"
+    },
+    {
+      "names": [
+        "--shell"
+      ],
+      "arg": "string",
+      "description": "Shell executable to use when running the command"
+    },
+    {
+      "names": [
+        "--node-options"
+      ],
+      "arg": "string",
+      "description": "Options passed to the Node.js executable"
+    },
+    {
+      "names": [
+        "--registry"
+      ],
+      "arg": "string",
+      "description": "Registry URL to use for package resolution"
+    },
+    {
+      "names": [
+        "--cache"
+      ],
+      "arg": "directory",
+      "description": "Directory used as the npm cache"
+    },
+    {
+      "names": [
+        "--userconfig"
+      ],
+      "arg": "file",
+      "description": "Path to the user npm configuration file"
+    },
+    {
+      "names": [
+        "--globalconfig"
+      ],
+      "arg": "file",
+      "description": "Path to the global npm configuration file"
+    },
+    {
+      "names": [
+        "-w",
+        "--workspace"
+      ],
+      "arg": "string",
+      "description": "Run in the specified workspace"
+    },
+    {
+      "names": [
+        "--workspaces"
+      ],
+      "arg": "none",
+      "description": "Run in all workspaces"
+    },
+    {
+      "names": [
+        "--include-workspace-root"
+      ],
+      "arg": "none",
+      "description": "Include the workspace root when running in workspaces"
+    },
+    {
+      "names": [
+        "--prefix"
+      ],
+      "arg": "directory",
+      "description": "Directory prefix used for installing packages"
+    },
+    {
+      "names": [
+        "--loglevel"
+      ],
+      "arg": "choice",
+      "description": "Set the npm logging level",
+      "choices": [
+        {
+          "value": "silent",
+          "description": "Suppress all log output"
+        },
+        {
+          "value": "error",
+          "description": "Log errors only"
+        },
+        {
+          "value": "warn",
+          "description": "Log warnings and errors"
+        },
+        {
+          "value": "notice",
+          "description": "Log notices, warnings, and errors"
+        },
+        {
+          "value": "http",
+          "description": "Log HTTP request activity"
+        },
+        {
+          "value": "info",
+          "description": "Log informational messages"
+        },
+        {
+          "value": "verbose",
+          "description": "Log verbose messages"
+        },
+        {
+          "value": "silly",
+          "description": "Log all possible messages"
+        }
+      ]
+    }
+  ],
+  "args": [
+    {
+      "type": "executable",
+      "description": "Package binary or command to execute"
+    },
+    {
+      "type": "string",
+      "description": "Arguments forwarded to the executed command"
+    }
+  ]
+}

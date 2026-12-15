@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "command": "New-LocalUser",
+  "description": "Create a new local user account",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Name of the local user account to create"},
+    {"names": ["-Password"], "arg": "string", "description": "Password for the local user account"},
+    {"names": ["-FullName"], "arg": "string", "description": "Full name of the local user account"},
+    {"names": ["-Description"], "arg": "string", "description": "Description of the local user account"},
+    {"names": ["-AccountNeverExpires"], "arg": "none", "description": "Set the account to never expire"},
+    {"names": ["-PasswordNeverExpires"], "arg": "none", "description": "Set the password to never expire"},
+    {"names": ["-UserMayNotChangePassword"], "arg": "none", "description": "Prevent the user from changing the password"},
+    {"names": ["-NoPassword"], "arg": "none", "description": "Create the account without a password"},
+    {"names": ["-Disabled"], "arg": "none", "description": "Create the account in a disabled state"},
+    {"names": ["-AccountExpires"], "arg": "string", "description": "Expiration date for the account"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without making changes"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before creating the user"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the local user account to create"}
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "command": "Install-Module",
+  "description": "Download and install modules from a package repository",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Name of the module or modules to install"},
+    {"names": ["-MinimumVersion"], "arg": "string", "description": "Minimum version of the module to install"},
+    {"names": ["-MaximumVersion"], "arg": "string", "description": "Maximum version of the module to install"},
+    {"names": ["-RequiredVersion"], "arg": "string", "description": "Exact version of the module to install"},
+    {"names": ["-Repository"], "arg": "string", "description": "Repository from which to install the module"},
+    {"names": ["-Scope"], "arg": "choice", "description": "Installation scope for the module", "choices": [
+      {"value": "CurrentUser", "description": "Install for the current user only"},
+      {"value": "AllUsers", "description": "Install for all users"}
+    ]},
+    {"names": ["-Proxy"], "arg": "string", "description": "Proxy server URI for the download"},
+    {"names": ["-ProxyCredential"], "arg": "string", "description": "Credentials for the proxy server"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for the package repository"},
+    {"names": ["-AllowClobber"], "arg": "none", "description": "Allow commands that clobber existing commands"},
+    {"names": ["-SkipPublisherCheck"], "arg": "none", "description": "Skip publisher signature verification"},
+    {"names": ["-AllowPrerelease"], "arg": "none", "description": "Allow installation of prerelease versions"},
+    {"names": ["-Force"], "arg": "none", "description": "Install the module without prompting"},
+    {"names": ["-AcceptLicense"], "arg": "none", "description": "Accept the license agreement for the module"},
+    {"names": ["-SkipDependencyCheck"], "arg": "none", "description": "Skip dependency checks during installation"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return installed module information"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without making changes"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before installing"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the module to install"}
+  ]
+}

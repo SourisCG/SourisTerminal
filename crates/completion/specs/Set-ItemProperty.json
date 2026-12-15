@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "command": "Set-ItemProperty",
+  "description": "Set the value of a property of an item",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Path"], "arg": "file", "description": "Path to the item whose property is changed"},
+    {"names": ["-LiteralPath"], "arg": "string", "description": "Path used literally without wildcard expansion"},
+    {"names": ["-Name"], "arg": "string", "description": "Name of the property to change"},
+    {"names": ["-Value"], "arg": "string", "description": "New value for the property"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return the item with the updated property"},
+    {"names": ["-Type"], "arg": "choice", "description": "Type of the property value", "choices": [
+      {"value": "String", "description": "String value"},
+      {"value": "ExpandString", "description": "String with environment variable expansion"},
+      {"value": "Binary", "description": "Binary data"},
+      {"value": "DWord", "description": "32-bit unsigned integer"},
+      {"value": "MultiString", "description": "Multiple string values"},
+      {"value": "QWord", "description": "64-bit unsigned integer"},
+      {"value": "Unknown", "description": "Unknown registry value type"}
+    ]},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter path using provider syntax"},
+    {"names": ["-Include"], "arg": "string", "description": "Include only items matching the specified pattern"},
+    {"names": ["-Exclude"], "arg": "string", "description": "Exclude items matching the specified pattern"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for accessing the item"},
+    {"names": ["-Force"], "arg": "none", "description": "Set properties that cannot otherwise be changed"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without making changes"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before changing the item"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "file", "description": "Path to the item whose property is changed"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "command": "comp",
+  "description": "Compare the contents of two files or sets of files",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/D"], "arg": "none", "description": "Display differences in decimal format"},
+    {"names": ["/A"], "arg": "none", "description": "Display differences as ASCII characters"},
+    {"names": ["/L"], "arg": "none", "description": "Display line numbers for differences"},
+    {"names": ["/N"], "arg": "string", "description": "Compare only the specified number of lines"},
+    {"names": ["/C"], "arg": "none", "description": "Perform a case-insensitive comparison"},
+    {"names": ["/OFF"], "arg": "none", "description": "Do not process offline attributes"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "First file or set of files to compare"},
+    {"type": "file", "description": "Second file or set of files to compare"}
+  ]
+}

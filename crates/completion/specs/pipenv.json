@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "command": "pipenv",
+  "description": "Python development workflow manager combining virtualenv and pip",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show pipenv version and exit"
+    },
+    {
+      "names": [
+        "--where"
+      ],
+      "arg": "none",
+      "description": "Print the project directory path"
+    },
+    {
+      "names": [
+        "--venv"
+      ],
+      "arg": "none",
+      "description": "Print the virtualenv path"
+    },
+    {
+      "names": [
+        "--py"
+      ],
+      "arg": "none",
+      "description": "Print the Python interpreter path"
+    },
+    {
+      "names": [
+        "--envs"
+      ],
+      "arg": "none",
+      "description": "Print environment information"
+    },
+    {
+      "names": [
+        "--rm"
+      ],
+      "arg": "none",
+      "description": "Remove the virtualenv"
+    },
+    {
+      "names": [
+        "--site-packages"
+      ],
+      "arg": "none",
+      "description": "Enable access to system site-packages"
+    },
+    {
+      "names": [
+        "--three"
+      ],
+      "arg": "none",
+      "description": "Use Python 3 when creating a virtualenv"
+    },
+    {
+      "names": [
+        "--two"
+      ],
+      "arg": "none",
+      "description": "Use Python 2 when creating a virtualenv"
+    },
+    {
+      "names": [
+        "--python"
+      ],
+      "arg": "string",
+      "description": "Specify the Python interpreter or version"
+    },
+    {
+      "names": [
+        "--clear"
+      ],
+      "arg": "none",
+      "description": "Clear the virtualenv cache or state"
+    },
+    {
+      "names": [
+        "--bare"
+      ],
+      "arg": "none",
+      "description": "Print minimal output"
+    },
+    {
+      "names": [
+        "--support"
+      ],
+      "arg": "none",
+      "description": "Print diagnostic information for bug reports"
+    },
+    {
+      "names": [
+        "--man"
+      ],
+      "arg": "none",
+      "description": "Show the man page"
+    },
+    {
+      "names": [
+        "--pypi-mirror"
+      ],
+      "arg": "string",
+      "description": "Specify a PyPI mirror URL"
+    },
+    {
+      "names": [
+        "--verbose"
+      ],
+      "arg": "none",
+      "description": "Enable verbose output"
+    },
+    {
+      "names": [
+        "--quiet"
+      ],
+      "arg": "none",
+      "description": "Suppress non-error output"
+    }
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install a package or sync dependencies from Pipfile",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Install dev-packages instead of default packages"
+        },
+        {
+          "names": [
+            "--pre"
+          ],
+          "arg": "none",
+          "description": "Allow pre-release versions"
+        },
+        {
+          "names": [
+            "--site-packages"
+          ],
+          "arg": "none",
+          "description": "Enable access to system site-packages"
+        },
+        {
+          "names": [
+            "--skip-lock"
+          ],
+          "arg": "none",
+          "description": "Skip locking dependencies"
+        },
+        {
+          "names": [
+            "--system"
+          ],
+          "arg": "none",
+          "description": "Install into the system Python environment"
+        },
+        {
+          "names": [
+            "--deploy"
+          ],
+          "arg": "none",
+          "description": "Abort if Pipfile.lock is out of date"
+        },
+        {
+          "names": [
+            "--ignore-pipfile"
+          ],
+          "arg": "none",
+          "description": "Install from Pipfile.lock instead of Pipfile"
+        },
+        {
+          "names": [
+            "-e",
+            "--editable"
+          ],
+          "arg": "file",
+          "description": "Install a package in editable mode"
+        },
+        {
+          "names": [
+            "--index"
+          ],
+          "arg": "string",
+          "description": "URL of the package index"
+        },
+        {
+          "names": [
+            "--extra-index-url"
+          ],
+          "arg": "string",
+          "description": "Additional package index URL"
+        },
+        {
+          "names": [
+            "--no-index"
+          ],
+          "arg": "none",
+          "description": "Ignore package indexes"
+        },
+        {
+          "names": [
+            "--requirements"
+          ],
+          "arg": "file",
+          "description": "Import dependencies from a requirements file"
+        },
+        {
+          "names": [
+            "--selective-upgrade"
+          ],
+          "arg": "none",
+          "description": "Only update the packages explicitly requested"
+        },
+        {
+          "names": [
+            "--keep-outdated"
+          ],
+          "arg": "none",
+          "description": "Do not update outdated dependencies"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package name, VCS URL, or local path to install"
+        }
+      ]
+    },
+    "uninstall": {
+      "description": "Uninstall packages from the virtualenv and Pipfile",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--all-dev"
+          ],
+          "arg": "none",
+          "description": "Uninstall all dev-packages"
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "arg": "none",
+          "description": "Uninstall all packages"
+        },
+        {
+          "names": [
+            "--skip-lock"
+          ],
+          "arg": "none",
+          "description": "Skip locking dependencies"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package name(s) to uninstall"
+        }
+      ]
+    },
+    "lock": {
+      "description": "Generate Pipfile.lock from Pipfile",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Lock dev-packages as well"
+        },
+        {
+          "names": [
+            "--pre"
+          ],
+          "arg": "none",
+          "description": "Allow pre-release versions"
+        },
+        {
+          "names": [
+            "--clear"
+          ],
+          "arg": "none",
+          "description": "Clear the lock cache before locking"
+        },
+        {
+          "names": [
+            "--keep-outdated"
+          ],
+          "arg": "none",
+          "description": "Do not update outdated dependencies"
+        },
+        {
+          "names": [
+            "--selective-upgrade"
+          ],
+          "arg": "none",
+          "description": "Only update explicitly requested packages"
+        },
+        {
+          "names": [
+            "--categories"
+          ],
+          "arg": "string",
+          "description": "Comma-separated categories to lock"
+        }
+      ]
+    },
+    "sync": {
+      "description": "Install dependencies from Pipfile.lock",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Install dev-packages as well"
+        },
+        {
+          "names": [
+            "--pre"
+          ],
+          "arg": "none",
+          "description": "Allow pre-release versions"
+        },
+        {
+          "names": [
+            "--system"
+          ],
+          "arg": "none",
+          "description": "Install into the system Python environment"
+        },
+        {
+          "names": [
+            "--bare"
+          ],
+          "arg": "none",
+          "description": "Print minimal output"
+        },
+        {
+          "names": [
+            "--clear"
+          ],
+          "arg": "none",
+          "description": "Clear package cache before installing"
+        },
+        {
+          "names": [
+            "--categories"
+          ],
+          "arg": "string",
+          "description": "Comma-separated categories to install"
+        }
+      ]
+    },
+    "update": {
+      "description": "Lock and sync dependencies to latest versions",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Update dev-packages as well"
+        },
+        {
+          "names": [
+            "--pre"
+          ],
+          "arg": "none",
+          "description": "Allow pre-release versions"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be updated without changing files"
+        },
+        {
+          "names": [
+            "--outdated"
+          ],
+          "arg": "none",
+          "description": "List outdated packages"
+        },
+        {
+          "names": [
+            "--sequential"
+          ],
+          "arg": "none",
+          "description": "Install packages one at a time"
+        },
+        {
+          "names": [
+            "--keep-outdated"
+          ],
+          "arg": "none",
+          "description": "Do not update outdated dependencies"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package name(s) to update"
+        }
+      ]
+    },
+    "open": {
+      "description": "View an installed module in the configured editor",
+      "args": [
+        {
+          "type": "string",
+          "description": "Python module name or import path to open"
+        }
+      ]
+    },
+    "run": {
+      "description": "Run a command inside the project virtualenv",
+      "flags": [
+        {
+          "names": [
+            "--no-sync"
+          ],
+          "arg": "none",
+          "description": "Skip syncing dependencies before running"
+        }
+      ],
+      "args": [
+        {
+          "type": "executable",
+          "description": "Command to run inside the virtualenv"
+        },
+        {
+          "type": "string",
+          "description": "Arguments passed to the command"
+        }
+      ]
+    },
+    "shell": {
+      "description": "Spawn an interactive shell inside the virtualenv",
+      "flags": [
+        {
+          "names": [
+            "--fancy"
+          ],
+          "arg": "none",
+          "description": "Try to use an enhanced shell experience"
+        },
+        {
+          "names": [
+            "--site-packages"
+          ],
+          "arg": "none",
+          "description": "Enable access to system site-packages"
+        },
+        {
+          "names": [
+            "--pypi-mirror"
+          ],
+          "arg": "string",
+          "description": "Specify a PyPI mirror URL"
+        }
+      ]
+    },
+    "check": {
+      "description": "Check for security vulnerabilities and PEP 508 requirements",
+      "flags": [
+        {
+          "names": [
+            "--db"
+          ],
+          "arg": "file",
+          "description": "Use a local vulnerability database file"
+        },
+        {
+          "names": [
+            "--ignore"
+          ],
+          "arg": "string",
+          "description": "Ignore a specific vulnerability ID"
+        },
+        {
+          "names": [
+            "--output"
+          ],
+          "arg": "choice",
+          "description": "Select output format",
+          "choices": [
+            {
+              "value": "default",
+              "description": "Human-readable default output"
+            },
+            {
+              "value": "screen",
+              "description": "Screen output"
+            },
+            {
+              "value": "json",
+              "description": "JSON output"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--scan"
+          ],
+          "arg": "none",
+          "description": "Scan packages for vulnerabilities"
+        },
+        {
+          "names": [
+            "--system"
+          ],
+          "arg": "none",
+          "description": "Check packages in the system Python environment"
+        },
+        {
+          "names": [
+            "--categories"
+          ],
+          "arg": "string",
+          "description": "Comma-separated categories to check"
+        },
+        {
+          "names": [
+            "--unused"
+          ],
+          "arg": "none",
+          "description": "Check for unused packages"
+        }
+      ]
+    },
+    "graph": {
+      "description": "Display installed dependencies as a graph",
+      "flags": [
+        {
+          "names": [
+            "--reverse"
+          ],
+          "arg": "none",
+          "description": "Show reverse dependencies"
+        },
+        {
+          "names": [
+            "-d",
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Include dev-packages"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output the dependency graph as JSON"
+        },
+        {
+          "names": [
+            "--categories"
+          ],
+          "arg": "string",
+          "description": "Comma-separated categories to include"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Package name to inspect"
+        }
+      ]
+    },
+    "requirements": {
+      "description": "Generate requirements.txt-style output from Pipfile.lock",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Include dev-packages"
+        },
+        {
+          "names": [
+            "--hash"
+          ],
+          "arg": "none",
+          "description": "Include package hashes"
+        },
+        {
+          "names": [
+            "--categories"
+          ],
+          "arg": "string",
+          "description": "Comma-separated categories to include"
+        },
+        {
+          "names": [
+            "--from-pipfile"
+          ],
+          "arg": "none",
+          "description": "Use Pipfile instead of Pipfile.lock"
+        }
+      ]
+    },
+    "clean": {
+      "description": "Clean the project build artifacts and caches",
+      "flags": [
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "arg": "none",
+          "description": "Show what would be removed"
+        },
+        {
+          "names": [
+            "--verbose"
+          ],
+          "arg": "none",
+          "description": "Show detailed cleanup output"
+        }
+      ]
+    },
+    "scripts": {
+      "description": "List scripts defined in Pipfile"
+    },
+    "verify": {
+      "description": "Verify that Pipfile.lock is consistent with the environment"
+    }
+  }
+}

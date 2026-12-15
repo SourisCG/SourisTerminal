@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "command": "more",
+  "description": "Display output one screen at a time",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["more.com"],
+  "flags": [
+    {"names": ["/E"], "arg": "none", "description": "Enable extended features such as color"},
+    {"names": ["/C"], "arg": "none", "description": "Clear the screen before displaying each page"},
+    {"names": ["/P"], "arg": "none", "description": "Expand form feed characters to new pages"},
+    {"names": ["/S"], "arg": "none", "description": "Squeeze multiple blank lines into one"},
+    {"names": ["/T"], "arg": "string", "description": "Expand tabs to the specified number of spaces"},
+    {"names": ["/+"], "arg": "string", "description": "Start displaying at the specified line number"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "File or files to display"}
+  ]
+}

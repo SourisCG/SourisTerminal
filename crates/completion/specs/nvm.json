@@ -1,0 +1,901 @@
+{
+  "version": 1,
+  "command": "nvm",
+  "description": "Node.js version manager shell function",
+  "kind": "command",
+  "shells": [
+    "bash",
+    "zsh",
+    "wsl-bash",
+    "wsl-zsh"
+  ],
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Print nvm usage information"
+    },
+    {
+      "names": [
+        "-v",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Print the nvm version"
+    },
+    {
+      "names": [
+        "--silent"
+      ],
+      "arg": "none",
+      "description": "Silence stdout and stderr during operations"
+    },
+    {
+      "names": [
+        "--no-progress"
+      ],
+      "arg": "none",
+      "description": "Disable progress bar output"
+    },
+    {
+      "names": [
+        "--debug"
+      ],
+      "arg": "none",
+      "description": "Enable debug output"
+    }
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Download and install a Node.js version",
+      "flags": [
+        {
+          "names": [
+            "--reinstall-packages-from"
+          ],
+          "arg": "string",
+          "description": "Reinstall global packages from the given Node version"
+        },
+        {
+          "names": [
+            "--latest-npm"
+          ],
+          "arg": "none",
+          "description": "Install the latest npm after installing Node.js"
+        },
+        {
+          "names": [
+            "--default"
+          ],
+          "arg": "none",
+          "description": "Set the installed version as the default alias"
+        },
+        {
+          "names": [
+            "--lts"
+          ],
+          "arg": "none",
+          "description": "Install the latest LTS release"
+        },
+        {
+          "names": [
+            "--no-progress"
+          ],
+          "arg": "none",
+          "description": "Disable progress bar output"
+        }
+      ],
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "use": {
+      "description": "Use a specific Node.js version in the current shell",
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "uninstall": {
+      "description": "Uninstall a Node.js version",
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "current": {
+      "description": "Display the currently active Node.js version"
+    },
+    "ls": {
+      "description": "List installed Node.js versions",
+      "flags": [
+        {
+          "names": [
+            "--no-colors"
+          ],
+          "arg": "none",
+          "description": "Disable colored output"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Version or alias pattern to filter"
+        }
+      ]
+    },
+    "list": {
+      "description": "List installed Node.js versions",
+      "flags": [
+        {
+          "names": [
+            "--no-colors"
+          ],
+          "arg": "none",
+          "description": "Disable colored output"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Version or alias pattern to filter"
+        }
+      ]
+    },
+    "ls-remote": {
+      "description": "List Node.js versions available for installation",
+      "flags": [
+        {
+          "names": [
+            "--lts"
+          ],
+          "arg": "none",
+          "description": "Show only LTS versions"
+        },
+        {
+          "names": [
+            "--no-colors"
+          ],
+          "arg": "none",
+          "description": "Disable colored output"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Version prefix or alias pattern to filter"
+        }
+      ]
+    },
+    "version": {
+      "description": "Resolve a version or alias to a concrete Node.js version",
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "alias": {
+      "description": "Set or list version aliases",
+      "args": [
+        {
+          "type": "string",
+          "description": "Alias name to create or inspect"
+        },
+        {
+          "type": "choice",
+          "description": "Node.js version or alias target",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "unalias": {
+      "description": "Remove a version alias",
+      "args": [
+        {
+          "type": "string",
+          "description": "Alias name to remove"
+        }
+      ]
+    },
+    "reinstall-packages": {
+      "description": "Reinstall global packages from another Node.js version",
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version to migrate packages from",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "exec": {
+      "description": "Run a command using a specified Node.js version",
+      "flags": [
+        {
+          "names": [
+            "--silent"
+          ],
+          "arg": "none",
+          "description": "Silence nvm output"
+        }
+      ],
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        },
+        {
+          "type": "executable",
+          "description": "Command to run with the selected version"
+        },
+        {
+          "type": "string",
+          "description": "Arguments passed to the command"
+        }
+      ]
+    },
+    "run": {
+      "description": "Run Node.js arguments using a specified version",
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        },
+        {
+          "type": "string",
+          "description": "Arguments passed to Node.js"
+        }
+      ]
+    },
+    "which": {
+      "description": "Display the path to the executable for a Node.js version",
+      "args": [
+        {
+          "type": "choice",
+          "description": "Node.js version or built-in alias",
+          "choices": [
+            {
+              "value": "node",
+              "description": "Latest Node.js version"
+            },
+            {
+              "value": "stable",
+              "description": "Stable Node.js release"
+            },
+            {
+              "value": "unstable",
+              "description": "Latest unstable Node.js release"
+            },
+            {
+              "value": "system",
+              "description": "System-installed Node.js"
+            },
+            {
+              "value": "lts/*",
+              "description": "Latest LTS release"
+            },
+            {
+              "value": "lts/krypton",
+              "description": "Node.js Krypton LTS"
+            },
+            {
+              "value": "lts/jod",
+              "description": "Node.js Jod LTS"
+            },
+            {
+              "value": "lts/iron",
+              "description": "Node.js Iron LTS"
+            },
+            {
+              "value": "lts/hydrogen",
+              "description": "Node.js Hydrogen LTS"
+            },
+            {
+              "value": "lts/gallium",
+              "description": "Node.js Gallium LTS"
+            },
+            {
+              "value": "lts/fermium",
+              "description": "Node.js Fermium LTS"
+            },
+            {
+              "value": "lts/erbium",
+              "description": "Node.js Erbium LTS"
+            },
+            {
+              "value": "lts/dubnium",
+              "description": "Node.js Dubnium LTS"
+            },
+            {
+              "value": "lts/carbon",
+              "description": "Node.js Carbon LTS"
+            },
+            {
+              "value": "lts/boron",
+              "description": "Node.js Boron LTS"
+            },
+            {
+              "value": "lts/argon",
+              "description": "Node.js Argon LTS"
+            }
+          ]
+        }
+      ]
+    },
+    "deactivate": {
+      "description": "Remove the nvm-managed Node.js path from the current shell"
+    },
+    "on": {
+      "description": "Enable nvm in the current shell"
+    },
+    "off": {
+      "description": "Disable nvm in the current shell"
+    },
+    "cache": {
+      "description": "Manage the nvm download cache",
+      "subcommands": {
+        "dir": {
+          "description": "Display the nvm cache directory"
+        },
+        "clear": {
+          "description": "Clear the nvm download cache"
+        }
+      }
+    },
+    "debug": {
+      "description": "Print diagnostic information for troubleshooting nvm"
+    },
+    "set-colors": {
+      "description": "Configure nvm output colors",
+      "args": [
+        {
+          "type": "string",
+          "description": "Color code sequence"
+        }
+      ]
+    },
+    "get-colors": {
+      "description": "Print the current nvm color configuration"
+    },
+    "install-latest-npm": {
+      "description": "Upgrade npm in the current Node.js version to latest"
+    }
+  }
+}

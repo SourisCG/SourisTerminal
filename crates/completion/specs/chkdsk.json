@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "command": "chkdsk",
+  "description": "Check a disk and display a status report",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/F"], "arg": "none", "description": "Fix errors found on the disk"},
+    {"names": ["/V"], "arg": "none", "description": "Display cleanup messages for FAT/FAT32 volumes"},
+    {"names": ["/R"], "arg": "none", "description": "Locate bad sectors and recover readable information"},
+    {"names": ["/L"], "arg": "string", "description": "Set the size of the log file in kilobytes"},
+    {"names": ["/X"], "arg": "none", "description": "Force the volume to dismount before checking"},
+    {"names": ["/I"], "arg": "none", "description": "Perform a faster but less thorough check"},
+    {"names": ["/C"], "arg": "none", "description": "Skip cycle checking of folders in the volume"},
+    {"names": ["/B"], "arg": "none", "description": "Re-evaluate bad clusters on the volume"},
+    {"names": ["/PERF"], "arg": "none", "description": "Use more system resources to complete faster"},
+    {"names": ["/SPOTFIX"], "arg": "none", "description": "Run spotfix on the volume"},
+    {"names": ["/SCAN"], "arg": "none", "description": "Run an online scan on the volume"},
+    {"names": ["/OFFLINE"], "arg": "none", "description": "Run chkdsk offline on the volume"},
+    {"names": ["/SDCLEANUP"], "arg": "none", "description": "Clean up unused security descriptors"},
+    {"names": ["/FORCEOFFLINEFIX"], "arg": "none", "description": "Force offline fixes for found issues"},
+    {"names": ["/OFFLINESCANANDFIX"], "arg": "none", "description": "Scan and fix the volume offline"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "Volume, drive letter, or mount point to check"}
+  ]
+}

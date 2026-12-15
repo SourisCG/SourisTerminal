@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "command": "prettier",
+  "description": "Opinionated code formatter supporting many languages",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "-v",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show Prettier version and exit"
+    },
+    {
+      "names": [
+        "-c",
+        "--check"
+      ],
+      "arg": "none",
+      "description": "Check whether files are already formatted"
+    },
+    {
+      "names": [
+        "-w",
+        "--write"
+      ],
+      "arg": "none",
+      "description": "Format files in place"
+    },
+    {
+      "names": [
+        "-l",
+        "--list-different"
+      ],
+      "arg": "none",
+      "description": "List files that differ from Prettier output"
+    },
+    {
+      "names": [
+        "--debug-check"
+      ],
+      "arg": "none",
+      "description": "Check whether formatting changes the AST"
+    },
+    {
+      "names": [
+        "--find-config-path"
+      ],
+      "arg": "file",
+      "description": "Find and print the configuration file path for a file"
+    },
+    {
+      "names": [
+        "--config"
+      ],
+      "arg": "file",
+      "description": "Use the specified configuration file"
+    },
+    {
+      "names": [
+        "--no-config"
+      ],
+      "arg": "none",
+      "description": "Do not look for a configuration file"
+    },
+    {
+      "names": [
+        "--config-precedence"
+      ],
+      "arg": "choice",
+      "description": "Control how CLI options override config files",
+      "choices": [
+        {
+          "value": "cli-override",
+          "description": "CLI options override config file options"
+        },
+        {
+          "value": "file-override",
+          "description": "Config file options override CLI options"
+        },
+        {
+          "value": "prefer-file",
+          "description": "Use config file when present, otherwise CLI options"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--no-editorconfig"
+      ],
+      "arg": "none",
+      "description": "Do not take .editorconfig into account"
+    },
+    {
+      "names": [
+        "--ignore-path"
+      ],
+      "arg": "file",
+      "description": "Path to an ignore file"
+    },
+    {
+      "names": [
+        "--ignore-unknown"
+      ],
+      "arg": "none",
+      "description": "Ignore files with unknown extensions"
+    },
+    {
+      "names": [
+        "--no-ignore"
+      ],
+      "arg": "none",
+      "description": "Ignore ignore files and patterns"
+    },
+    {
+      "names": [
+        "--with-node-modules"
+      ],
+      "arg": "none",
+      "description": "Format files inside node_modules"
+    },
+    {
+      "names": [
+        "--require"
+      ],
+      "arg": "string",
+      "description": "Load a module before formatting"
+    },
+    {
+      "names": [
+        "--stdin"
+      ],
+      "arg": "none",
+      "description": "Read input from standard input"
+    },
+    {
+      "names": [
+        "--stdin-filepath"
+      ],
+      "arg": "file",
+      "description": "Path used to determine the parser for stdin input"
+    },
+    {
+      "names": [
+        "--cache"
+      ],
+      "arg": "none",
+      "description": "Enable formatting result caching"
+    },
+    {
+      "names": [
+        "--cache-location"
+      ],
+      "arg": "file",
+      "description": "Path to store the formatting cache"
+    },
+    {
+      "names": [
+        "--cache-strategy"
+      ],
+      "arg": "choice",
+      "description": "Strategy used for cache invalidation",
+      "choices": [
+        {
+          "value": "metadata",
+          "description": "Use file metadata such as size and modify time"
+        },
+        {
+          "value": "content",
+          "description": "Use file content hashes"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--parser"
+      ],
+      "arg": "string",
+      "description": "Specify the parser to use"
+    },
+    {
+      "names": [
+        "--file-info"
+      ],
+      "arg": "file",
+      "description": "Print information Prettier uses to infer parser and options"
+    },
+    {
+      "names": [
+        "--support-info"
+      ],
+      "arg": "none",
+      "description": "Print information about languages and options supported by Prettier"
+    },
+    {
+      "names": [
+        "--log-level"
+      ],
+      "arg": "choice",
+      "description": "Control CLI logging verbosity",
+      "choices": [
+        {
+          "value": "silent",
+          "description": "Suppress all logs"
+        },
+        {
+          "value": "error",
+          "description": "Show errors only"
+        },
+        {
+          "value": "warn",
+          "description": "Show warnings and errors"
+        },
+        {
+          "value": "log",
+          "description": "Show logs, warnings, and errors"
+        },
+        {
+          "value": "debug",
+          "description": "Show debug logs"
+        },
+        {
+          "value": "trace",
+          "description": "Show all trace logs"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--print-width"
+      ],
+      "arg": "string",
+      "description": "Line length Prettier uses when wrapping code"
+    },
+    {
+      "names": [
+        "--tab-width"
+      ],
+      "arg": "string",
+      "description": "Number of spaces per indentation level"
+    },
+    {
+      "names": [
+        "--use-tabs"
+      ],
+      "arg": "none",
+      "description": "Indent lines with tabs instead of spaces"
+    },
+    {
+      "names": [
+        "--single-quote"
+      ],
+      "arg": "none",
+      "description": "Use single quotes instead of double quotes"
+    },
+    {
+      "names": [
+        "--no-semi"
+      ],
+      "arg": "none",
+      "description": "Do not print semicolons at the end of statements"
+    },
+    {
+      "names": [
+        "--trailing-comma"
+      ],
+      "arg": "choice",
+      "description": "Control printing of trailing commas",
+      "choices": [
+        {
+          "value": "all",
+          "description": "Trailing commas wherever valid in modern syntax"
+        },
+        {
+          "value": "es5",
+          "description": "Trailing commas where valid in ES5"
+        },
+        {
+          "value": "none",
+          "description": "No trailing commas"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--bracket-spacing"
+      ],
+      "arg": "none",
+      "description": "Print spaces between brackets in object literals"
+    },
+    {
+      "names": [
+        "--no-bracket-spacing"
+      ],
+      "arg": "none",
+      "description": "Do not print spaces between brackets in object literals"
+    },
+    {
+      "names": [
+        "--arrow-parens"
+      ],
+      "arg": "choice",
+      "description": "Include parentheses around a sole arrow function parameter",
+      "choices": [
+        {
+          "value": "always",
+          "description": "Always include parentheses"
+        },
+        {
+          "value": "avoid",
+          "description": "Omit parentheses when possible"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--prose-wrap"
+      ],
+      "arg": "choice",
+      "description": "Control how prose is wrapped in Markdown",
+      "choices": [
+        {
+          "value": "always",
+          "description": "Wrap prose to print width"
+        },
+        {
+          "value": "never",
+          "description": "Do not wrap prose"
+        },
+        {
+          "value": "preserve",
+          "description": "Preserve existing prose wrapping"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--html-whitespace-sensitivity"
+      ],
+      "arg": "choice",
+      "description": "Control whitespace sensitivity for HTML",
+      "choices": [
+        {
+          "value": "css",
+          "description": "Follow CSS display rules"
+        },
+        {
+          "value": "strict",
+          "description": "Treat all whitespace as significant"
+        },
+        {
+          "value": "ignore",
+          "description": "Treat whitespace as insignificant"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--end-of-line"
+      ],
+      "arg": "choice",
+      "description": "Line ending style to use",
+      "choices": [
+        {
+          "value": "lf",
+          "description": "Line feed only"
+        },
+        {
+          "value": "crlf",
+          "description": "Carriage return and line feed"
+        },
+        {
+          "value": "cr",
+          "description": "Carriage return only"
+        },
+        {
+          "value": "auto",
+          "description": "Use the first line ending found in the file"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--quote-props"
+      ],
+      "arg": "choice",
+      "description": "Control quoting of object property names",
+      "choices": [
+        {
+          "value": "as-needed",
+          "description": "Only quote properties when required"
+        },
+        {
+          "value": "consistent",
+          "description": "Quote all properties or none"
+        },
+        {
+          "value": "preserve",
+          "description": "Preserve existing property quoting"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--jsx-single-quote"
+      ],
+      "arg": "none",
+      "description": "Use single quotes in JSX attributes"
+    },
+    {
+      "names": [
+        "--jsx-bracket-same-line"
+      ],
+      "arg": "none",
+      "description": "Put the closing bracket of a JSX element on the same line"
+    },
+    {
+      "names": [
+        "--embedded-language-formatting"
+      ],
+      "arg": "choice",
+      "description": "Control formatting of embedded languages",
+      "choices": [
+        {
+          "value": "auto",
+          "description": "Format embedded languages automatically"
+        },
+        {
+          "value": "off",
+          "description": "Disable embedded formatting"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--cursor-offset"
+      ],
+      "arg": "string",
+      "description": "Cursor offset for range-based formatting from stdin"
+    },
+    {
+      "names": [
+        "--range-start"
+      ],
+      "arg": "string",
+      "description": "Start offset of a format range"
+    },
+    {
+      "names": [
+        "--range-end"
+      ],
+      "arg": "string",
+      "description": "End offset of a format range"
+    },
+    {
+      "names": [
+        "--experimental-ternaries"
+      ],
+      "arg": "none",
+      "description": "Enable experimental ternaries formatting"
+    }
+  ],
+  "args": [
+    {
+      "type": "file",
+      "description": "File, glob pattern, or directory to format"
+    }
+  ]
+}

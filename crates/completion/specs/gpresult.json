@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "command": "gpresult",
+  "description": "Display Resultant Set of Policy information for a user or computer",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["gpresult.exe"],
+  "flags": [
+    {"names": ["/R"], "arg": "none", "description": "Display summary of applied and denied policy settings"},
+    {"names": ["/V"], "arg": "none", "description": "Display detailed policy information"},
+    {"names": ["/Z"], "arg": "none", "description": "Display all available policy information"},
+    {"names": ["/S"], "arg": "string", "description": "Remote computer for which to report policy"},
+    {"names": ["/U"], "arg": "string", "description": "User account for the remote connection"},
+    {"names": ["/P"], "arg": "string", "description": "Password for the remote user account"},
+    {"names": ["/Scope"], "arg": "choice", "description": "Policy scope to report", "choices": [
+      {"value": "Computer", "description": "Report computer policy settings"},
+      {"value": "User", "description": "Report user policy settings"}
+    ]},
+    {"names": ["/H"], "arg": "file", "description": "Write the policy report to an HTML file"},
+    {"names": ["/X"], "arg": "file", "description": "Write the policy report to an XML file"},
+    {"names": ["/F"], "arg": "none", "description": "Force overwrite of output files"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": []
+}

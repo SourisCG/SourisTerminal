@@ -1,0 +1,1227 @@
+{
+  "version": 1,
+  "command": "celery",
+  "description": "Distributed task queue command-line interface",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show Celery version and exit"
+    },
+    {
+      "names": [
+        "-A",
+        "--app"
+      ],
+      "arg": "string",
+      "description": "Celery application instance to use"
+    },
+    {
+      "names": [
+        "-b",
+        "--broker"
+      ],
+      "arg": "string",
+      "description": "URL of the message broker"
+    },
+    {
+      "names": [
+        "--result-backend"
+      ],
+      "arg": "string",
+      "description": "URL of the result backend"
+    },
+    {
+      "names": [
+        "--loader"
+      ],
+      "arg": "string",
+      "description": "Loader class to use"
+    },
+    {
+      "names": [
+        "--config"
+      ],
+      "arg": "string",
+      "description": "Configuration module or object to load"
+    },
+    {
+      "names": [
+        "--workdir"
+      ],
+      "arg": "directory",
+      "description": "Working directory for the application"
+    },
+    {
+      "names": [
+        "-C",
+        "--no-color"
+      ],
+      "arg": "none",
+      "description": "Disable colored output"
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ],
+      "arg": "none",
+      "description": "Reduce verbosity"
+    },
+    {
+      "names": [
+        "--skip-checks"
+      ],
+      "arg": "none",
+      "description": "Skip application checks before running"
+    },
+    {
+      "names": [
+        "--force"
+      ],
+      "arg": "none",
+      "description": "Force the operation without prompting"
+    }
+  ],
+  "subcommands": {
+    "worker": {
+      "description": "Start a Celery worker process",
+      "flags": [
+        {
+          "names": [
+            "-n",
+            "--hostname"
+          ],
+          "arg": "string",
+          "description": "Set a custom worker hostname"
+        },
+        {
+          "names": [
+            "-l",
+            "--loglevel"
+          ],
+          "arg": "choice",
+          "description": "Logging level",
+          "choices": [
+            {
+              "value": "debug",
+              "description": "Debug logging"
+            },
+            {
+              "value": "info",
+              "description": "Informational logging"
+            },
+            {
+              "value": "warning",
+              "description": "Warning logging"
+            },
+            {
+              "value": "error",
+              "description": "Error logging"
+            },
+            {
+              "value": "critical",
+              "description": "Critical logging"
+            },
+            {
+              "value": "fatal",
+              "description": "Fatal logging"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-f",
+            "--logfile"
+          ],
+          "arg": "file",
+          "description": "Log file path"
+        },
+        {
+          "names": [
+            "--pidfile"
+          ],
+          "arg": "file",
+          "description": "PID file path"
+        },
+        {
+          "names": [
+            "-c",
+            "--concurrency"
+          ],
+          "arg": "string",
+          "description": "Number of concurrent worker processes or threads"
+        },
+        {
+          "names": [
+            "-P",
+            "--pool"
+          ],
+          "arg": "choice",
+          "description": "Worker execution pool",
+          "choices": [
+            {
+              "value": "prefork",
+              "description": "Prefork multiprocessing pool"
+            },
+            {
+              "value": "eventlet",
+              "description": "Eventlet pool"
+            },
+            {
+              "value": "gevent",
+              "description": "Gevent pool"
+            },
+            {
+              "value": "solo",
+              "description": "Single-threaded solo pool"
+            },
+            {
+              "value": "threads",
+              "description": "Thread pool"
+            },
+            {
+              "value": "custom",
+              "description": "Custom worker pool"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-Q",
+            "--queues"
+          ],
+          "arg": "string",
+          "description": "Comma-separated queue names to consume"
+        },
+        {
+          "names": [
+            "-X",
+            "--exclude-queues"
+          ],
+          "arg": "string",
+          "description": "Comma-separated queue names to exclude"
+        },
+        {
+          "names": [
+            "-I",
+            "--include"
+          ],
+          "arg": "string",
+          "description": "Comma-separated modules to import"
+        },
+        {
+          "names": [
+            "--without-gossip"
+          ],
+          "arg": "none",
+          "description": "Disable gossip between workers"
+        },
+        {
+          "names": [
+            "--without-mingle"
+          ],
+          "arg": "none",
+          "description": "Disable initial synchronization with other workers"
+        },
+        {
+          "names": [
+            "--without-heartbeat"
+          ],
+          "arg": "none",
+          "description": "Disable worker heartbeats"
+        },
+        {
+          "names": [
+            "--heartbeat-interval"
+          ],
+          "arg": "string",
+          "description": "Heartbeat interval in seconds"
+        },
+        {
+          "names": [
+            "--autoscale"
+          ],
+          "arg": "string",
+          "description": "Autoscaling worker range as max,min"
+        },
+        {
+          "names": [
+            "--max-tasks-per-child"
+          ],
+          "arg": "string",
+          "description": "Maximum tasks per child process before recycling"
+        },
+        {
+          "names": [
+            "--max-memory-per-child"
+          ],
+          "arg": "string",
+          "description": "Maximum memory per child process in kilobytes"
+        },
+        {
+          "names": [
+            "--time-limit"
+          ],
+          "arg": "string",
+          "description": "Hard task time limit in seconds"
+        },
+        {
+          "names": [
+            "--soft-time-limit"
+          ],
+          "arg": "string",
+          "description": "Soft task time limit in seconds"
+        },
+        {
+          "names": [
+            "--scheduler"
+          ],
+          "arg": "string",
+          "description": "Scheduler class or backend for beat"
+        },
+        {
+          "names": [
+            "--purge"
+          ],
+          "arg": "none",
+          "description": "Purge messages from the queue on startup"
+        },
+        {
+          "names": [
+            "--detach"
+          ],
+          "arg": "none",
+          "description": "Start the worker in the background"
+        },
+        {
+          "names": [
+            "--uid"
+          ],
+          "arg": "string",
+          "description": "User ID to run the worker as"
+        },
+        {
+          "names": [
+            "--gid"
+          ],
+          "arg": "string",
+          "description": "Group ID to run the worker as"
+        },
+        {
+          "names": [
+            "--umask"
+          ],
+          "arg": "string",
+          "description": "Umask for worker processes"
+        },
+        {
+          "names": [
+            "--events"
+          ],
+          "arg": "none",
+          "description": "Send task-related events"
+        },
+        {
+          "names": [
+            "--task-events"
+          ],
+          "arg": "none",
+          "description": "Send task lifecycle events"
+        },
+        {
+          "names": [
+            "--optimization"
+          ],
+          "arg": "choice",
+          "description": "Worker optimization profile",
+          "choices": [
+            {
+              "value": "default",
+              "description": "Default optimization"
+            },
+            {
+              "value": "fair",
+              "description": "Fair task scheduling"
+            }
+          ]
+        }
+      ]
+    },
+    "beat": {
+      "description": "Start the Celery scheduler",
+      "flags": [
+        {
+          "names": [
+            "-s",
+            "--schedule"
+          ],
+          "arg": "file",
+          "description": "Schedule database file path"
+        },
+        {
+          "names": [
+            "-l",
+            "--loglevel"
+          ],
+          "arg": "choice",
+          "description": "Logging level",
+          "choices": [
+            {
+              "value": "debug",
+              "description": "Debug logging"
+            },
+            {
+              "value": "info",
+              "description": "Informational logging"
+            },
+            {
+              "value": "warning",
+              "description": "Warning logging"
+            },
+            {
+              "value": "error",
+              "description": "Error logging"
+            },
+            {
+              "value": "critical",
+              "description": "Critical logging"
+            },
+            {
+              "value": "fatal",
+              "description": "Fatal logging"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-f",
+            "--logfile"
+          ],
+          "arg": "file",
+          "description": "Log file path"
+        },
+        {
+          "names": [
+            "--pidfile"
+          ],
+          "arg": "file",
+          "description": "PID file path"
+        },
+        {
+          "names": [
+            "--detach"
+          ],
+          "arg": "none",
+          "description": "Run the scheduler in the background"
+        },
+        {
+          "names": [
+            "--max-interval"
+          ],
+          "arg": "string",
+          "description": "Maximum seconds between schedule checks"
+        },
+        {
+          "names": [
+            "--scheduler"
+          ],
+          "arg": "string",
+          "description": "Scheduler class to use"
+        }
+      ]
+    },
+    "events": {
+      "description": "Capture and view task events",
+      "flags": [
+        {
+          "names": [
+            "-d",
+            "--dump"
+          ],
+          "arg": "none",
+          "description": "Dump captured events"
+        },
+        {
+          "names": [
+            "-c",
+            "--camera"
+          ],
+          "arg": "string",
+          "description": "Camera class to use"
+        },
+        {
+          "names": [
+            "-F",
+            "--frequency"
+          ],
+          "arg": "string",
+          "description": "Event processing frequency"
+        },
+        {
+          "names": [
+            "-l",
+            "--loglevel"
+          ],
+          "arg": "choice",
+          "description": "Logging level",
+          "choices": [
+            {
+              "value": "debug",
+              "description": "Debug logging"
+            },
+            {
+              "value": "info",
+              "description": "Informational logging"
+            },
+            {
+              "value": "warning",
+              "description": "Warning logging"
+            },
+            {
+              "value": "error",
+              "description": "Error logging"
+            },
+            {
+              "value": "critical",
+              "description": "Critical logging"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--pidfile"
+          ],
+          "arg": "file",
+          "description": "PID file path"
+        },
+        {
+          "names": [
+            "--detach"
+          ],
+          "arg": "none",
+          "description": "Run in the background"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Event type to filter"
+        }
+      ]
+    },
+    "inspect": {
+      "description": "Inspect running worker nodes",
+      "flags": [
+        {
+          "names": [
+            "--timeout"
+          ],
+          "arg": "string",
+          "description": "Timeout in seconds"
+        },
+        {
+          "names": [
+            "--destination"
+          ],
+          "arg": "string",
+          "description": "Comma-separated worker hostnames"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output results as JSON"
+        }
+      ],
+      "subcommands": {
+        "active": {
+          "description": "List active tasks"
+        },
+        "reserved": {
+          "description": "List reserved tasks"
+        },
+        "scheduled": {
+          "description": "List scheduled tasks"
+        },
+        "revoked": {
+          "description": "List revoked task IDs"
+        },
+        "registered": {
+          "description": "List registered tasks"
+        },
+        "stats": {
+          "description": "Show worker statistics"
+        },
+        "ping": {
+          "description": "Ping worker nodes"
+        },
+        "conf": {
+          "description": "Show worker configuration"
+        },
+        "objgraph": {
+          "description": "Show object graph information"
+        },
+        "memsample": {
+          "description": "Capture a memory sample"
+        },
+        "memdump": {
+          "description": "Dump memory information"
+        },
+        "query_task": {
+          "description": "Query information about task IDs",
+          "args": [
+            {
+              "type": "string",
+              "description": "Task ID(s)"
+            }
+          ]
+        },
+        "clock": {
+          "description": "Show worker clock information"
+        }
+      }
+    },
+    "control": {
+      "description": "Send control commands to workers",
+      "flags": [
+        {
+          "names": [
+            "--destination"
+          ],
+          "arg": "string",
+          "description": "Comma-separated worker hostnames"
+        },
+        {
+          "names": [
+            "--timeout"
+          ],
+          "arg": "string",
+          "description": "Timeout in seconds"
+        }
+      ],
+      "subcommands": {
+        "status": {
+          "description": "Show status of workers"
+        },
+        "enable_events": {
+          "description": "Enable event reporting on workers"
+        },
+        "disable_events": {
+          "description": "Disable event reporting on workers"
+        },
+        "pool_grow": {
+          "description": "Grow the worker process pool",
+          "args": [
+            {
+              "type": "string",
+              "description": "Number of processes or threads to add"
+            }
+          ]
+        },
+        "pool_shrink": {
+          "description": "Shrink the worker process pool",
+          "args": [
+            {
+              "type": "string",
+              "description": "Number of processes or threads to remove"
+            }
+          ]
+        },
+        "pool_restart": {
+          "description": "Restart the worker process pool"
+        },
+        "autoscale": {
+          "description": "Change worker autoscaling limits",
+          "args": [
+            {
+              "type": "string",
+              "description": "max,min concurrency values"
+            }
+          ]
+        },
+        "time_limit": {
+          "description": "Set hard task time limit",
+          "args": [
+            {
+              "type": "string",
+              "description": "Time limit in seconds"
+            }
+          ]
+        },
+        "soft_time_limit": {
+          "description": "Set soft task time limit",
+          "args": [
+            {
+              "type": "string",
+              "description": "Soft time limit in seconds"
+            }
+          ]
+        },
+        "shutdown": {
+          "description": "Shut down worker nodes"
+        },
+        "terminate": {
+          "description": "Terminate a task",
+          "args": [
+            {
+              "type": "string",
+              "description": "Task ID"
+            }
+          ]
+        },
+        "rate_limit": {
+          "description": "Set task rate limit",
+          "args": [
+            {
+              "type": "string",
+              "description": "Task name and rate limit"
+            }
+          ]
+        },
+        "add_consumer": {
+          "description": "Add a queue consumer",
+          "args": [
+            {
+              "type": "string",
+              "description": "Queue name"
+            }
+          ]
+        },
+        "cancel_consumer": {
+          "description": "Cancel a queue consumer",
+          "args": [
+            {
+              "type": "string",
+              "description": "Queue name"
+            }
+          ]
+        },
+        "revoke": {
+          "description": "Revoke a task by ID",
+          "args": [
+            {
+              "type": "string",
+              "description": "Task ID"
+            }
+          ]
+        },
+        "revoke_by_stamped_headers": {
+          "description": "Revoke tasks matching stamped headers",
+          "args": [
+            {
+              "type": "string",
+              "description": "Header key and value"
+            }
+          ]
+        },
+        "heartbeat": {
+          "description": "Send a heartbeat to workers"
+        },
+        "election": {
+          "description": "Manage worker elections"
+        },
+        "publish": {
+          "description": "Publish a control message"
+        },
+        "purge": {
+          "description": "Purge messages from queues"
+        },
+        "migrate": {
+          "description": "Migrate tasks between brokers"
+        },
+        "ping": {
+          "description": "Ping worker nodes"
+        }
+      }
+    },
+    "purge": {
+      "description": "Purge messages from task queues",
+      "flags": [
+        {
+          "names": [
+            "-f",
+            "--force"
+          ],
+          "arg": "none",
+          "description": "Do not prompt for confirmation"
+        },
+        {
+          "names": [
+            "-Q",
+            "--queues"
+          ],
+          "arg": "string",
+          "description": "Comma-separated queue names"
+        },
+        {
+          "names": [
+            "-X",
+            "--exclude-queues"
+          ],
+          "arg": "string",
+          "description": "Comma-separated queue names to exclude"
+        }
+      ]
+    },
+    "call": {
+      "description": "Call a task by name",
+      "flags": [
+        {
+          "names": [
+            "--args"
+          ],
+          "arg": "string",
+          "description": "Positional arguments as a JSON list"
+        },
+        {
+          "names": [
+            "--kwargs"
+          ],
+          "arg": "string",
+          "description": "Keyword arguments as a JSON object"
+        },
+        {
+          "names": [
+            "--eta"
+          ],
+          "arg": "string",
+          "description": "Estimated time of arrival in ISO 8601 format"
+        },
+        {
+          "names": [
+            "--countdown"
+          ],
+          "arg": "string",
+          "description": "Delay in seconds before execution"
+        },
+        {
+          "names": [
+            "--expires"
+          ],
+          "arg": "string",
+          "description": "Expiration time in ISO 8601 format or seconds"
+        },
+        {
+          "names": [
+            "--serializer"
+          ],
+          "arg": "choice",
+          "description": "Message serializer",
+          "choices": [
+            {
+              "value": "json",
+              "description": "JSON serializer"
+            },
+            {
+              "value": "pickle",
+              "description": "Pickle serializer"
+            },
+            {
+              "value": "yaml",
+              "description": "YAML serializer"
+            },
+            {
+              "value": "msgpack",
+              "description": "MessagePack serializer"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--queue"
+          ],
+          "arg": "string",
+          "description": "Queue to send the task to"
+        },
+        {
+          "names": [
+            "--exchange"
+          ],
+          "arg": "string",
+          "description": "Exchange to send the task to"
+        },
+        {
+          "names": [
+            "--routing-key"
+          ],
+          "arg": "string",
+          "description": "Routing key for the task"
+        },
+        {
+          "names": [
+            "--ignore-result"
+          ],
+          "arg": "none",
+          "description": "Do not store the task result"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Registered task name"
+        }
+      ]
+    },
+    "result": {
+      "description": "Fetch or forget task results",
+      "flags": [
+        {
+          "names": [
+            "-t",
+            "--task"
+          ],
+          "arg": "string",
+          "description": "Task name or ID to query"
+        },
+        {
+          "names": [
+            "--result"
+          ],
+          "arg": "none",
+          "description": "Show the task result"
+        },
+        {
+          "names": [
+            "--state"
+          ],
+          "arg": "none",
+          "description": "Show the task state"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Task ID"
+        }
+      ]
+    },
+    "status": {
+      "description": "Show status of running workers",
+      "flags": [
+        {
+          "names": [
+            "--timeout"
+          ],
+          "arg": "string",
+          "description": "Timeout in seconds"
+        },
+        {
+          "names": [
+            "--destination"
+          ],
+          "arg": "string",
+          "description": "Comma-separated worker hostnames"
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output status as JSON"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Worker hostnames to query"
+        }
+      ]
+    },
+    "list": {
+      "description": "List registered tasks and bindings",
+      "subcommands": {
+        "bindings": {
+          "description": "List task queue bindings"
+        }
+      }
+    },
+    "graph": {
+      "description": "Generate a graph of tasks and dependencies",
+      "flags": [
+        {
+          "names": [
+            "-l",
+            "--layout"
+          ],
+          "arg": "choice",
+          "description": "Graph layout algorithm",
+          "choices": [
+            {
+              "value": "dot",
+              "description": "Graphviz dot layout"
+            },
+            {
+              "value": "spring",
+              "description": "Spring layout"
+            },
+            {
+              "value": "spring_3d",
+              "description": "3D spring layout"
+            },
+            {
+              "value": "shell",
+              "description": "Shell layout"
+            },
+            {
+              "value": "circular",
+              "description": "Circular layout"
+            },
+            {
+              "value": "spiral",
+              "description": "Spiral layout"
+            },
+            {
+              "value": "spectral",
+              "description": "Spectral layout"
+            },
+            {
+              "value": "random",
+              "description": "Random layout"
+            },
+            {
+              "value": "neato",
+              "description": "Graphviz neato layout"
+            },
+            {
+              "value": "twopi",
+              "description": "Graphviz twopi layout"
+            },
+            {
+              "value": "circo",
+              "description": "Graphviz circo layout"
+            },
+            {
+              "value": "fdp",
+              "description": "Graphviz fdp layout"
+            },
+            {
+              "value": "sfdp",
+              "description": "Graphviz sfdp layout"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-o",
+            "--output"
+          ],
+          "arg": "file",
+          "description": "Output file path"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Task names to graph"
+        }
+      ]
+    },
+    "shell": {
+      "description": "Start an interactive shell with the Celery app loaded",
+      "flags": [
+        {
+          "names": [
+            "--ipython"
+          ],
+          "arg": "none",
+          "description": "Use IPython shell"
+        },
+        {
+          "names": [
+            "--bpython"
+          ],
+          "arg": "none",
+          "description": "Use bpython shell"
+        },
+        {
+          "names": [
+            "--python"
+          ],
+          "arg": "none",
+          "description": "Use plain Python shell"
+        },
+        {
+          "names": [
+            "--without-tasks"
+          ],
+          "arg": "none",
+          "description": "Do not load task modules in the shell"
+        },
+        {
+          "names": [
+            "--eventlet"
+          ],
+          "arg": "none",
+          "description": "Enable eventlet monkey patching"
+        },
+        {
+          "names": [
+            "--gevent"
+          ],
+          "arg": "none",
+          "description": "Enable gevent monkey patching"
+        }
+      ]
+    },
+    "migrate": {
+      "description": "Migrate task messages between brokers",
+      "args": [
+        {
+          "type": "string",
+          "description": "Source and destination broker URLs"
+        }
+      ]
+    },
+    "report": {
+      "description": "Show a runtime report of Celery configuration and components",
+      "flags": [
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "none",
+          "description": "Output the report as JSON"
+        }
+      ]
+    },
+    "amqp": {
+      "description": "Inspect AMQP broker exchanges, queues, and bindings",
+      "flags": [
+        {
+          "names": [
+            "--name"
+          ],
+          "arg": "string",
+          "description": "Queue or exchange name to inspect"
+        },
+        {
+          "names": [
+            "--queue"
+          ],
+          "arg": "none",
+          "description": "Inspect queues"
+        },
+        {
+          "names": [
+            "--exchange"
+          ],
+          "arg": "none",
+          "description": "Inspect exchanges"
+        },
+        {
+          "names": [
+            "--limit"
+          ],
+          "arg": "string",
+          "description": "Maximum number of messages to display"
+        },
+        {
+          "names": [
+            "--timeout"
+          ],
+          "arg": "string",
+          "description": "Timeout in seconds"
+        }
+      ]
+    },
+    "flower": {
+      "description": "Start the Flower monitoring web interface",
+      "flags": [
+        {
+          "names": [
+            "--port"
+          ],
+          "arg": "string",
+          "description": "Port for the Flower web server"
+        },
+        {
+          "names": [
+            "--broker"
+          ],
+          "arg": "string",
+          "description": "Broker URL for Flower"
+        },
+        {
+          "names": [
+            "--address"
+          ],
+          "arg": "string",
+          "description": "Address to bind the Flower server to"
+        },
+        {
+          "names": [
+            "--url-prefix"
+          ],
+          "arg": "string",
+          "description": "URL prefix for Flower"
+        }
+      ]
+    },
+    "multi": {
+      "description": "Manage multiple worker nodes",
+      "subcommands": {
+        "start": {
+          "description": "Start worker nodes",
+          "args": [
+            {
+              "type": "string",
+              "description": "Worker node names and options"
+            }
+          ]
+        },
+        "stop": {
+          "description": "Stop worker nodes",
+          "args": [
+            {
+              "type": "string",
+              "description": "Worker node names"
+            }
+          ]
+        },
+        "restart": {
+          "description": "Restart worker nodes",
+          "args": [
+            {
+              "type": "string",
+              "description": "Worker node names"
+            }
+          ]
+        },
+        "status": {
+          "description": "Show status of worker nodes",
+          "args": [
+            {
+              "type": "string",
+              "description": "Worker node names"
+            }
+          ]
+        },
+        "kill": {
+          "description": "Kill worker nodes",
+          "args": [
+            {
+              "type": "string",
+              "description": "Worker node names and signal"
+            }
+          ]
+        },
+        "names": {
+          "description": "Expand node name patterns"
+        }
+      }
+    }
+  }
+}

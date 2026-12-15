@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "command": "schtasks",
+  "description": "Create, query, change, run, or delete scheduled tasks",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["schtasks.exe"],
+  "flags": [
+    {"names": ["/Create"], "arg": "none", "description": "Create a new scheduled task"},
+    {"names": ["/Query"], "arg": "none", "description": "Display scheduled tasks"},
+    {"names": ["/Delete"], "arg": "none", "description": "Delete a scheduled task"},
+    {"names": ["/Change"], "arg": "none", "description": "Change properties of a scheduled task"},
+    {"names": ["/Run"], "arg": "none", "description": "Run a scheduled task immediately"},
+    {"names": ["/End"], "arg": "none", "description": "Stop a running scheduled task"},
+    {"names": ["/SC"], "arg": "choice", "description": "Schedule type for the task", "choices": [
+      {"value": "MINUTE", "description": "Run every specified number of minutes"},
+      {"value": "HOURLY", "description": "Run every specified number of hours"},
+      {"value": "DAILY", "description": "Run once a day"},
+      {"value": "WEEKLY", "description": "Run once a week"},
+      {"value": "MONTHLY", "description": "Run once a month"},
+      {"value": "ONCE", "description": "Run once at a specified time"},
+      {"value": "ONSTART", "description": "Run at system startup"},
+      {"value": "ONBOOT", "description": "Run at boot time"},
+      {"value": "ONLOGON", "description": "Run at user logon"},
+      {"value": "ONIDLE", "description": "Run when the system is idle"},
+      {"value": "ONEVENT", "description": "Run when a specified event occurs"}
+    ]},
+    {"names": ["/TN"], "arg": "string", "description": "Name of the task in folder path format"},
+    {"names": ["/TR"], "arg": "string", "description": "Program or command to run"},
+    {"names": ["/ST"], "arg": "string", "description": "Start time in HH:MM 24-hour format"},
+    {"names": ["/SD"], "arg": "string", "description": "Start date in MM/DD/YYYY format"},
+    {"names": ["/ED"], "arg": "string", "description": "End date in MM/DD/YYYY format"},
+    {"names": ["/RU"], "arg": "string", "description": "User account under which the task runs"},
+    {"names": ["/RP"], "arg": "string", "description": "Password for the task user account"},
+    {"names": ["/RL"], "arg": "choice", "description": "Run level for the task", "choices": [
+      {"value": "LIMITED", "description": "Run with least privileges"},
+      {"value": "HIGHEST", "description": "Run with highest privileges"}
+    ]},
+    {"names": ["/F"], "arg": "none", "description": "Force creation or overwrite without prompting"},
+    {"names": ["/IT"], "arg": "none", "description": "Run the task only when the user is logged on"},
+    {"names": ["/DELAY"], "arg": "string", "description": "Delay before running the task in mmmm:ss format"},
+    {"names": ["/K"], "arg": "none", "description": "Stop the task if it runs longer than specified duration"},
+    {"names": ["/XML"], "arg": "file", "description": "XML file containing the task definition"},
+    {"names": ["/S"], "arg": "string", "description": "Remote computer on which to operate"},
+    {"names": ["/U"], "arg": "string", "description": "User name for remote connection"},
+    {"names": ["/P"], "arg": "string", "description": "Password for the remote user"},
+    {"names": ["/HRESULT"], "arg": "none", "description": "Display errors as HRESULT values"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": []
+}

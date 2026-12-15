@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "command": "Invoke-Command",
+  "description": "Run commands locally or on remote computers",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-ScriptBlock"], "arg": "string", "description": "Script block to run locally or remotely"},
+    {"names": ["-FilePath"], "arg": "file", "description": "Path to a script file to run"},
+    {"names": ["-ComputerName"], "arg": "string", "description": "Computers on which to run the command"},
+    {"names": ["-Session"], "arg": "string", "description": "Sessions in which to run the command"},
+    {"names": ["-NoNewScope"], "arg": "none", "description": "Run the command in the current scope"},
+    {"names": ["-HideComputerName"], "arg": "none", "description": "Hide the computer name from output objects"},
+    {"names": ["-JobName"], "arg": "string", "description": "Name of the remote job"},
+    {"names": ["-ArgumentList"], "arg": "string", "description": "Arguments passed to the script block"},
+    {"names": ["-Credential"], "arg": "string", "description": "Credentials for the remote connection"},
+    {"names": ["-Authentication"], "arg": "choice", "description": "Authentication mechanism for remote execution", "choices": [
+      {"value": "Default", "description": "Use the default authentication mechanism"},
+      {"value": "Basic", "description": "Use basic authentication"},
+      {"value": "Credssp", "description": "Use Credential Security Support Provider"},
+      {"value": "Digest", "description": "Use digest authentication"},
+      {"value": "Kerberos", "description": "Use Kerberos authentication"},
+      {"value": "Negotiate", "description": "Use negotiate authentication"},
+      {"value": "NegotiateWithImplicitCredential", "description": "Use implicit negotiate authentication"}
+    ]},
+    {"names": ["-Port"], "arg": "string", "description": "Port used for the remote connection"},
+    {"names": ["-UseSSL"], "arg": "none", "description": "Use SSL for the remote connection"},
+    {"names": ["-ConfigurationName"], "arg": "string", "description": "Session configuration in which to run the command"},
+    {"names": ["-ApplicationName"], "arg": "string", "description": "Application name of the remote endpoint"},
+    {"names": ["-ThrottleLimit"], "arg": "string", "description": "Maximum number of concurrent remote connections"},
+    {"names": ["-AsJob"], "arg": "none", "description": "Run the remote command as a background job"},
+    {"names": ["-SessionOption"], "arg": "string", "description": "Session options for the remote connection"},
+    {"names": ["-InputObject"], "arg": "string", "description": "Input passed to the script block"},
+    {"names": ["-InDisconnectedSession"], "arg": "none", "description": "Run the command in a disconnected session"},
+    {"names": ["-VmId"], "arg": "string", "description": "Virtual machine IDs on which to run the command"},
+    {"names": ["-ContainerId"], "arg": "string", "description": "Container IDs on which to run the command"},
+    {"names": ["-RunAsAdministrator"], "arg": "none", "description": "Run the command with administrator privileges"},
+    {"names": ["-EnableNetworkAccess"], "arg": "none", "description": "Allow loopback network access in the session"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Script block or command to run"}
+  ]
+}

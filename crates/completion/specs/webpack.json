@@ -1,0 +1,1104 @@
+{
+  "version": 1,
+  "command": "webpack",
+  "description": "Module bundler for JavaScript applications",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "-v",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show webpack and webpack-cli versions"
+    },
+    {
+      "names": [
+        "-c",
+        "--config"
+      ],
+      "arg": "file",
+      "description": "Path to a webpack configuration file"
+    },
+    {
+      "names": [
+        "--mode"
+      ],
+      "arg": "choice",
+      "description": "Set the webpack mode",
+      "choices": [
+        {
+          "value": "development",
+          "description": "Development mode with fast builds"
+        },
+        {
+          "value": "production",
+          "description": "Production mode with optimizations"
+        },
+        {
+          "value": "none",
+          "description": "Disable mode-specific defaults"
+        }
+      ]
+    },
+    {
+      "names": [
+        "-o",
+        "--output-path"
+      ],
+      "arg": "directory",
+      "description": "Output directory for bundled files"
+    },
+    {
+      "names": [
+        "-w",
+        "--watch"
+      ],
+      "arg": "none",
+      "description": "Watch files and rebuild on changes"
+    }
+  ],
+  "subcommands": {
+    "build": {
+      "description": "Bundle the project using webpack",
+      "flags": [
+        {
+          "names": [
+            "-c",
+            "--config"
+          ],
+          "arg": "file",
+          "description": "Path to a webpack configuration file"
+        },
+        {
+          "names": [
+            "--config-name"
+          ],
+          "arg": "string",
+          "description": "Name of a configuration to use from a config file"
+        },
+        {
+          "names": [
+            "-r",
+            "--config-register"
+          ],
+          "arg": "string",
+          "description": "Load a module before loading the configuration"
+        },
+        {
+          "names": [
+            "-m",
+            "--merge"
+          ],
+          "arg": "none",
+          "description": "Merge two or more webpack configurations"
+        },
+        {
+          "names": [
+            "--env"
+          ],
+          "arg": "string",
+          "description": "Environment passed to the webpack configuration"
+        },
+        {
+          "names": [
+            "-e",
+            "--entry"
+          ],
+          "arg": "string",
+          "description": "Entry point for the bundle"
+        },
+        {
+          "names": [
+            "--mode"
+          ],
+          "arg": "choice",
+          "description": "Set the webpack mode",
+          "choices": [
+            {
+              "value": "development",
+              "description": "Development mode with fast builds"
+            },
+            {
+              "value": "production",
+              "description": "Production mode with optimizations"
+            },
+            {
+              "value": "none",
+              "description": "Disable mode-specific defaults"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--devtool"
+          ],
+          "arg": "string",
+          "description": "Control source map generation"
+        },
+        {
+          "names": [
+            "-o",
+            "--output-path"
+          ],
+          "arg": "directory",
+          "description": "Output directory for bundled files"
+        },
+        {
+          "names": [
+            "-f",
+            "--output-filename"
+          ],
+          "arg": "string",
+          "description": "Name of the main output bundle"
+        },
+        {
+          "names": [
+            "--output-chunk-filename"
+          ],
+          "arg": "string",
+          "description": "Name template for non-initial chunks"
+        },
+        {
+          "names": [
+            "--output-source-map-filename"
+          ],
+          "arg": "string",
+          "description": "Name of the output source map file"
+        },
+        {
+          "names": [
+            "--output-public-path"
+          ],
+          "arg": "string",
+          "description": "Public URL path used by the browser for assets"
+        },
+        {
+          "names": [
+            "--output-cross-origin-loading"
+          ],
+          "arg": "choice",
+          "description": "Cross-origin attribute for script loading",
+          "choices": [
+            {
+              "value": "anonymous",
+              "description": "Use anonymous cross-origin credentials"
+            },
+            {
+              "value": "use-credentials",
+              "description": "Include credentials with cross-origin requests"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-w",
+            "--watch"
+          ],
+          "arg": "none",
+          "description": "Watch files and rebuild on changes"
+        },
+        {
+          "names": [
+            "--watch-options-stdin"
+          ],
+          "arg": "none",
+          "description": "Stop watching when stdin ends"
+        },
+        {
+          "names": [
+            "--watch-options-poll"
+          ],
+          "arg": "string",
+          "description": "Use polling to watch files"
+        },
+        {
+          "names": [
+            "--watch-options-aggregate-timeout"
+          ],
+          "arg": "string",
+          "description": "Delay before rebuilding after file changes"
+        },
+        {
+          "names": [
+            "--stats"
+          ],
+          "arg": "choice",
+          "description": "Control bundle statistics output",
+          "choices": [
+            {
+              "value": "none",
+              "description": "No statistics output"
+            },
+            {
+              "value": "errors-only",
+              "description": "Only errors"
+            },
+            {
+              "value": "errors-warnings",
+              "description": "Errors and warnings"
+            },
+            {
+              "value": "minimal",
+              "description": "Minimal output"
+            },
+            {
+              "value": "normal",
+              "description": "Normal output"
+            },
+            {
+              "value": "detailed",
+              "description": "Detailed output"
+            },
+            {
+              "value": "verbose",
+              "description": "Verbose output"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "string",
+          "description": "Output stats as JSON or write JSON to the given file"
+        },
+        {
+          "names": [
+            "--progress"
+          ],
+          "arg": "string",
+          "description": "Show compilation progress"
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "arg": "none",
+          "description": "Capture timing data for compilation"
+        },
+        {
+          "names": [
+            "--bail"
+          ],
+          "arg": "none",
+          "description": "Abort compilation on the first error"
+        },
+        {
+          "names": [
+            "--no-bail"
+          ],
+          "arg": "none",
+          "description": "Continue compilation after errors"
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "arg": "none",
+          "description": "Enable colored output"
+        },
+        {
+          "names": [
+            "--no-color"
+          ],
+          "arg": "none",
+          "description": "Disable colored output"
+        }
+      ],
+      "args": [
+        {
+          "type": "file",
+          "description": "Entry file or glob pattern"
+        }
+      ]
+    },
+    "watch": {
+      "description": "Bundle the project and rebuild when source files change",
+      "flags": [
+        {
+          "names": [
+            "-c",
+            "--config"
+          ],
+          "arg": "file",
+          "description": "Path to a webpack configuration file"
+        },
+        {
+          "names": [
+            "--config-name"
+          ],
+          "arg": "string",
+          "description": "Name of a configuration to use from a config file"
+        },
+        {
+          "names": [
+            "-r",
+            "--config-register"
+          ],
+          "arg": "string",
+          "description": "Load a module before loading the configuration"
+        },
+        {
+          "names": [
+            "-m",
+            "--merge"
+          ],
+          "arg": "none",
+          "description": "Merge two or more webpack configurations"
+        },
+        {
+          "names": [
+            "--env"
+          ],
+          "arg": "string",
+          "description": "Environment passed to the webpack configuration"
+        },
+        {
+          "names": [
+            "-e",
+            "--entry"
+          ],
+          "arg": "string",
+          "description": "Entry point for the bundle"
+        },
+        {
+          "names": [
+            "--mode"
+          ],
+          "arg": "choice",
+          "description": "Set the webpack mode",
+          "choices": [
+            {
+              "value": "development",
+              "description": "Development mode with fast builds"
+            },
+            {
+              "value": "production",
+              "description": "Production mode with optimizations"
+            },
+            {
+              "value": "none",
+              "description": "Disable mode-specific defaults"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--devtool"
+          ],
+          "arg": "string",
+          "description": "Control source map generation"
+        },
+        {
+          "names": [
+            "-o",
+            "--output-path"
+          ],
+          "arg": "directory",
+          "description": "Output directory for bundled files"
+        },
+        {
+          "names": [
+            "-f",
+            "--output-filename"
+          ],
+          "arg": "string",
+          "description": "Name of the main output bundle"
+        },
+        {
+          "names": [
+            "--output-chunk-filename"
+          ],
+          "arg": "string",
+          "description": "Name template for non-initial chunks"
+        },
+        {
+          "names": [
+            "--output-source-map-filename"
+          ],
+          "arg": "string",
+          "description": "Name of the output source map file"
+        },
+        {
+          "names": [
+            "--output-public-path"
+          ],
+          "arg": "string",
+          "description": "Public URL path used by the browser for assets"
+        },
+        {
+          "names": [
+            "--output-cross-origin-loading"
+          ],
+          "arg": "choice",
+          "description": "Cross-origin attribute for script loading",
+          "choices": [
+            {
+              "value": "anonymous",
+              "description": "Use anonymous cross-origin credentials"
+            },
+            {
+              "value": "use-credentials",
+              "description": "Include credentials with cross-origin requests"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-w",
+            "--watch"
+          ],
+          "arg": "none",
+          "description": "Watch files and rebuild on changes"
+        },
+        {
+          "names": [
+            "--watch-options-stdin"
+          ],
+          "arg": "none",
+          "description": "Stop watching when stdin ends"
+        },
+        {
+          "names": [
+            "--watch-options-poll"
+          ],
+          "arg": "string",
+          "description": "Use polling to watch files"
+        },
+        {
+          "names": [
+            "--watch-options-aggregate-timeout"
+          ],
+          "arg": "string",
+          "description": "Delay before rebuilding after file changes"
+        },
+        {
+          "names": [
+            "--stats"
+          ],
+          "arg": "choice",
+          "description": "Control bundle statistics output",
+          "choices": [
+            {
+              "value": "none",
+              "description": "No statistics output"
+            },
+            {
+              "value": "errors-only",
+              "description": "Only errors"
+            },
+            {
+              "value": "errors-warnings",
+              "description": "Errors and warnings"
+            },
+            {
+              "value": "minimal",
+              "description": "Minimal output"
+            },
+            {
+              "value": "normal",
+              "description": "Normal output"
+            },
+            {
+              "value": "detailed",
+              "description": "Detailed output"
+            },
+            {
+              "value": "verbose",
+              "description": "Verbose output"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "string",
+          "description": "Output stats as JSON or write JSON to the given file"
+        },
+        {
+          "names": [
+            "--progress"
+          ],
+          "arg": "string",
+          "description": "Show compilation progress"
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "arg": "none",
+          "description": "Capture timing data for compilation"
+        },
+        {
+          "names": [
+            "--bail"
+          ],
+          "arg": "none",
+          "description": "Abort compilation on the first error"
+        },
+        {
+          "names": [
+            "--no-bail"
+          ],
+          "arg": "none",
+          "description": "Continue compilation after errors"
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "arg": "none",
+          "description": "Enable colored output"
+        },
+        {
+          "names": [
+            "--no-color"
+          ],
+          "arg": "none",
+          "description": "Disable colored output"
+        }
+      ],
+      "args": [
+        {
+          "type": "file",
+          "description": "Entry file or glob pattern"
+        }
+      ]
+    },
+    "serve": {
+      "description": "Start a development server with webpack-dev-server",
+      "flags": [
+        {
+          "names": [
+            "-c",
+            "--config"
+          ],
+          "arg": "file",
+          "description": "Path to a webpack configuration file"
+        },
+        {
+          "names": [
+            "--config-name"
+          ],
+          "arg": "string",
+          "description": "Name of a configuration to use from a config file"
+        },
+        {
+          "names": [
+            "-r",
+            "--config-register"
+          ],
+          "arg": "string",
+          "description": "Load a module before loading the configuration"
+        },
+        {
+          "names": [
+            "-m",
+            "--merge"
+          ],
+          "arg": "none",
+          "description": "Merge two or more webpack configurations"
+        },
+        {
+          "names": [
+            "--env"
+          ],
+          "arg": "string",
+          "description": "Environment passed to the webpack configuration"
+        },
+        {
+          "names": [
+            "-e",
+            "--entry"
+          ],
+          "arg": "string",
+          "description": "Entry point for the bundle"
+        },
+        {
+          "names": [
+            "--mode"
+          ],
+          "arg": "choice",
+          "description": "Set the webpack mode",
+          "choices": [
+            {
+              "value": "development",
+              "description": "Development mode with fast builds"
+            },
+            {
+              "value": "production",
+              "description": "Production mode with optimizations"
+            },
+            {
+              "value": "none",
+              "description": "Disable mode-specific defaults"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--devtool"
+          ],
+          "arg": "string",
+          "description": "Control source map generation"
+        },
+        {
+          "names": [
+            "-o",
+            "--output-path"
+          ],
+          "arg": "directory",
+          "description": "Output directory for bundled files"
+        },
+        {
+          "names": [
+            "-f",
+            "--output-filename"
+          ],
+          "arg": "string",
+          "description": "Name of the main output bundle"
+        },
+        {
+          "names": [
+            "--output-chunk-filename"
+          ],
+          "arg": "string",
+          "description": "Name template for non-initial chunks"
+        },
+        {
+          "names": [
+            "--output-source-map-filename"
+          ],
+          "arg": "string",
+          "description": "Name of the output source map file"
+        },
+        {
+          "names": [
+            "--output-public-path"
+          ],
+          "arg": "string",
+          "description": "Public URL path used by the browser for assets"
+        },
+        {
+          "names": [
+            "--output-cross-origin-loading"
+          ],
+          "arg": "choice",
+          "description": "Cross-origin attribute for script loading",
+          "choices": [
+            {
+              "value": "anonymous",
+              "description": "Use anonymous cross-origin credentials"
+            },
+            {
+              "value": "use-credentials",
+              "description": "Include credentials with cross-origin requests"
+            }
+          ]
+        },
+        {
+          "names": [
+            "-w",
+            "--watch"
+          ],
+          "arg": "none",
+          "description": "Watch files and rebuild on changes"
+        },
+        {
+          "names": [
+            "--watch-options-stdin"
+          ],
+          "arg": "none",
+          "description": "Stop watching when stdin ends"
+        },
+        {
+          "names": [
+            "--watch-options-poll"
+          ],
+          "arg": "string",
+          "description": "Use polling to watch files"
+        },
+        {
+          "names": [
+            "--watch-options-aggregate-timeout"
+          ],
+          "arg": "string",
+          "description": "Delay before rebuilding after file changes"
+        },
+        {
+          "names": [
+            "--stats"
+          ],
+          "arg": "choice",
+          "description": "Control bundle statistics output",
+          "choices": [
+            {
+              "value": "none",
+              "description": "No statistics output"
+            },
+            {
+              "value": "errors-only",
+              "description": "Only errors"
+            },
+            {
+              "value": "errors-warnings",
+              "description": "Errors and warnings"
+            },
+            {
+              "value": "minimal",
+              "description": "Minimal output"
+            },
+            {
+              "value": "normal",
+              "description": "Normal output"
+            },
+            {
+              "value": "detailed",
+              "description": "Detailed output"
+            },
+            {
+              "value": "verbose",
+              "description": "Verbose output"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "arg": "string",
+          "description": "Output stats as JSON or write JSON to the given file"
+        },
+        {
+          "names": [
+            "--progress"
+          ],
+          "arg": "string",
+          "description": "Show compilation progress"
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "arg": "none",
+          "description": "Capture timing data for compilation"
+        },
+        {
+          "names": [
+            "--bail"
+          ],
+          "arg": "none",
+          "description": "Abort compilation on the first error"
+        },
+        {
+          "names": [
+            "--no-bail"
+          ],
+          "arg": "none",
+          "description": "Continue compilation after errors"
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "arg": "none",
+          "description": "Enable colored output"
+        },
+        {
+          "names": [
+            "--no-color"
+          ],
+          "arg": "none",
+          "description": "Disable colored output"
+        },
+        {
+          "names": [
+            "--port"
+          ],
+          "arg": "string",
+          "description": "Port to listen on"
+        },
+        {
+          "names": [
+            "--host"
+          ],
+          "arg": "string",
+          "description": "Host to bind the development server to"
+        },
+        {
+          "names": [
+            "--static"
+          ],
+          "arg": "directory",
+          "description": "Directory for static files served by the dev server"
+        },
+        {
+          "names": [
+            "--open"
+          ],
+          "arg": "string",
+          "description": "Open the browser on startup, optionally at a given path"
+        },
+        {
+          "names": [
+            "--no-open"
+          ],
+          "arg": "none",
+          "description": "Do not open the browser on startup"
+        },
+        {
+          "names": [
+            "--history-api-fallback"
+          ],
+          "arg": "none",
+          "description": "Fallback to index.html for unknown routes"
+        },
+        {
+          "names": [
+            "--https"
+          ],
+          "arg": "none",
+          "description": "Serve over HTTPS"
+        },
+        {
+          "names": [
+            "--http2"
+          ],
+          "arg": "none",
+          "description": "Serve using HTTP/2"
+        },
+        {
+          "names": [
+            "--cert"
+          ],
+          "arg": "file",
+          "description": "Path to an SSL certificate file"
+        },
+        {
+          "names": [
+            "--key"
+          ],
+          "arg": "file",
+          "description": "Path to an SSL private key file"
+        },
+        {
+          "names": [
+            "--cacert"
+          ],
+          "arg": "file",
+          "description": "Path to a CA certificate file"
+        },
+        {
+          "names": [
+            "--compress"
+          ],
+          "arg": "none",
+          "description": "Enable gzip compression for responses"
+        },
+        {
+          "names": [
+            "--proxy"
+          ],
+          "arg": "string",
+          "description": "Proxy requests matching the rule to a target"
+        },
+        {
+          "names": [
+            "--allowed-hosts"
+          ],
+          "arg": "string",
+          "description": "Hosts allowed to access the dev server"
+        },
+        {
+          "names": [
+            "--allowed-hosts-reset"
+          ],
+          "arg": "none",
+          "description": "Reset the allowed hosts list"
+        },
+        {
+          "names": [
+            "--bonjour"
+          ],
+          "arg": "none",
+          "description": "Advertise the server via Bonjour"
+        },
+        {
+          "names": [
+            "--no-bonjour"
+          ],
+          "arg": "none",
+          "description": "Disable Bonjour advertisement"
+        },
+        {
+          "names": [
+            "--hot"
+          ],
+          "arg": "none",
+          "description": "Enable Hot Module Replacement"
+        },
+        {
+          "names": [
+            "--no-hot"
+          ],
+          "arg": "none",
+          "description": "Disable Hot Module Replacement"
+        },
+        {
+          "names": [
+            "--live-reload"
+          ],
+          "arg": "none",
+          "description": "Enable live reloading"
+        },
+        {
+          "names": [
+            "--no-live-reload"
+          ],
+          "arg": "none",
+          "description": "Disable live reloading"
+        },
+        {
+          "names": [
+            "--watch-files"
+          ],
+          "arg": "string",
+          "description": "Additional files to watch for reloads"
+        },
+        {
+          "names": [
+            "--watch-ignored"
+          ],
+          "arg": "string",
+          "description": "Files or patterns ignored by the watcher"
+        },
+        {
+          "names": [
+            "--client-overlay"
+          ],
+          "arg": "none",
+          "description": "Show a full-screen overlay for errors and warnings"
+        },
+        {
+          "names": [
+            "--no-client-overlay"
+          ],
+          "arg": "none",
+          "description": "Disable the client error overlay"
+        },
+        {
+          "names": [
+            "--client-overlay-errors"
+          ],
+          "arg": "none",
+          "description": "Show runtime errors in the client overlay"
+        },
+        {
+          "names": [
+            "--client-overlay-warnings"
+          ],
+          "arg": "none",
+          "description": "Show warnings in the client overlay"
+        },
+        {
+          "names": [
+            "--client-logging"
+          ],
+          "arg": "choice",
+          "description": "Set the browser client logging level",
+          "choices": [
+            {
+              "value": "none",
+              "description": "Disable client logging"
+            },
+            {
+              "value": "error",
+              "description": "Log errors only"
+            },
+            {
+              "value": "warn",
+              "description": "Log warnings and errors"
+            },
+            {
+              "value": "info",
+              "description": "Log info messages"
+            },
+            {
+              "value": "log",
+              "description": "Log standard messages"
+            },
+            {
+              "value": "debug",
+              "description": "Log debug messages"
+            }
+          ]
+        }
+      ],
+      "args": [
+        {
+          "type": "file",
+          "description": "Entry file or glob pattern"
+        }
+      ]
+    },
+    "info": {
+      "description": "Display system and webpack environment information",
+      "flags": [
+        {
+          "names": [
+            "--output"
+          ],
+          "arg": "choice",
+          "description": "Output format for environment information",
+          "choices": [
+            {
+              "value": "json",
+              "description": "Print JSON output"
+            },
+            {
+              "value": "markdown",
+              "description": "Print Markdown output"
+            }
+          ]
+        }
+      ]
+    },
+    "configtest": {
+      "description": "Validate a webpack configuration file",
+      "args": [
+        {
+          "type": "file",
+          "description": "Path to the webpack configuration file"
+        }
+      ]
+    },
+    "version": {
+      "description": "Display webpack and webpack-cli versions"
+    },
+    "help": {
+      "description": "Display help for a webpack CLI command",
+      "args": [
+        {
+          "type": "string",
+          "description": "Command name"
+        }
+      ]
+    }
+  },
+  "args": [
+    {
+      "type": "file",
+      "description": "Entry file or glob pattern"
+    }
+  ]
+}

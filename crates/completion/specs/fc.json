@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "command": "fc",
+  "description": "Compare two files and display differences",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/B"], "arg": "none", "description": "Perform a binary comparison"},
+    {"names": ["/LB"], "arg": "string", "description": "Set the maximum number of consecutive differing lines"},
+    {"names": ["/N"], "arg": "none", "description": "Display line numbers on ASCII comparisons"},
+    {"names": ["/O"], "arg": "none", "description": "Display differing lines with byte offsets"},
+    {"names": ["/A"], "arg": "none", "description": "Display first and last lines for each group of differences"},
+    {"names": ["/U"], "arg": "none", "description": "Compare files as Unicode text"},
+    {"names": ["/L"], "arg": "none", "description": "Compare files as ASCII text"},
+    {"names": ["/C"], "arg": "none", "description": "Ignore case in ASCII comparisons"},
+    {"names": ["/OFF"], "arg": "none", "description": "Do not process offline attributes"},
+    {"names": ["/T"], "arg": "none", "description": "Do not expand tabs to spaces"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "First file or set of files to compare"},
+    {"type": "file", "description": "Second file or set of files to compare"}
+  ]
+}

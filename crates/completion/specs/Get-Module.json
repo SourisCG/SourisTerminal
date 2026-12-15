@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "command": "Get-Module",
+  "description": "List modules imported or available in the session",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Name of the module or modules to get"},
+    {"names": ["-ListAvailable"], "arg": "none", "description": "List modules available to be imported"},
+    {"names": ["-All"], "arg": "none", "description": "Get all module types including manifest and script modules"},
+    {"names": ["-FullyQualifiedName"], "arg": "string", "description": "Get modules matching module name and version table"},
+    {"names": ["-PSEdition"], "arg": "choice", "description": "Filter modules by PowerShell edition", "choices": [
+      {"value": "Core", "description": "PowerShell Core edition"},
+      {"value": "Desktop", "description": "Windows PowerShell Desktop edition"}
+    ]},
+    {"names": ["-Refresh"], "arg": "none", "description": "Refresh the module list before returning results"},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session on which to run the command"},
+    {"names": ["-CimResourceUri"], "arg": "string", "description": "CIM resource URI for remote modules"},
+    {"names": ["-CimNamespace"], "arg": "string", "description": "CIM namespace for remote modules"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the module to get"}
+  ]
+}

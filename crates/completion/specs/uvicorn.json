@@ -1,0 +1,488 @@
+{
+  "version": 1,
+  "command": "uvicorn",
+  "description": "ASGI web server implementation for Python",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show uvicorn version and exit"
+    },
+    {
+      "names": [
+        "--app-dir"
+      ],
+      "arg": "directory",
+      "description": "Look for application modules in the given directory"
+    },
+    {
+      "names": [
+        "--host"
+      ],
+      "arg": "string",
+      "description": "Bind socket to the given host"
+    },
+    {
+      "names": [
+        "--port"
+      ],
+      "arg": "string",
+      "description": "Bind socket to the given port"
+    },
+    {
+      "names": [
+        "--uds"
+      ],
+      "arg": "file",
+      "description": "Bind to a Unix domain socket path"
+    },
+    {
+      "names": [
+        "--fd"
+      ],
+      "arg": "string",
+      "description": "Bind to a socket from this file descriptor"
+    },
+    {
+      "names": [
+        "--reload"
+      ],
+      "arg": "none",
+      "description": "Enable auto-reload when source files change"
+    },
+    {
+      "names": [
+        "--reload-dir"
+      ],
+      "arg": "directory",
+      "description": "Directory to watch for reloads"
+    },
+    {
+      "names": [
+        "--reload-include"
+      ],
+      "arg": "string",
+      "description": "Glob pattern of files to include in reloads"
+    },
+    {
+      "names": [
+        "--reload-exclude"
+      ],
+      "arg": "string",
+      "description": "Glob pattern of files to exclude from reloads"
+    },
+    {
+      "names": [
+        "--reload-delay"
+      ],
+      "arg": "string",
+      "description": "Delay in seconds before reloading after changes"
+    },
+    {
+      "names": [
+        "--loop"
+      ],
+      "arg": "choice",
+      "description": "Event loop implementation to use",
+      "choices": [
+        {
+          "value": "none",
+          "description": "Do not set an event loop"
+        },
+        {
+          "value": "auto",
+          "description": "Select automatically"
+        },
+        {
+          "value": "asyncio",
+          "description": "Use asyncio"
+        },
+        {
+          "value": "uvloop",
+          "description": "Use uvloop"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--http"
+      ],
+      "arg": "choice",
+      "description": "HTTP protocol implementation to use",
+      "choices": [
+        {
+          "value": "none",
+          "description": "Do not set an HTTP protocol"
+        },
+        {
+          "value": "auto",
+          "description": "Select automatically"
+        },
+        {
+          "value": "h11",
+          "description": "Use h11"
+        },
+        {
+          "value": "httptools",
+          "description": "Use httptools"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--ws"
+      ],
+      "arg": "choice",
+      "description": "WebSocket protocol implementation to use",
+      "choices": [
+        {
+          "value": "none",
+          "description": "Disable WebSocket support"
+        },
+        {
+          "value": "auto",
+          "description": "Select automatically"
+        },
+        {
+          "value": "websockets",
+          "description": "Use websockets"
+        },
+        {
+          "value": "websockets-sansio",
+          "description": "Use sans-IO websockets"
+        },
+        {
+          "value": "wsproto",
+          "description": "Use wsproto"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--ws-max-size"
+      ],
+      "arg": "string",
+      "description": "Maximum WebSocket message size in bytes"
+    },
+    {
+      "names": [
+        "--ws-max-queue"
+      ],
+      "arg": "string",
+      "description": "Maximum WebSocket message queue length"
+    },
+    {
+      "names": [
+        "--ws-ping-interval"
+      ],
+      "arg": "string",
+      "description": "WebSocket ping interval in seconds"
+    },
+    {
+      "names": [
+        "--ws-ping-timeout"
+      ],
+      "arg": "string",
+      "description": "WebSocket ping timeout in seconds"
+    },
+    {
+      "names": [
+        "--ws-per-message-deflate"
+      ],
+      "arg": "none",
+      "description": "Enable WebSocket per-message compression"
+    },
+    {
+      "names": [
+        "--lifespan"
+      ],
+      "arg": "choice",
+      "description": "Lifespan event handling mode",
+      "choices": [
+        {
+          "value": "auto",
+          "description": "Enable lifespan events when supported"
+        },
+        {
+          "value": "on",
+          "description": "Enable lifespan events"
+        },
+        {
+          "value": "off",
+          "description": "Disable lifespan events"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--interface"
+      ],
+      "arg": "choice",
+      "description": "ASGI or WSGI interface mode",
+      "choices": [
+        {
+          "value": "auto",
+          "description": "Detect the application interface automatically"
+        },
+        {
+          "value": "asgi3",
+          "description": "ASGI 3 interface"
+        },
+        {
+          "value": "asgi2",
+          "description": "ASGI 2 interface"
+        },
+        {
+          "value": "wsgi",
+          "description": "WSGI interface"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--env-file"
+      ],
+      "arg": "file",
+      "description": "Load environment variables from a dotenv file"
+    },
+    {
+      "names": [
+        "--log-config"
+      ],
+      "arg": "file",
+      "description": "Logging configuration file path"
+    },
+    {
+      "names": [
+        "--log-level"
+      ],
+      "arg": "choice",
+      "description": "Set the logging level",
+      "choices": [
+        {
+          "value": "critical",
+          "description": "Log critical messages only"
+        },
+        {
+          "value": "error",
+          "description": "Log errors only"
+        },
+        {
+          "value": "warning",
+          "description": "Log warnings and errors"
+        },
+        {
+          "value": "info",
+          "description": "Log informational messages"
+        },
+        {
+          "value": "debug",
+          "description": "Log debug messages"
+        },
+        {
+          "value": "trace",
+          "description": "Log trace messages"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--access-log"
+      ],
+      "arg": "none",
+      "description": "Enable the access log"
+    },
+    {
+      "names": [
+        "--no-access-log"
+      ],
+      "arg": "none",
+      "description": "Disable the access log"
+    },
+    {
+      "names": [
+        "--use-colors"
+      ],
+      "arg": "none",
+      "description": "Enable colored log output"
+    },
+    {
+      "names": [
+        "--no-use-colors"
+      ],
+      "arg": "none",
+      "description": "Disable colored log output"
+    },
+    {
+      "names": [
+        "--proxy-headers"
+      ],
+      "arg": "none",
+      "description": "Enable trusting proxy headers"
+    },
+    {
+      "names": [
+        "--no-proxy-headers"
+      ],
+      "arg": "none",
+      "description": "Disable trusting proxy headers"
+    },
+    {
+      "names": [
+        "--forwarded-allow-ips"
+      ],
+      "arg": "string",
+      "description": "Comma-separated IPs allowed to set forwarded headers"
+    },
+    {
+      "names": [
+        "--root-path"
+      ],
+      "arg": "string",
+      "description": "Set the ASGI root path for applications behind a proxy"
+    },
+    {
+      "names": [
+        "--limit-concurrency"
+      ],
+      "arg": "string",
+      "description": "Maximum number of concurrent connections or tasks"
+    },
+    {
+      "names": [
+        "--backlog"
+      ],
+      "arg": "string",
+      "description": "Maximum number of connections queued by the TCP backlog"
+    },
+    {
+      "names": [
+        "--limit-max-requests"
+      ],
+      "arg": "string",
+      "description": "Maximum number of requests before worker restart"
+    },
+    {
+      "names": [
+        "--timeout-keep-alive"
+      ],
+      "arg": "string",
+      "description": "Close idle keep-alive connections after this many seconds"
+    },
+    {
+      "names": [
+        "--timeout-graceful-shutdown"
+      ],
+      "arg": "string",
+      "description": "Maximum seconds to wait for graceful shutdown"
+    },
+    {
+      "names": [
+        "--timeout-worker-healthcheck"
+      ],
+      "arg": "string",
+      "description": "Timeout in seconds for worker health checks"
+    },
+    {
+      "names": [
+        "--ssl-keyfile"
+      ],
+      "arg": "file",
+      "description": "Path to the SSL key file"
+    },
+    {
+      "names": [
+        "--ssl-certfile"
+      ],
+      "arg": "file",
+      "description": "Path to the SSL certificate file"
+    },
+    {
+      "names": [
+        "--ssl-keyfile-password"
+      ],
+      "arg": "string",
+      "description": "Password for the SSL key file"
+    },
+    {
+      "names": [
+        "--ssl-version"
+      ],
+      "arg": "string",
+      "description": "SSL protocol version to use"
+    },
+    {
+      "names": [
+        "--ssl-cert-reqs"
+      ],
+      "arg": "string",
+      "description": "Whether client certificate is required"
+    },
+    {
+      "names": [
+        "--ssl-ciphers"
+      ],
+      "arg": "string",
+      "description": "SSL cipher suite configuration"
+    },
+    {
+      "names": [
+        "--workers"
+      ],
+      "arg": "string",
+      "description": "Number of worker processes for production"
+    },
+    {
+      "names": [
+        "--server-header"
+      ],
+      "arg": "none",
+      "description": "Enable the server header in responses"
+    },
+    {
+      "names": [
+        "--no-server-header"
+      ],
+      "arg": "none",
+      "description": "Disable the server header in responses"
+    },
+    {
+      "names": [
+        "--date-header"
+      ],
+      "arg": "none",
+      "description": "Enable the date header in responses"
+    },
+    {
+      "names": [
+        "--no-date-header"
+      ],
+      "arg": "none",
+      "description": "Disable the date header in responses"
+    },
+    {
+      "names": [
+        "--factory"
+      ],
+      "arg": "none",
+      "description": "Treat the application import as an application factory"
+    }
+  ],
+  "args": [
+    {
+      "type": "string",
+      "description": "ASGI application import string in module:attribute format"
+    }
+  ]
+}

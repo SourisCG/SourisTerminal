@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "command": "Resolve-DnsName",
+  "description": "Resolve DNS name queries against DNS servers",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "DNS name to resolve"},
+    {"names": ["-Type"], "arg": "choice", "description": "Type of DNS record to query", "choices": [
+      {"value": "A", "description": "IPv4 address record"},
+      {"value": "AAAA", "description": "IPv6 address record"},
+      {"value": "CNAME", "description": "Canonical name record"},
+      {"value": "MX", "description": "Mail exchange record"},
+      {"value": "NS", "description": "Name server record"},
+      {"value": "PTR", "description": "Pointer record"},
+      {"value": "SOA", "description": "Start of authority record"},
+      {"value": "SRV", "description": "Service locator record"},
+      {"value": "TXT", "description": "Text record"},
+      {"value": "ANY", "description": "Any record type"},
+      {"value": "ALL", "description": "All record types"}
+    ]},
+    {"names": ["-Server"], "arg": "string", "description": "DNS server to query"},
+    {"names": ["-DnsOnly"], "arg": "none", "description": "Use only DNS for resolution"},
+    {"names": ["-NoHostsFile"], "arg": "none", "description": "Do not use the local hosts file"},
+    {"names": ["-NoRecursion"], "arg": "none", "description": "Disable recursion in the DNS query"},
+    {"names": ["-DnssecOk"], "arg": "none", "description": "Request DNSSEC records"},
+    {"names": ["-DnssecCd"], "arg": "none", "description": "Set the checking disabled flag"},
+    {"names": ["-TcpOnly"], "arg": "none", "description": "Use TCP only for the DNS query"},
+    {"names": ["-QuickTimeout"], "arg": "none", "description": "Use a short timeout for the query"},
+    {"names": ["-CacheOnly"], "arg": "none", "description": "Resolve using only the local DNS cache"},
+    {"names": ["-NoIdn"], "arg": "none", "description": "Disable internationalized domain name encoding"},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session on which to run the command"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "DNS name to resolve"}
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "command": "Get-ScheduledTask",
+  "description": "Get registered scheduled tasks on the system",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-TaskName"], "arg": "string", "description": "Name of the scheduled task to retrieve"},
+    {"names": ["-TaskPath"], "arg": "string", "description": "Folder path of the scheduled task"},
+    {"names": ["-State"], "arg": "choice", "description": "Filter scheduled tasks by state", "choices": [
+      {"value": "Unknown", "description": "Task state is unknown"},
+      {"value": "Disabled", "description": "Task is disabled"},
+      {"value": "Queued", "description": "Task is queued to run"},
+      {"value": "Ready", "description": "Task is ready to run"},
+      {"value": "Running", "description": "Task is currently running"}
+    ]},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session on which to run the command"},
+    {"names": ["-CimResourceUri"], "arg": "string", "description": "CIM resource URI for remote task retrieval"},
+    {"names": ["-CimNamespace"], "arg": "string", "description": "CIM namespace for remote task retrieval"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the scheduled task to retrieve"}
+  ]
+}

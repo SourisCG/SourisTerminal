@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "command": "scoop",
+  "description": "Install and manage command-line applications with Scoop",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["scoop.ps1"],
+  "flags": [
+    {"names": ["--version", "-v"], "arg": "none", "description": "Display the Scoop version"},
+    {"names": ["--help", "-h"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install one or more applications",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Install the application globally"},
+        {"names": ["--independent", "-i"], "arg": "none", "description": "Do not install dependencies automatically"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force installation of the application"},
+        {"names": ["--bucket", "-b"], "arg": "string", "description": "Bucket from which to install"},
+        {"names": ["--arch"], "arg": "choice", "description": "Architecture of the application to install", "choices": [
+          {"value": "64bit", "description": "64-bit architecture"},
+          {"value": "32bit", "description": "32-bit architecture"},
+          {"value": "arm64", "description": "ARM64 architecture"}
+        ]},
+        {"names": ["--skip-hash-check"], "arg": "none", "description": "Skip hash validation of downloaded files"},
+        {"names": ["--no-update-scoop"], "arg": "none", "description": "Do not update Scoop before installing"},
+        {"names": ["--quiet", "-q"], "arg": "none", "description": "Suppress unnecessary output"},
+        {"names": ["--verbose"], "arg": "none", "description": "Show verbose output"}
+      ],
+      "args": [{"type": "string", "description": "Application or manifest to install"}]
+    },
+    "uninstall": {
+      "description": "Uninstall one or more applications",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Uninstall a globally installed application"},
+        {"names": ["--purge"], "arg": "none", "description": "Remove persisted application data"},
+        {"names": ["--all", "-a"], "arg": "none", "description": "Uninstall all applications"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force uninstallation"},
+        {"names": ["--quiet", "-q"], "arg": "none", "description": "Suppress unnecessary output"}
+      ],
+      "args": [{"type": "string", "description": "Application to uninstall"}]
+    },
+    "update": {
+      "description": "Update applications and Scoop itself",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Update globally installed applications"},
+        {"names": ["--all", "-a"], "arg": "none", "description": "Update all applications"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force update even if already current"},
+        {"names": ["--no-cache"], "arg": "none", "description": "Do not use the download cache"},
+        {"names": ["--quiet", "-q"], "arg": "none", "description": "Suppress unnecessary output"},
+        {"names": ["--independent", "-i"], "arg": "none", "description": "Do not update dependencies"}
+      ],
+      "args": [{"type": "string", "description": "Application to update"}]
+    },
+    "status": {
+      "description": "Show status of installed applications and updates",
+      "flags": [
+        {"names": ["--local"], "arg": "none", "description": "Show only locally installed applications"},
+        {"names": ["--global", "-g"], "arg": "none", "description": "Show globally installed applications"}
+      ],
+      "args": []
+    },
+    "search": {
+      "description": "Search for available applications",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Search global applications"},
+        {"names": ["--local"], "arg": "none", "description": "Search locally installed applications"}
+      ],
+      "args": [{"type": "string", "description": "Search term"}]
+    },
+    "list": {
+      "description": "List installed applications",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "List globally installed applications"},
+        {"names": ["--local"], "arg": "none", "description": "List locally installed applications"}
+      ],
+      "args": []
+    },
+    "info": {
+      "description": "Display detailed information about an application",
+      "flags": [
+        {"names": ["--verbose"], "arg": "none", "description": "Show verbose information"}
+      ],
+      "args": [{"type": "string", "description": "Application name"}]
+    },
+    "cleanup": {
+      "description": "Remove outdated downloaded files and old versions",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Clean up global applications"},
+        {"names": ["--all", "-a"], "arg": "none", "description": "Remove all downloaded files"},
+        {"names": ["--cache"], "arg": "none", "description": "Clean up the download cache"}
+      ],
+      "args": []
+    },
+    "cache": {
+      "description": "Show or clear the Scoop download cache",
+      "flags": [
+        {"names": ["--clear"], "arg": "none", "description": "Clear the download cache"},
+        {"names": ["--all", "-a"], "arg": "none", "description": "Show or clear all cache entries"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force cache removal"}
+      ],
+      "subcommands": {
+        "rm": {"description": "Remove a specific cached file"},
+        "show": {"description": "Show the cache location"}
+      },
+      "args": [{"type": "string", "description": "Cache entry or application name"}]
+    },
+    "checkup": {
+      "description": "Check Scoop for potential issues",
+      "flags": [
+        {"names": ["--verbose"], "arg": "none", "description": "Show verbose checkup output"}
+      ],
+      "args": []
+    },
+    "bucket": {
+      "description": "Manage application buckets",
+      "flags": [
+        {"names": ["--verbose"], "arg": "none", "description": "Show verbose output"}
+      ],
+      "subcommands": {
+        "list": {"description": "List known buckets"},
+        "add": {"description": "Add a bucket"},
+        "rm": {"description": "Remove a bucket"},
+        "update": {"description": "Update bucket manifests"},
+        "known": {"description": "List known buckets from the bucket repository"}
+      },
+      "args": [{"type": "string", "description": "Bucket name"}]
+    },
+    "export": {
+      "description": "Export installed applications to a JSON file",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Export globally installed applications"},
+        {"names": ["--config"], "arg": "none", "description": "Include Scoop configuration in export"}
+      ],
+      "args": [{"type": "file", "description": "Path of the export file"}]
+    },
+    "import": {
+      "description": "Import applications from an export file",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Import applications globally"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force import of applications"},
+        {"names": ["--skip-hash-check"], "arg": "none", "description": "Skip hash validation during import"}
+      ],
+      "args": [{"type": "file", "description": "Path of the file to import"}]
+    },
+    "hold": {
+      "description": "Hold an application to prevent updates",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Hold a globally installed application"}
+      ],
+      "args": [{"type": "string", "description": "Application to hold"}]
+    },
+    "unhold": {
+      "description": "Release a held application so it can update",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Unhold a globally installed application"}
+      ],
+      "args": [{"type": "string", "description": "Application to unhold"}]
+    },
+    "reset": {
+      "description": "Reset an application to its installed state",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Reset a globally installed application"},
+        {"names": ["--all", "-a"], "arg": "none", "description": "Reset all applications"}
+      ],
+      "args": [{"type": "string", "description": "Application to reset"}]
+    },
+    "config": {
+      "description": "View or set Scoop configuration options",
+      "flags": [
+        {"names": ["--list"], "arg": "none", "description": "List all configuration options"}
+      ],
+      "args": [
+        {"type": "string", "description": "Configuration option name"},
+        {"type": "string", "description": "Configuration option value"}
+      ]
+    },
+    "shim": {
+      "description": "Manage shims for applications",
+      "subcommands": {
+        "list": {"description": "List all shims"},
+        "add": {"description": "Add a shim for an executable"},
+        "rm": {"description": "Remove a shim"},
+        "info": {"description": "Show information about a shim"}
+      },
+      "args": [{"type": "file", "description": "Executable to shim"}]
+    },
+    "which": {
+      "description": "Locate the executable used by a command",
+      "args": [{"type": "string", "description": "Command name to locate"}]
+    },
+    "prefix": {
+      "description": "Show the installation path for an application",
+      "flags": [
+        {"names": ["--global", "-g"], "arg": "none", "description": "Show the global installation path"}
+      ],
+      "args": [{"type": "string", "description": "Application name"}]
+    },
+    "home": {
+      "description": "Open the application home page in a browser",
+      "args": [{"type": "string", "description": "Application or homepage URL"}]
+    }
+  },
+  "args": []
+}

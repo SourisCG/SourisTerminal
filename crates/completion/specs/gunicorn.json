@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "command": "gunicorn",
+  "description": "Python WSGI and ASGI HTTP server for UNIX",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show gunicorn version and exit"
+    },
+    {
+      "names": [
+        "-c",
+        "--config"
+      ],
+      "arg": "file",
+      "description": "Path to a Gunicorn configuration file"
+    },
+    {
+      "names": [
+        "-b",
+        "--bind"
+      ],
+      "arg": "string",
+      "description": "Address and port to bind, such as 127.0.0.1:8000"
+    },
+    {
+      "names": [
+        "-w",
+        "--workers"
+      ],
+      "arg": "string",
+      "description": "Number of worker processes"
+    },
+    {
+      "names": [
+        "-k",
+        "--worker-class"
+      ],
+      "arg": "choice",
+      "description": "Worker process class to use",
+      "choices": [
+        {
+          "value": "sync",
+          "description": "Synchronous workers"
+        },
+        {
+          "value": "gthread",
+          "description": "Threaded workers"
+        },
+        {
+          "value": "gevent",
+          "description": "Gevent asynchronous workers"
+        },
+        {
+          "value": "eventlet",
+          "description": "Eventlet asynchronous workers"
+        },
+        {
+          "value": "tornado",
+          "description": "Tornado workers"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--threads"
+      ],
+      "arg": "string",
+      "description": "Number of threads per gthread worker"
+    },
+    {
+      "names": [
+        "--worker-connections"
+      ],
+      "arg": "string",
+      "description": "Maximum simultaneous clients per worker"
+    },
+    {
+      "names": [
+        "--max-requests"
+      ],
+      "arg": "string",
+      "description": "Maximum requests before restarting a worker"
+    },
+    {
+      "names": [
+        "--max-requests-jitter"
+      ],
+      "arg": "string",
+      "description": "Random jitter added to max requests"
+    },
+    {
+      "names": [
+        "--timeout"
+      ],
+      "arg": "string",
+      "description": "Worker silent timeout in seconds"
+    },
+    {
+      "names": [
+        "--graceful-timeout"
+      ],
+      "arg": "string",
+      "description": "Seconds to wait for graceful worker shutdown"
+    },
+    {
+      "names": [
+        "--keep-alive"
+      ],
+      "arg": "string",
+      "description": "Seconds to wait for requests on a keep-alive connection"
+    },
+    {
+      "names": [
+        "--limit-request-line"
+      ],
+      "arg": "string",
+      "description": "Maximum size of the HTTP request line"
+    },
+    {
+      "names": [
+        "--limit-request-fields"
+      ],
+      "arg": "string",
+      "description": "Maximum number of HTTP request headers"
+    },
+    {
+      "names": [
+        "--limit-request-field_size"
+      ],
+      "arg": "string",
+      "description": "Maximum size of an HTTP request header"
+    },
+    {
+      "names": [
+        "--backlog"
+      ],
+      "arg": "string",
+      "description": "Maximum number of pending connections"
+    },
+    {
+      "names": [
+        "--pid"
+      ],
+      "arg": "file",
+      "description": "File to write the process ID to"
+    },
+    {
+      "names": [
+        "--daemon"
+      ],
+      "arg": "none",
+      "description": "Detach the server process into the background"
+    },
+    {
+      "names": [
+        "--access-logfile"
+      ],
+      "arg": "file",
+      "description": "Access log file path, or dash for stdout"
+    },
+    {
+      "names": [
+        "--access-logformat"
+      ],
+      "arg": "string",
+      "description": "Access log format string"
+    },
+    {
+      "names": [
+        "--error-logfile"
+      ],
+      "arg": "file",
+      "description": "Error log file path, or dash for stderr"
+    },
+    {
+      "names": [
+        "--log-level"
+      ],
+      "arg": "choice",
+      "description": "Logging level",
+      "choices": [
+        {
+          "value": "debug",
+          "description": "Debug logging"
+        },
+        {
+          "value": "info",
+          "description": "Informational logging"
+        },
+        {
+          "value": "warning",
+          "description": "Warning logging"
+        },
+        {
+          "value": "error",
+          "description": "Error logging"
+        },
+        {
+          "value": "critical",
+          "description": "Critical logging"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--log-config"
+      ],
+      "arg": "file",
+      "description": "Logging configuration file path"
+    },
+    {
+      "names": [
+        "--capture-output"
+      ],
+      "arg": "none",
+      "description": "Redirect stdout and stderr to the error log"
+    },
+    {
+      "names": [
+        "--enable-stdio-inheritance"
+      ],
+      "arg": "none",
+      "description": "Inherit standard I/O from the parent process"
+    },
+    {
+      "names": [
+        "--preload"
+      ],
+      "arg": "none",
+      "description": "Load the application before forking workers"
+    },
+    {
+      "names": [
+        "--reload"
+      ],
+      "arg": "none",
+      "description": "Restart workers when application code changes"
+    },
+    {
+      "names": [
+        "--reload-engine"
+      ],
+      "arg": "choice",
+      "description": "File change detection engine",
+      "choices": [
+        {
+          "value": "auto",
+          "description": "Select automatically"
+        },
+        {
+          "value": "inotify",
+          "description": "Use inotify"
+        },
+        {
+          "value": "polling",
+          "description": "Use polling"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--reload-extra-file"
+      ],
+      "arg": "file",
+      "description": "Additional file to watch for reloads"
+    },
+    {
+      "names": [
+        "--spew"
+      ],
+      "arg": "none",
+      "description": "Log every request and response header"
+    },
+    {
+      "names": [
+        "--check-config"
+      ],
+      "arg": "none",
+      "description": "Check configuration and exit"
+    },
+    {
+      "names": [
+        "--chdir"
+      ],
+      "arg": "directory",
+      "description": "Change to the specified directory before loading the app"
+    },
+    {
+      "names": [
+        "--pythonpath"
+      ],
+      "arg": "directory",
+      "description": "Add a directory to the Python path"
+    },
+    {
+      "names": [
+        "--user"
+      ],
+      "arg": "string",
+      "description": "Run workers as the specified user"
+    },
+    {
+      "names": [
+        "--group"
+      ],
+      "arg": "string",
+      "description": "Run workers as the specified group"
+    },
+    {
+      "names": [
+        "--umask"
+      ],
+      "arg": "string",
+      "description": "Set the file creation mask for workers"
+    },
+    {
+      "names": [
+        "--init"
+      ],
+      "arg": "string",
+      "description": "Process manager to use for workers"
+    },
+    {
+      "names": [
+        "--tmp-upload-dir"
+      ],
+      "arg": "directory",
+      "description": "Directory for temporary request body files"
+    },
+    {
+      "names": [
+        "--worker-tmp-dir"
+      ],
+      "arg": "directory",
+      "description": "Directory for worker heartbeat files"
+    },
+    {
+      "names": [
+        "--forwarded-allow-ips"
+      ],
+      "arg": "string",
+      "description": "Comma-separated IPs trusted for proxy headers"
+    },
+    {
+      "names": [
+        "--proxy-protocol"
+      ],
+      "arg": "none",
+      "description": "Enable PROXY protocol support"
+    },
+    {
+      "names": [
+        "--proxy-allow-from"
+      ],
+      "arg": "string",
+      "description": "Comma-separated IPs allowed to use PROXY protocol"
+    },
+    {
+      "names": [
+        "--secure-scheme-header"
+      ],
+      "arg": "string",
+      "description": "Header used to determine a secure scheme"
+    },
+    {
+      "names": [
+        "--ssl-keyfile"
+      ],
+      "arg": "file",
+      "description": "SSL key file path"
+    },
+    {
+      "names": [
+        "--ssl-certfile"
+      ],
+      "arg": "file",
+      "description": "SSL certificate file path"
+    },
+    {
+      "names": [
+        "--ssl-keyfile-password"
+      ],
+      "arg": "string",
+      "description": "Password for the SSL key file"
+    },
+    {
+      "names": [
+        "--ssl-version"
+      ],
+      "arg": "string",
+      "description": "SSL version to use"
+    },
+    {
+      "names": [
+        "--ssl-cert-reqs"
+      ],
+      "arg": "string",
+      "description": "Whether client certificates are required"
+    },
+    {
+      "names": [
+        "--ssl-ciphers"
+      ],
+      "arg": "string",
+      "description": "SSL cipher suite configuration"
+    },
+    {
+      "names": [
+        "--paste"
+      ],
+      "arg": "string",
+      "description": "Load an application from a PasteDeploy config"
+    },
+    {
+      "names": [
+        "--paster"
+      ],
+      "arg": "string",
+      "description": "Load an application from a Paste config"
+    },
+    {
+      "names": [
+        "--default-proc-name"
+      ],
+      "arg": "string",
+      "description": "Default process name displayed by ps"
+    },
+    {
+      "names": [
+        "--proc-name"
+      ],
+      "arg": "string",
+      "description": "Process name to use in process titles"
+    },
+    {
+      "names": [
+        "-e",
+        "--env"
+      ],
+      "arg": "string",
+      "description": "Set an environment variable in KEY=VALUE form"
+    },
+    {
+      "names": [
+        "--on-starting"
+      ],
+      "arg": "string",
+      "description": "Callback function called before the arbiter starts"
+    },
+    {
+      "names": [
+        "--on-reload"
+      ],
+      "arg": "string",
+      "description": "Callback function called when workers reload"
+    },
+    {
+      "names": [
+        "--on-exit"
+      ],
+      "arg": "string",
+      "description": "Callback function called before the arbiter exits"
+    },
+    {
+      "names": [
+        "--when-ready"
+      ],
+      "arg": "string",
+      "description": "Callback function called when the arbiter is ready"
+    },
+    {
+      "names": [
+        "--pre-fork"
+      ],
+      "arg": "string",
+      "description": "Callback function called before forking workers"
+    },
+    {
+      "names": [
+        "--post-fork"
+      ],
+      "arg": "string",
+      "description": "Callback function called after forking workers"
+    },
+    {
+      "names": [
+        "--post-worker-init"
+      ],
+      "arg": "string",
+      "description": "Callback function called after a worker initializes"
+    },
+    {
+      "names": [
+        "--worker-int"
+      ],
+      "arg": "string",
+      "description": "Callback function called on worker INT signal"
+    },
+    {
+      "names": [
+        "--worker-abort"
+      ],
+      "arg": "string",
+      "description": "Callback function called on worker abort"
+    },
+    {
+      "names": [
+        "--worker-exit"
+      ],
+      "arg": "string",
+      "description": "Callback function called when a worker exits"
+    },
+    {
+      "names": [
+        "--pre-exec"
+      ],
+      "arg": "string",
+      "description": "Callback function called before executing the app"
+    },
+    {
+      "names": [
+        "--pre-request"
+      ],
+      "arg": "string",
+      "description": "Callback function called before handling a request"
+    },
+    {
+      "names": [
+        "--post-request"
+      ],
+      "arg": "string",
+      "description": "Callback function called after handling a request"
+    },
+    {
+      "names": [
+        "--child-exit"
+      ],
+      "arg": "string",
+      "description": "Callback function called when a child exits"
+    },
+    {
+      "names": [
+        "--nworkers-changed"
+      ],
+      "arg": "string",
+      "description": "Callback function called when worker count changes"
+    }
+  ],
+  "args": [
+    {
+      "type": "string",
+      "description": "WSGI or ASGI application in module:variable format"
+    }
+  ]
+}

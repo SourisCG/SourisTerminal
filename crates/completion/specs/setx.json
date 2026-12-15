@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "command": "setx",
+  "description": "Set environment variables persistently in the user or system environment",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["setx.exe"],
+  "flags": [
+    {"names": ["/M"], "arg": "none", "description": "Set the variable in the system environment"},
+    {"names": ["/S"], "arg": "string", "description": "Remote computer on which to set the variable"},
+    {"names": ["/K"], "arg": "none", "description": "Store the variable in the registry under the current user"},
+    {"names": ["/U"], "arg": "string", "description": "User account for the remote connection"},
+    {"names": ["/P"], "arg": "string", "description": "Password for the remote user account"},
+    {"names": ["/F"], "arg": "file", "description": "Read variable names and values from a file"},
+    {"names": ["/D"], "arg": "string", "description": "Default value used if the registry value is not found"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the environment variable"},
+    {"type": "string", "description": "Value to assign to the environment variable"}
+  ]
+}

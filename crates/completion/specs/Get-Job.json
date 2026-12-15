@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "command": "Get-Job",
+  "description": "List background jobs in the current session",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Friendly name of the job or jobs to get"},
+    {"names": ["-Id"], "arg": "string", "description": "ID of the job or jobs to get"},
+    {"names": ["-InstanceId"], "arg": "string", "description": "Instance ID of the job or jobs to get"},
+    {"names": ["-State"], "arg": "choice", "description": "Filter jobs by state", "choices": [
+      {"value": "NotStarted", "description": "Job has not started"},
+      {"value": "Running", "description": "Job is running"},
+      {"value": "Completed", "description": "Job completed successfully"},
+      {"value": "Failed", "description": "Job failed"},
+      {"value": "Stopped", "description": "Job was stopped"},
+      {"value": "Blocked", "description": "Job is blocked"},
+      {"value": "Suspended", "description": "Job is suspended"},
+      {"value": "Disconnected", "description": "Job is disconnected"},
+      {"value": "Suspending", "description": "Job is being suspended"},
+      {"value": "Stopping", "description": "Job is being stopped"},
+      {"value": "AtBreakpoint", "description": "Job is at a breakpoint"}
+    ]},
+    {"names": ["-Command"], "arg": "string", "description": "Filter jobs by the command they run"},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter jobs using a hashtable of property values"},
+    {"names": ["-IncludeChildJob"], "arg": "none", "description": "Include child jobs in the results"},
+    {"names": ["-ChildJobState"], "arg": "choice", "description": "Filter child jobs by state", "choices": [
+      {"value": "NotStarted", "description": "Child job has not started"},
+      {"value": "Running", "description": "Child job is running"},
+      {"value": "Completed", "description": "Child job completed"},
+      {"value": "Failed", "description": "Child job failed"},
+      {"value": "Stopped", "description": "Child job was stopped"},
+      {"value": "Blocked", "description": "Child job is blocked"},
+      {"value": "Suspended", "description": "Child job is suspended"},
+      {"value": "Disconnected", "description": "Child job is disconnected"}
+    ]},
+    {"names": ["-HasMoreData"], "arg": "choice", "description": "Filter jobs by whether more data is available", "choices": [
+      {"value": "True", "description": "Jobs with more data"},
+      {"value": "False", "description": "Jobs with no more data"}
+    ]},
+    {"names": ["-Before"], "arg": "string", "description": "Get jobs started before the specified date and time"},
+    {"names": ["-After"], "arg": "string", "description": "Get jobs started after the specified date and time"},
+    {"names": ["-Newest"], "arg": "string", "description": "Get the newest specified number of jobs"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name or ID of the job to get"}
+  ]
+}

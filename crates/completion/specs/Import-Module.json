@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "command": "Import-Module",
+  "description": "Add a module to the current PowerShell session",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Name"], "arg": "string", "description": "Name of the module to import"},
+    {"names": ["-Assembly"], "arg": "string", "description": "Assembly objects to import as modules"},
+    {"names": ["-ModuleInfo"], "arg": "string", "description": "Module info objects to import"},
+    {"names": ["-Function"], "arg": "string", "description": "Functions to import from the module"},
+    {"names": ["-Cmdlet"], "arg": "string", "description": "Cmdlets to import from the module"},
+    {"names": ["-Variable"], "arg": "string", "description": "Variables to import from the module"},
+    {"names": ["-Alias"], "arg": "string", "description": "Aliases to import from the module"},
+    {"names": ["-Prefix"], "arg": "string", "description": "Prefix added to imported command names"},
+    {"names": ["-MinimumVersion"], "arg": "string", "description": "Minimum version of the module to import"},
+    {"names": ["-MaximumVersion"], "arg": "string", "description": "Maximum version of the module to import"},
+    {"names": ["-RequiredVersion"], "arg": "string", "description": "Exact version of the module to import"},
+    {"names": ["-PSSession"], "arg": "string", "description": "Remote session from which to import modules"},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session from which to import modules"},
+    {"names": ["-CimResourceUri"], "arg": "string", "description": "CIM resource URI for remote modules"},
+    {"names": ["-CimNamespace"], "arg": "string", "description": "CIM namespace for remote modules"},
+    {"names": ["-ArgumentList"], "arg": "string", "description": "Arguments passed to the module script"},
+    {"names": ["-DisableNameChecking"], "arg": "none", "description": "Skip warnings about unapproved verbs"},
+    {"names": ["-NoClobber"], "arg": "none", "description": "Do not overwrite existing commands in the session"},
+    {"names": ["-Scope"], "arg": "choice", "description": "Scope into which the module is imported", "choices": [
+      {"value": "Global", "description": "Import into global session state"},
+      {"value": "Local", "description": "Import into current scope"}
+    ]},
+    {"names": ["-Global"], "arg": "none", "description": "Import the module into the global session state"},
+    {"names": ["-PassThru"], "arg": "none", "description": "Return the objects that were imported"},
+    {"names": ["-Force"], "arg": "none", "description": "Re-import a module that is already loaded"},
+    {"names": ["-SkipEditionCheck"], "arg": "none", "description": "Skip compatibility checks for the module"},
+    {"names": ["-UseWindowsPowerShell"], "arg": "none", "description": "Import module using the Windows PowerShell compatibility feature"},
+    {"names": ["-AsCustomObject"], "arg": "none", "description": "Return an object with imported commands as members"},
+    {"names": ["-WhatIf"], "arg": "none", "description": "Show what would happen without making changes"},
+    {"names": ["-Confirm"], "arg": "none", "description": "Prompt for confirmation before importing"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name of the module to import"}
+  ]
+}

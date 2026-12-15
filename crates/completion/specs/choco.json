@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "command": "choco",
+  "description": "Manage Windows software packages with Chocolatey",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["choco.exe", "chocolatey"],
+  "flags": [
+    {"names": ["--version", "-v"], "arg": "none", "description": "Display the Chocolatey version"},
+    {"names": ["--help", "-h", "-?"], "arg": "none", "description": "Show help information"},
+    {"names": ["--verbose"], "arg": "none", "description": "Show verbose output"},
+    {"names": ["--debug"], "arg": "none", "description": "Show debug output"},
+    {"names": ["--no-color"], "arg": "none", "description": "Disable colored output"},
+    {"names": ["--limit-output"], "arg": "none", "description": "Limit output to machine-readable format"},
+    {"names": ["--yes", "-y"], "arg": "none", "description": "Answer yes to all confirmation prompts"},
+    {"names": ["--force", "-f"], "arg": "none", "description": "Force the operation to proceed"},
+    {"names": ["--accept-license"], "arg": "none", "description": "Accept the Chocolatey license agreement"},
+    {"names": ["--no-progress"], "arg": "none", "description": "Hide progress bars"}
+  ],
+  "subcommands": {
+    "install": {
+      "description": "Install one or more Chocolatey packages",
+      "flags": [
+        {"names": ["--version"], "arg": "string", "description": "Version of the package to install"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to use"},
+        {"names": ["--yes", "-y"], "arg": "none", "description": "Answer yes to all prompts"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force installation of the package"},
+        {"names": ["--forcex86"], "arg": "none", "description": "Force installation of 32-bit package"},
+        {"names": ["--ignore-checksums"], "arg": "none", "description": "Skip checksum validation"},
+        {"names": ["--allow-empty-checksums"], "arg": "none", "description": "Allow packages with empty checksums"},
+        {"names": ["--allow-downgrade"], "arg": "none", "description": "Allow installation of older package versions"},
+        {"names": ["--ignore-dependencies"], "arg": "none", "description": "Skip dependency installation"},
+        {"names": ["--no-progress"], "arg": "none", "description": "Hide progress bars"},
+        {"names": ["--install-arguments"], "arg": "string", "description": "Arguments passed to the installer"},
+        {"names": ["--package-parameters"], "arg": "string", "description": "Parameters passed to the package script"},
+        {"names": ["--params"], "arg": "string", "description": "Alias for package parameters"}
+      ],
+      "args": [{"type": "string", "description": "Package name or package configuration file"}]
+    },
+    "upgrade": {
+      "description": "Upgrade installed Chocolatey packages",
+      "flags": [
+        {"names": ["--version"], "arg": "string", "description": "Version to upgrade to"},
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to use"},
+        {"names": ["--all"], "arg": "none", "description": "Upgrade all installed packages"},
+        {"names": ["--yes", "-y"], "arg": "none", "description": "Answer yes to all prompts"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force the upgrade operation"},
+        {"names": ["--ignore-dependencies"], "arg": "none", "description": "Skip dependency upgrades"},
+        {"names": ["--allow-downgrade"], "arg": "none", "description": "Allow downgrade if needed"},
+        {"names": ["--no-progress"], "arg": "none", "description": "Hide progress bars"}
+      ],
+      "args": [{"type": "string", "description": "Package name to upgrade"}]
+    },
+    "uninstall": {
+      "description": "Uninstall one or more Chocolatey packages",
+      "flags": [
+        {"names": ["--version"], "arg": "string", "description": "Version of the package to uninstall"},
+        {"names": ["--all-versions"], "arg": "none", "description": "Uninstall all versions of the package"},
+        {"names": ["--yes", "-y"], "arg": "none", "description": "Answer yes to all prompts"},
+        {"names": ["--force", "-f"], "arg": "none", "description": "Force uninstallation"},
+        {"names": ["--remove-dependencies"], "arg": "none", "description": "Remove unused dependencies"},
+        {"names": ["--no-progress"], "arg": "none", "description": "Hide progress bars"}
+      ],
+      "args": [{"type": "string", "description": "Package name to uninstall"}]
+    },
+    "search": {
+      "description": "Search for Chocolatey packages",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to search"},
+        {"names": ["--exact"], "arg": "none", "description": "Search for an exact package name match"},
+        {"names": ["--explicite-name"], "arg": "none", "description": "Treat search term as exact package name"},
+        {"names": ["--all-versions"], "arg": "none", "description": "Return all versions of matching packages"},
+        {"names": ["--prerelease"], "arg": "none", "description": "Include prerelease packages"},
+        {"names": ["--limit-output"], "arg": "none", "description": "Limit output to machine-readable format"}
+      ],
+      "args": [{"type": "string", "description": "Search term or package name"}]
+    },
+    "list": {
+      "description": "List installed or available Chocolatey packages",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to list from"},
+        {"names": ["--local-only"], "arg": "none", "description": "List only locally installed packages"},
+        {"names": ["--exact"], "arg": "none", "description": "Match the exact package name"},
+        {"names": ["--all-versions"], "arg": "none", "description": "List all versions of packages"},
+        {"names": ["--prerelease"], "arg": "none", "description": "Include prerelease packages"},
+        {"names": ["--limit-output"], "arg": "none", "description": "Limit output to machine-readable format"}
+      ],
+      "args": [{"type": "string", "description": "Package name filter"}]
+    },
+    "info": {
+      "description": "Display detailed information about a package",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to query"},
+        {"names": ["--version"], "arg": "string", "description": "Version of the package"},
+        {"names": ["--local-only"], "arg": "none", "description": "Show only local package information"}
+      ],
+      "args": [{"type": "string", "description": "Package name to inspect"}]
+    },
+    "outdated": {
+      "description": "List packages with newer versions available",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to check"},
+        {"names": ["--ignore-pinned"], "arg": "none", "description": "Ignore packages pinned to a version"},
+        {"names": ["--limit-output"], "arg": "none", "description": "Limit output to machine-readable format"}
+      ],
+      "args": []
+    },
+    "pin": {
+      "description": "Pin or unpin package versions",
+      "flags": [
+        {"names": ["--name"], "arg": "string", "description": "Name of the package to pin"},
+        {"names": ["--version"], "arg": "string", "description": "Version to pin the package to"},
+        {"names": ["--reason"], "arg": "string", "description": "Reason for pinning the package"},
+        {"names": ["--remove"], "arg": "none", "description": "Remove a package pin"},
+        {"names": ["--list"], "arg": "none", "description": "List all pinned packages"}
+      ],
+      "args": [{"type": "string", "description": "Package name to pin or unpin"}]
+    },
+    "source": {
+      "description": "Manage Chocolatey package sources",
+      "flags": [
+        {"names": ["--name"], "arg": "string", "description": "Name of the source"},
+        {"names": ["--source"], "arg": "string", "description": "URL or path of the source"},
+        {"names": ["--username"], "arg": "string", "description": "User name for the source"},
+        {"names": ["--password"], "arg": "string", "description": "Password for the source"},
+        {"names": ["--priority"], "arg": "string", "description": "Priority of the source"},
+        {"names": ["--disable"], "arg": "none", "description": "Disable the source"},
+        {"names": ["--list"], "arg": "none", "description": "List configured sources"}
+      ],
+      "subcommands": {
+        "list": {"description": "List configured sources"},
+        "add": {"description": "Add a source"},
+        "remove": {"description": "Remove a source"},
+        "enable": {"description": "Enable a source"},
+        "disable": {"description": "Disable a source"}
+      }
+    },
+    "feature": {
+      "description": "Manage Chocolatey features",
+      "flags": [
+        {"names": ["--list"], "arg": "none", "description": "List all features"},
+        {"names": ["--name"], "arg": "string", "description": "Name of the feature"},
+        {"names": ["--enable"], "arg": "none", "description": "Enable the feature"},
+        {"names": ["--disable"], "arg": "none", "description": "Disable the feature"}
+      ],
+      "args": [{"type": "string", "description": "Feature name to configure"}]
+    },
+    "config": {
+      "description": "Manage Chocolatey configuration settings",
+      "flags": [
+        {"names": ["--name"], "arg": "string", "description": "Name of the configuration setting"},
+        {"names": ["--value"], "arg": "string", "description": "Value of the configuration setting"},
+        {"names": ["--list"], "arg": "none", "description": "List configuration settings"},
+        {"names": ["--get"], "arg": "none", "description": "Get a configuration setting value"},
+        {"names": ["--set"], "arg": "none", "description": "Set a configuration setting value"},
+        {"names": ["--unset"], "arg": "none", "description": "Unset a configuration setting"}
+      ],
+      "args": [{"type": "string", "description": "Configuration setting name"}]
+    },
+    "pack": {
+      "description": "Create a Chocolatey package from a nuspec file",
+      "flags": [
+        {"names": ["--version"], "arg": "string", "description": "Version of the package to create"},
+        {"names": ["--output-directory"], "arg": "directory", "description": "Directory for the created package"}
+      ],
+      "args": [{"type": "file", "description": "Nuspec file describing the package"}]
+    },
+    "push": {
+      "description": "Push a package to a Chocolatey repository",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to push to"},
+        {"names": ["--api-key", "-k"], "arg": "string", "description": "API key for the repository"},
+        {"names": ["--force"], "arg": "none", "description": "Force the package push"}
+      ],
+      "args": [{"type": "file", "description": "Package file to push"}]
+    },
+    "download": {
+      "description": "Download packages without installing them",
+      "flags": [
+        {"names": ["--source", "-s"], "arg": "string", "description": "Source repository to download from"},
+        {"names": ["--version"], "arg": "string", "description": "Version of the package to download"},
+        {"names": ["--output-directory"], "arg": "directory", "description": "Directory for downloaded packages"},
+        {"names": ["--internalize"], "arg": "none", "description": "Internalize package dependencies"}
+      ],
+      "args": [{"type": "string", "description": "Package name to download"}]
+    },
+    "new": {
+      "description": "Create a new Chocolatey package skeleton",
+      "flags": [
+        {"names": ["--version"], "arg": "string", "description": "Version of the new package"},
+        {"names": ["--output-directory"], "arg": "directory", "description": "Directory for the new package"}
+      ],
+      "args": [{"type": "string", "description": "Name of the new package"}]
+    },
+    "apikey": {
+      "description": "Retrieve, set, or remove an API key",
+      "flags": [
+        {"names": ["--source"], "arg": "string", "description": "Source repository for the API key"},
+        {"names": ["--key"], "arg": "string", "description": "API key value"}
+      ],
+      "args": [{"type": "string", "description": "API key to set or remove"}]
+    }
+  },
+  "args": []
+}

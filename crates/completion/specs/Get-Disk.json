@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "command": "Get-Disk",
+  "description": "Get disk information for the system or specified disks",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Number"], "arg": "string", "description": "Disk number to retrieve"},
+    {"names": ["-UniqueId"], "arg": "string", "description": "Unique identifier of the disk"},
+    {"names": ["-FriendlyName"], "arg": "string", "description": "Friendly name of the disk"},
+    {"names": ["-SerialNumber"], "arg": "string", "description": "Serial number of the disk"},
+    {"names": ["-Partition"], "arg": "string", "description": "Partition object whose disk is retrieved"},
+    {"names": ["-Path"], "arg": "string", "description": "Path of the disk device to retrieve"},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session on which to run the command"},
+    {"names": ["-ThrottleLimit"], "arg": "string", "description": "Maximum number of concurrent operations"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Disk number or identifier to retrieve"}
+  ]
+}

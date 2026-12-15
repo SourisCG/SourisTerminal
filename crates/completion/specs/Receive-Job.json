@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "command": "Receive-Job",
+  "description": "Get the results of PowerShell background jobs",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-Id"], "arg": "string", "description": "ID of the job whose results are retrieved"},
+    {"names": ["-Name"], "arg": "string", "description": "Name of the job whose results are retrieved"},
+    {"names": ["-InstanceId"], "arg": "string", "description": "Instance ID of the job whose results are retrieved"},
+    {"names": ["-Job"], "arg": "string", "description": "Job object whose results are retrieved"},
+    {"names": ["-Location"], "arg": "choice", "description": "Location of the job results to retrieve", "choices": [
+      {"value": "Local", "description": "Retrieve local job results"},
+      {"value": "Remote", "description": "Retrieve remote job results"}
+    ]},
+    {"names": ["-Keep"], "arg": "none", "description": "Keep the job results after they are received"},
+    {"names": ["-Wait"], "arg": "none", "description": "Wait for the job to complete before returning results"},
+    {"names": ["-AutoRemoveJob"], "arg": "none", "description": "Remove the job automatically after results are received"},
+    {"names": ["-WriteEvents"], "arg": "none", "description": "Write job state change events to the pipeline"},
+    {"names": ["-WriteJobInResults"], "arg": "none", "description": "Return the job object followed by its results"},
+    {"names": ["-NoRecurse"], "arg": "none", "description": "Retrieve results only for the specified job"},
+    {"names": ["-Force"], "arg": "none", "description": "Continue receiving results after the job is stopped or suspended"},
+    {"names": ["-Continue"], "arg": "none", "description": "Continue a suspended job when receiving its results"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "Name or ID of the job whose results are retrieved"}
+  ]
+}

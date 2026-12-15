@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "command": "diskpart",
+  "description": "Manage disks, partitions, and volumes via DiskPart",
+  "kind": "builtin",
+  "shells": ["cmd"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["/s"], "arg": "file", "description": "Run DiskPart script from the specified file"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "subcommands": {
+    "list": {"description": "List disks, partitions, volumes, or virtual disks"},
+    "select": {"description": "Select a disk, partition, volume, or virtual disk"},
+    "create": {"description": "Create a partition, volume, or virtual disk"},
+    "delete": {"description": "Delete a partition, volume, or virtual disk"},
+    "clean": {"description": "Remove all partition and volume information from a disk"},
+    "format": {"description": "Format a volume with a specified file system"},
+    "assign": {"description": "Assign a drive letter or mount point to a volume"},
+    "remove": {"description": "Remove a drive letter or mount point from a volume"},
+    "rescan": {"description": "Rescan disks for new devices and changes"},
+    "detail": {"description": "Display detailed information about a disk, partition, or volume"},
+    "active": {"description": "Mark the selected partition as active"},
+    "inactive": {"description": "Mark the selected partition as inactive"},
+    "convert": {"description": "Convert disk or partition formats"},
+    "shrink": {"description": "Reduce the size of the selected volume"},
+    "extend": {"description": "Extend the selected volume"},
+    "attributes": {"description": "Display or change volume or disk attributes"},
+    "uniqueid": {"description": "Display or set the GPT disk identifier"},
+    "gpt": {"description": "Assign GPT attributes to the selected partition"},
+    "online": {"description": "Bring an offline disk or volume online"},
+    "offline": {"description": "Take a disk or volume offline"},
+    "recover": {"description": "Refresh the state of disks in the disk group"},
+    "retain": {"description": "Prepare a dynamic simple volume for use as a boot volume"},
+    "exit": {"description": "Exit DiskPart"},
+    "help": {"description": "Display DiskPart command help"}
+  },
+  "args": []
+}

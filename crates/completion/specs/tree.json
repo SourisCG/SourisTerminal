@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "command": "tree",
+  "description": "Graphically display the directory structure of a path",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["tree.com"],
+  "flags": [
+    {"names": ["-F"], "arg": "none", "description": "Display the names of files in each directory"},
+    {"names": ["-A"], "arg": "none", "description": "Use ASCII characters instead of graphic characters"},
+    {"names": ["/F"], "arg": "none", "description": "Display the names of files in each directory"},
+    {"names": ["/A"], "arg": "none", "description": "Use ASCII characters instead of graphic characters"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "directory", "description": "Directory whose tree is displayed"}
+  ]
+}

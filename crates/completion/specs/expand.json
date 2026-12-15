@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "command": "expand",
+  "description": "Expand compressed cabinet files or list their contents",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["expand.exe"],
+  "flags": [
+    {"names": ["-R"], "arg": "none", "description": "Rename expanded files to their original names"},
+    {"names": ["-I"], "arg": "none", "description": "Include directory structure when expanding"},
+    {"names": ["-D"], "arg": "none", "description": "Display the contents of the source directory"},
+    {"names": ["-F"], "arg": "string", "description": "Specify files to expand from the cabinet"},
+    {"names": ["-?"], "arg": "none", "description": "Show help information"},
+    {"names": ["/?"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "file", "description": "File or files to expand"},
+    {"type": "directory", "description": "Destination directory for expanded files"}
+  ]
+}

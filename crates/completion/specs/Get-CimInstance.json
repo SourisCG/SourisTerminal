@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "command": "Get-CimInstance",
+  "description": "Get instances of a CIM class from a computer",
+  "kind": "cmdlet",
+  "shells": ["pwsh", "powershell"],
+  "platforms": ["windows"],
+  "flags": [
+    {"names": ["-ClassName"], "arg": "string", "description": "Name of the CIM class to query"},
+    {"names": ["-Namespace"], "arg": "string", "description": "Namespace of the CIM class"},
+    {"names": ["-ComputerName"], "arg": "string", "description": "Computer from which to retrieve CIM instances"},
+    {"names": ["-CimSession"], "arg": "string", "description": "CIM session on which to run the command"},
+    {"names": ["-ResourceUri"], "arg": "string", "description": "Resource URI of the CIM resource to query"},
+    {"names": ["-Query"], "arg": "string", "description": "WQL query to run against CIM"},
+    {"names": ["-QueryDialect"], "arg": "choice", "description": "Query language dialect to use", "choices": [
+      {"value": "WQL", "description": "WMI Query Language"},
+      {"value": "CQL", "description": "CIM Query Language"}
+    ]},
+    {"names": ["-Filter"], "arg": "string", "description": "Filter expression applied to the CIM class"},
+    {"names": ["-KeyOnly"], "arg": "none", "description": "Return only the key properties of each instance"},
+    {"names": ["-Property"], "arg": "string", "description": "Properties of the CIM class to retrieve"},
+    {"names": ["-OperationTimeoutSec"], "arg": "string", "description": "Timeout in seconds for the operation"},
+    {"names": ["-Shallow"], "arg": "none", "description": "Return only instances of the specified class"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-ErrorAction"], "arg": "choice", "description": "Specify action for errors", "choices": [
+      {"value": "Continue", "description": "Display error and continue"},
+      {"value": "Stop", "description": "Stop on error"},
+      {"value": "SilentlyContinue", "description": "Suppress error display"},
+      {"value": "Ignore", "description": "Ignore error and continue"},
+      {"value": "Inquire", "description": "Prompt on error"}
+    ]},
+    {"names": ["-ErrorVariable"], "arg": "string", "description": "Store error messages in a variable"},
+    {"names": ["-WarningAction"], "arg": "choice", "description": "Specify action for warnings", "choices": [
+      {"value": "Continue", "description": "Display warning and continue"},
+      {"value": "Stop", "description": "Stop on warning"},
+      {"value": "SilentlyContinue", "description": "Suppress warning display"},
+      {"value": "Inquire", "description": "Prompt on warning"}
+    ]},
+    {"names": ["-WarningVariable"], "arg": "string", "description": "Store warning messages in a variable"},
+    {"names": ["-OutVariable"], "arg": "string", "description": "Store output objects in a variable"},
+    {"names": ["-OutBuffer"], "arg": "string", "description": "Set output buffer size"},
+    {"names": ["-PipelineVariable"], "arg": "string", "description": "Store current pipeline object in a variable"}
+  ],
+  "args": [
+    {"type": "string", "description": "CIM class name or query to run"}
+  ]
+}

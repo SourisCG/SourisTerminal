@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "command": "powershell",
+  "description": "Launch Windows PowerShell command-line shell and scripting language",
+  "kind": "command",
+  "shells": ["cmd", "pwsh", "powershell"],
+  "platforms": ["windows"],
+  "aliases": ["powershell.exe"],
+  "flags": [
+    {"names": ["-File"], "arg": "file", "description": "Run the specified script file"},
+    {"names": ["-Command"], "arg": "string", "description": "Execute the specified command or script block"},
+    {"names": ["-EncodedCommand"], "arg": "string", "description": "Execute a Base64-encoded UTF-16 command"},
+    {"names": ["-NoLogo"], "arg": "none", "description": "Hide the Windows PowerShell startup banner"},
+    {"names": ["-NoExit"], "arg": "none", "description": "Do not exit after running the command"},
+    {"names": ["-NoProfile"], "arg": "none", "description": "Do not load the Windows PowerShell profile"},
+    {"names": ["-NonInteractive"], "arg": "none", "description": "Run without interactive prompts"},
+    {"names": ["-InputFormat"], "arg": "choice", "description": "Format of data sent to PowerShell", "choices": [
+      {"value": "Text", "description": "Plain text input"},
+      {"value": "XML", "description": "CLIXML serialized input"}
+    ]},
+    {"names": ["-OutputFormat"], "arg": "choice", "description": "Format of output from PowerShell", "choices": [
+      {"value": "Text", "description": "Plain text output"},
+      {"value": "XML", "description": "CLIXML serialized output"}
+    ]},
+    {"names": ["-WindowStyle"], "arg": "choice", "description": "Window style of the PowerShell console", "choices": [
+      {"value": "Normal", "description": "Normal window"},
+      {"value": "Minimized", "description": "Minimized window"},
+      {"value": "Maximized", "description": "Maximized window"},
+      {"value": "Hidden", "description": "Hidden window"}
+    ]},
+    {"names": ["-ExecutionPolicy"], "arg": "choice", "description": "Execution policy for the session", "choices": [
+      {"value": "Restricted", "description": "No scripts can run"},
+      {"value": "AllSigned", "description": "Only signed scripts can run"},
+      {"value": "RemoteSigned", "description": "Local scripts run; downloaded scripts must be signed"},
+      {"value": "Unrestricted", "description": "All scripts run with warnings for downloaded scripts"},
+      {"value": "Bypass", "description": "Nothing is blocked and no warnings are shown"},
+      {"value": "Undefined", "description": "No execution policy is set"}
+    ]},
+    {"names": ["-ConfigurationName"], "arg": "string", "description": "Session configuration to use"},
+    {"names": ["-WorkingDirectory"], "arg": "directory", "description": "Initial working directory for the session"},
+    {"names": ["-Version"], "arg": "string", "description": "Windows PowerShell version to run"},
+    {"names": ["-MTA"], "arg": "none", "description": "Start PowerShell in multi-threaded apartment mode"},
+    {"names": ["-STA"], "arg": "none", "description": "Start PowerShell in single-threaded apartment mode"},
+    {"names": ["-Verbose"], "arg": "none", "description": "Show detailed operation messages"},
+    {"names": ["-Debug"], "arg": "none", "description": "Show debug messages"},
+    {"names": ["-Help", "-?", "-h"], "arg": "none", "description": "Show help information"}
+  ],
+  "args": [
+    {"type": "string", "description": "Script file or command to run"}
+  ]
+}

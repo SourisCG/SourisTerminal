@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "command": "laravel",
+  "description": "Laravel installer command-line interface",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show help and exit"
+    },
+    {
+      "names": [
+        "-V",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show Laravel installer version and exit"
+    },
+    {
+      "names": [
+        "--ansi"
+      ],
+      "arg": "none",
+      "description": "Force ANSI output"
+    },
+    {
+      "names": [
+        "--no-ansi"
+      ],
+      "arg": "none",
+      "description": "Disable ANSI output"
+    },
+    {
+      "names": [
+        "-n",
+        "--no-interaction"
+      ],
+      "arg": "none",
+      "description": "Do not ask interactive questions"
+    },
+    {
+      "names": [
+        "-q",
+        "--quiet"
+      ],
+      "arg": "none",
+      "description": "Do not output any message"
+    },
+    {
+      "names": [
+        "-v",
+        "--verbose"
+      ],
+      "arg": "none",
+      "description": "Increase verbosity; may be repeated"
+    }
+  ],
+  "subcommands": {
+    "new": {
+      "description": "Create a new Laravel application",
+      "flags": [
+        {
+          "names": [
+            "--dev"
+          ],
+          "arg": "none",
+          "description": "Install the latest development branch"
+        },
+        {
+          "names": [
+            "--auth"
+          ],
+          "arg": "none",
+          "description": "Install authentication scaffolding"
+        },
+        {
+          "names": [
+            "--breeze"
+          ],
+          "arg": "none",
+          "description": "Install Laravel Breeze scaffolding"
+        },
+        {
+          "names": [
+            "--jet"
+          ],
+          "arg": "none",
+          "description": "Install Laravel Jetstream scaffolding"
+        },
+        {
+          "names": [
+            "--livewire"
+          ],
+          "arg": "none",
+          "description": "Use the Livewire starter kit"
+        },
+        {
+          "names": [
+            "--inertia"
+          ],
+          "arg": "none",
+          "description": "Use the Inertia starter kit"
+        },
+        {
+          "names": [
+            "--react"
+          ],
+          "arg": "none",
+          "description": "Use the React starter kit"
+        },
+        {
+          "names": [
+            "--vue"
+          ],
+          "arg": "none",
+          "description": "Use the Vue starter kit"
+        },
+        {
+          "names": [
+            "--api"
+          ],
+          "arg": "none",
+          "description": "Install API routes and Sanctum"
+        },
+        {
+          "names": [
+            "--pest"
+          ],
+          "arg": "none",
+          "description": "Use Pest for testing"
+        },
+        {
+          "names": [
+            "--phpunit"
+          ],
+          "arg": "none",
+          "description": "Use PHPUnit for testing"
+        },
+        {
+          "names": [
+            "--typescript"
+          ],
+          "arg": "none",
+          "description": "Use TypeScript in frontend scaffolding"
+        },
+        {
+          "names": [
+            "--git"
+          ],
+          "arg": "none",
+          "description": "Initialize a Git repository"
+        },
+        {
+          "names": [
+            "--branch"
+          ],
+          "arg": "string",
+          "description": "Install a specific Laravel branch"
+        },
+        {
+          "names": [
+            "--organization"
+          ],
+          "arg": "string",
+          "description": "Organization for the new repository"
+        },
+        {
+          "names": [
+            "--database"
+          ],
+          "arg": "choice",
+          "description": "Database driver to configure",
+          "choices": [
+            {
+              "value": "mysql",
+              "description": "MySQL database"
+            },
+            {
+              "value": "mariadb",
+              "description": "MariaDB database"
+            },
+            {
+              "value": "pgsql",
+              "description": "PostgreSQL database"
+            },
+            {
+              "value": "sqlite",
+              "description": "SQLite database"
+            },
+            {
+              "value": "sqlsrv",
+              "description": "Microsoft SQL Server database"
+            }
+          ]
+        },
+        {
+          "names": [
+            "--using"
+          ],
+          "arg": "string",
+          "description": "Use a specific Laravel installer or skeleton"
+        },
+        {
+          "names": [
+            "--force"
+          ],
+          "arg": "none",
+          "description": "Overwrite the target directory if it exists"
+        },
+        {
+          "names": [
+            "--no-interaction"
+          ],
+          "arg": "none",
+          "description": "Run without interactive prompts"
+        },
+        {
+          "names": [
+            "--quiet"
+          ],
+          "arg": "none",
+          "description": "Suppress output"
+        },
+        {
+          "names": [
+            "--verbose"
+          ],
+          "arg": "none",
+          "description": "Increase output verbosity"
+        }
+      ],
+      "args": [
+        {
+          "type": "string",
+          "description": "Name of the Laravel application directory to create"
+        }
+      ]
+    },
+    "list": {
+      "description": "List available Laravel installer commands",
+      "flags": [
+        {
+          "names": [
+            "--raw"
+          ],
+          "arg": "none",
+          "description": "Output the raw command list"
+        },
+        {
+          "names": [
+            "--format"
+          ],
+          "arg": "choice",
+          "description": "Output format",
+          "choices": [
+            {
+              "value": "txt",
+              "description": "Plain text output"
+            },
+            {
+              "value": "json",
+              "description": "JSON output"
+            },
+            {
+              "value": "md",
+              "description": "Markdown output"
+            },
+            {
+              "value": "xml",
+              "description": "XML output"
+            }
+          ]
+        }
+      ]
+    },
+    "help": {
+      "description": "Display help for a command",
+      "args": [
+        {
+          "type": "string",
+          "description": "Command name"
+        }
+      ]
+    }
+  }
+}

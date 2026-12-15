@@ -1,0 +1,823 @@
+{
+  "version": 1,
+  "command": "tsc",
+  "description": "TypeScript compiler command-line interface",
+  "kind": "command",
+  "flags": [
+    {
+      "names": [
+        "-h",
+        "--help"
+      ],
+      "arg": "none",
+      "description": "Show compiler help and exit"
+    },
+    {
+      "names": [
+        "-v",
+        "--version"
+      ],
+      "arg": "none",
+      "description": "Show TypeScript version and exit"
+    },
+    {
+      "names": [
+        "--all"
+      ],
+      "arg": "none",
+      "description": "Show all compiler options"
+    },
+    {
+      "names": [
+        "--init"
+      ],
+      "arg": "none",
+      "description": "Initialize a TypeScript project and tsconfig.json"
+    },
+    {
+      "names": [
+        "--showConfig"
+      ],
+      "arg": "none",
+      "description": "Print the resolved configuration and exit"
+    },
+    {
+      "names": [
+        "-b",
+        "--build"
+      ],
+      "arg": "string",
+      "description": "Build one or more project references or tsconfig files"
+    },
+    {
+      "names": [
+        "-w",
+        "--watch"
+      ],
+      "arg": "none",
+      "description": "Watch input files and recompile on changes"
+    },
+    {
+      "names": [
+        "-p",
+        "--project"
+      ],
+      "arg": "file",
+      "description": "Compile the project from the given tsconfig or directory"
+    },
+    {
+      "names": [
+        "-t",
+        "--target"
+      ],
+      "arg": "choice",
+      "description": "Set the JavaScript language version for emitted output",
+      "choices": [
+        {
+          "value": "es3",
+          "description": "ECMAScript 3"
+        },
+        {
+          "value": "es5",
+          "description": "ECMAScript 5"
+        },
+        {
+          "value": "es6",
+          "description": "ECMAScript 2015"
+        },
+        {
+          "value": "es2015",
+          "description": "ECMAScript 2015"
+        },
+        {
+          "value": "es2016",
+          "description": "ECMAScript 2016"
+        },
+        {
+          "value": "es2017",
+          "description": "ECMAScript 2017"
+        },
+        {
+          "value": "es2018",
+          "description": "ECMAScript 2018"
+        },
+        {
+          "value": "es2019",
+          "description": "ECMAScript 2019"
+        },
+        {
+          "value": "es2020",
+          "description": "ECMAScript 2020"
+        },
+        {
+          "value": "es2021",
+          "description": "ECMAScript 2021"
+        },
+        {
+          "value": "es2022",
+          "description": "ECMAScript 2022"
+        },
+        {
+          "value": "es2023",
+          "description": "ECMAScript 2023"
+        },
+        {
+          "value": "es2024",
+          "description": "ECMAScript 2024"
+        },
+        {
+          "value": "esnext",
+          "description": "Latest ECMAScript features"
+        }
+      ]
+    },
+    {
+      "names": [
+        "-m",
+        "--module"
+      ],
+      "arg": "choice",
+      "description": "Specify the module code generation format",
+      "choices": [
+        {
+          "value": "none",
+          "description": "No module output"
+        },
+        {
+          "value": "commonjs",
+          "description": "CommonJS modules"
+        },
+        {
+          "value": "amd",
+          "description": "AMD modules"
+        },
+        {
+          "value": "umd",
+          "description": "UMD modules"
+        },
+        {
+          "value": "system",
+          "description": "SystemJS modules"
+        },
+        {
+          "value": "es6",
+          "description": "ECMAScript 2015 modules"
+        },
+        {
+          "value": "es2015",
+          "description": "ECMAScript 2015 modules"
+        },
+        {
+          "value": "es2020",
+          "description": "ECMAScript 2020 modules"
+        },
+        {
+          "value": "es2022",
+          "description": "ECMAScript 2022 modules"
+        },
+        {
+          "value": "esnext",
+          "description": "Latest ECMAScript modules"
+        },
+        {
+          "value": "node16",
+          "description": "Node.js 16 modules"
+        },
+        {
+          "value": "nodenext",
+          "description": "Latest Node.js modules"
+        },
+        {
+          "value": "preserve",
+          "description": "Preserve import and export syntax"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--lib"
+      ],
+      "arg": "string",
+      "description": "Specify library declaration files included in compilation"
+    },
+    {
+      "names": [
+        "--moduleResolution"
+      ],
+      "arg": "choice",
+      "description": "Specify how TypeScript resolves modules",
+      "choices": [
+        {
+          "value": "classic",
+          "description": "Classic TypeScript resolution"
+        },
+        {
+          "value": "node",
+          "description": "Node.js resolution"
+        },
+        {
+          "value": "node10",
+          "description": "Node.js 10 resolution"
+        },
+        {
+          "value": "node16",
+          "description": "Node.js 16 resolution"
+        },
+        {
+          "value": "nodenext",
+          "description": "Latest Node.js resolution"
+        },
+        {
+          "value": "bundler",
+          "description": "Bundler-style resolution"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--moduleDetection"
+      ],
+      "arg": "choice",
+      "description": "Control how files are treated as modules",
+      "choices": [
+        {
+          "value": "auto",
+          "description": "Detect modules automatically"
+        },
+        {
+          "value": "legacy",
+          "description": "Use legacy module detection"
+        },
+        {
+          "value": "force",
+          "description": "Treat every file as a module"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--jsx"
+      ],
+      "arg": "choice",
+      "description": "Control JSX code generation",
+      "choices": [
+        {
+          "value": "preserve",
+          "description": "Preserve JSX as-is"
+        },
+        {
+          "value": "react",
+          "description": "Emit React.createElement calls"
+        },
+        {
+          "value": "react-jsx",
+          "description": "Use the automatic React JSX runtime"
+        },
+        {
+          "value": "react-jsxdev",
+          "description": "Use the development React JSX runtime"
+        },
+        {
+          "value": "react-native",
+          "description": "Preserve JSX for React Native"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--jsxFactory"
+      ],
+      "arg": "string",
+      "description": "Specify the factory function used for JSX elements"
+    },
+    {
+      "names": [
+        "--jsxFragmentFactory"
+      ],
+      "arg": "string",
+      "description": "Specify the factory function used for JSX fragments"
+    },
+    {
+      "names": [
+        "--jsxImportSource"
+      ],
+      "arg": "string",
+      "description": "Specify the package used for automatic JSX imports"
+    },
+    {
+      "names": [
+        "--allowJs"
+      ],
+      "arg": "none",
+      "description": "Allow JavaScript files to be compiled"
+    },
+    {
+      "names": [
+        "--checkJs"
+      ],
+      "arg": "none",
+      "description": "Type-check JavaScript files"
+    },
+    {
+      "names": [
+        "--resolveJsonModule"
+      ],
+      "arg": "none",
+      "description": "Enable importing JSON modules"
+    },
+    {
+      "names": [
+        "--esModuleInterop"
+      ],
+      "arg": "none",
+      "description": "Emit helpers to improve ESM and CommonJS interoperability"
+    },
+    {
+      "names": [
+        "--allowSyntheticDefaultImports"
+      ],
+      "arg": "none",
+      "description": "Allow default imports from modules without a default export"
+    },
+    {
+      "names": [
+        "--forceConsistentCasingInFileNames"
+      ],
+      "arg": "none",
+      "description": "Enforce consistent casing in imported file names"
+    },
+    {
+      "names": [
+        "--strict"
+      ],
+      "arg": "none",
+      "description": "Enable all strict type-checking options"
+    },
+    {
+      "names": [
+        "--noImplicitAny"
+      ],
+      "arg": "none",
+      "description": "Raise errors on expressions and declarations with implied any"
+    },
+    {
+      "names": [
+        "--strictNullChecks"
+      ],
+      "arg": "none",
+      "description": "Enable strict null and undefined checks"
+    },
+    {
+      "names": [
+        "--strictFunctionTypes"
+      ],
+      "arg": "none",
+      "description": "Enable strict function type checking"
+    },
+    {
+      "names": [
+        "--strictBindCallApply"
+      ],
+      "arg": "none",
+      "description": "Enable strict bind, call, and apply checking"
+    },
+    {
+      "names": [
+        "--strictPropertyInitialization"
+      ],
+      "arg": "none",
+      "description": "Ensure class properties are initialized"
+    },
+    {
+      "names": [
+        "--noImplicitThis"
+      ],
+      "arg": "none",
+      "description": "Raise errors on this expressions with implied any"
+    },
+    {
+      "names": [
+        "--useUnknownInCatchVariables"
+      ],
+      "arg": "none",
+      "description": "Type catch clause variables as unknown"
+    },
+    {
+      "names": [
+        "--alwaysStrict"
+      ],
+      "arg": "none",
+      "description": "Emit use strict directives in every file"
+    },
+    {
+      "names": [
+        "--noUnusedLocals"
+      ],
+      "arg": "none",
+      "description": "Report errors on unused local variables"
+    },
+    {
+      "names": [
+        "--noUnusedParameters"
+      ],
+      "arg": "none",
+      "description": "Report errors on unused function parameters"
+    },
+    {
+      "names": [
+        "--exactOptionalPropertyTypes"
+      ],
+      "arg": "none",
+      "description": "Enable exact optional property type checking"
+    },
+    {
+      "names": [
+        "--noImplicitReturns"
+      ],
+      "arg": "none",
+      "description": "Report errors on code paths that do not return"
+    },
+    {
+      "names": [
+        "--noFallthroughCasesInSwitch"
+      ],
+      "arg": "none",
+      "description": "Report errors for fallthrough switch cases"
+    },
+    {
+      "names": [
+        "--noUncheckedIndexedAccess"
+      ],
+      "arg": "none",
+      "description": "Add undefined to unchecked indexed access types"
+    },
+    {
+      "names": [
+        "--noImplicitOverride"
+      ],
+      "arg": "none",
+      "description": "Require override modifiers on overriding members"
+    },
+    {
+      "names": [
+        "--noPropertyAccessFromIndexSignature"
+      ],
+      "arg": "none",
+      "description": "Require indexed access for index signature properties"
+    },
+    {
+      "names": [
+        "--skipLibCheck"
+      ],
+      "arg": "none",
+      "description": "Skip type checking of declaration files"
+    },
+    {
+      "names": [
+        "--noEmit"
+      ],
+      "arg": "none",
+      "description": "Do not emit compiler output files"
+    },
+    {
+      "names": [
+        "--noEmitOnError"
+      ],
+      "arg": "none",
+      "description": "Do not emit files if any type errors occurred"
+    },
+    {
+      "names": [
+        "-i",
+        "--incremental"
+      ],
+      "arg": "none",
+      "description": "Enable incremental compilation"
+    },
+    {
+      "names": [
+        "--tsBuildInfoFile"
+      ],
+      "arg": "file",
+      "description": "Specify the file for storing incremental build information"
+    },
+    {
+      "names": [
+        "--composite"
+      ],
+      "arg": "none",
+      "description": "Enable constraints for composite projects"
+    },
+    {
+      "names": [
+        "--isolatedModules"
+      ],
+      "arg": "none",
+      "description": "Ensure each file can be safely transpiled in isolation"
+    },
+    {
+      "names": [
+        "--verbatimModuleSyntax"
+      ],
+      "arg": "none",
+      "description": "Preserve import and export syntax exactly as written"
+    },
+    {
+      "names": [
+        "--allowImportingTsExtensions"
+      ],
+      "arg": "none",
+      "description": "Allow imports using TypeScript extensions"
+    },
+    {
+      "names": [
+        "--allowArbitraryExtensions"
+      ],
+      "arg": "none",
+      "description": "Allow imports of files with arbitrary extensions"
+    },
+    {
+      "names": [
+        "--experimentalDecorators"
+      ],
+      "arg": "none",
+      "description": "Enable experimental decorator support"
+    },
+    {
+      "names": [
+        "--emitDecoratorMetadata"
+      ],
+      "arg": "none",
+      "description": "Emit design-type metadata for decorated declarations"
+    },
+    {
+      "names": [
+        "--importHelpers"
+      ],
+      "arg": "none",
+      "description": "Import helper functions instead of inlining them"
+    },
+    {
+      "names": [
+        "--downlevelIteration"
+      ],
+      "arg": "none",
+      "description": "Emit more compliant iteration for older targets"
+    },
+    {
+      "names": [
+        "--preserveSymlinks"
+      ],
+      "arg": "none",
+      "description": "Do not resolve the real path of symlinks"
+    },
+    {
+      "names": [
+        "--noResolve"
+      ],
+      "arg": "none",
+      "description": "Do not add triple-slash references or imports to the program"
+    },
+    {
+      "names": [
+        "--declaration",
+        "-d"
+      ],
+      "arg": "none",
+      "description": "Generate corresponding .d.ts declaration files"
+    },
+    {
+      "names": [
+        "--declarationDir"
+      ],
+      "arg": "directory",
+      "description": "Directory for generated declaration files"
+    },
+    {
+      "names": [
+        "--declarationMap"
+      ],
+      "arg": "none",
+      "description": "Generate source maps for declaration files"
+    },
+    {
+      "names": [
+        "--emitDeclarationOnly"
+      ],
+      "arg": "none",
+      "description": "Emit only declaration files and no JavaScript"
+    },
+    {
+      "names": [
+        "--sourceMap"
+      ],
+      "arg": "none",
+      "description": "Generate corresponding .map source map files"
+    },
+    {
+      "names": [
+        "--inlineSourceMap"
+      ],
+      "arg": "none",
+      "description": "Emit source maps inline in generated JavaScript"
+    },
+    {
+      "names": [
+        "--inlineSources"
+      ],
+      "arg": "none",
+      "description": "Include source code in the source maps"
+    },
+    {
+      "names": [
+        "--mapRoot"
+      ],
+      "arg": "directory",
+      "description": "Specify the location of source map files"
+    },
+    {
+      "names": [
+        "--sourceRoot"
+      ],
+      "arg": "directory",
+      "description": "Specify the location of source files in source maps"
+    },
+    {
+      "names": [
+        "--outFile"
+      ],
+      "arg": "file",
+      "description": "Concatenate and emit output to a single file"
+    },
+    {
+      "names": [
+        "--outDir"
+      ],
+      "arg": "directory",
+      "description": "Specify an output folder for all emitted files"
+    },
+    {
+      "names": [
+        "--rootDir"
+      ],
+      "arg": "directory",
+      "description": "Specify the root folder within source files"
+    },
+    {
+      "names": [
+        "--removeComments"
+      ],
+      "arg": "none",
+      "description": "Strip comments from emitted output"
+    },
+    {
+      "names": [
+        "--newLine"
+      ],
+      "arg": "choice",
+      "description": "Specify line ending characters for emitted files",
+      "choices": [
+        {
+          "value": "crlf",
+          "description": "Carriage return and line feed"
+        },
+        {
+          "value": "lf",
+          "description": "Line feed only"
+        }
+      ]
+    },
+    {
+      "names": [
+        "--types"
+      ],
+      "arg": "string",
+      "description": "Specify type package names to include"
+    },
+    {
+      "names": [
+        "--typeRoots"
+      ],
+      "arg": "string",
+      "description": "Specify directories from which type packages are loaded"
+    },
+    {
+      "names": [
+        "--baseUrl"
+      ],
+      "arg": "directory",
+      "description": "Specify the base directory for resolving bare module specifiers"
+    },
+    {
+      "names": [
+        "--preserveWatchOutput"
+      ],
+      "arg": "none",
+      "description": "Keep watch mode output between recompiles"
+    },
+    {
+      "names": [
+        "--pretty"
+      ],
+      "arg": "none",
+      "description": "Style errors and messages using color and context"
+    },
+    {
+      "names": [
+        "--diagnostics"
+      ],
+      "arg": "none",
+      "description": "Print diagnostic timing and statistics"
+    },
+    {
+      "names": [
+        "--extendedDiagnostics"
+      ],
+      "arg": "none",
+      "description": "Print detailed diagnostic timing and statistics"
+    },
+    {
+      "names": [
+        "--listFiles"
+      ],
+      "arg": "none",
+      "description": "List all files included in compilation"
+    },
+    {
+      "names": [
+        "--listEmittedFiles"
+      ],
+      "arg": "none",
+      "description": "List all files emitted by the compiler"
+    },
+    {
+      "names": [
+        "--traceResolution"
+      ],
+      "arg": "none",
+      "description": "Trace module resolution decisions"
+    },
+    {
+      "names": [
+        "--generateTrace"
+      ],
+      "arg": "directory",
+      "description": "Generate a trace of compiler events in the given directory"
+    },
+    {
+      "names": [
+        "--explainFiles"
+      ],
+      "arg": "none",
+      "description": "Explain why files are included in the program"
+    },
+    {
+      "names": [
+        "--noErrorTruncation"
+      ],
+      "arg": "none",
+      "description": "Display full error messages without truncation"
+    },
+    {
+      "names": [
+        "--assumeChangesOnlyAffectDirectDependencies"
+      ],
+      "arg": "none",
+      "description": "Assume only direct dependencies are affected by changed files"
+    },
+    {
+      "names": [
+        "--disableSizeLimit"
+      ],
+      "arg": "none",
+      "description": "Remove the upper size limit for JavaScript source files"
+    },
+    {
+      "names": [
+        "--disableSourceOfProjectReferenceRedirect"
+      ],
+      "arg": "none",
+      "description": "Disable source file redirects in project references"
+    },
+    {
+      "names": [
+        "--maxNodeModuleJsDepth"
+      ],
+      "arg": "string",
+      "description": "Maximum dependency depth for JavaScript files in node_modules"
+    },
+    {
+      "names": [
+        "--locale"
+      ],
+      "arg": "string",
+      "description": "Set the language of diagnostic messages"
+    }
+  ],
+  "args": [
+    {
+      "type": "file",
+      "description": "TypeScript source file, tsconfig file, or project directory to compile"
+    }
+  ]
+}

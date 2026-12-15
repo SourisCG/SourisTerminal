@@ -30,3 +30,45 @@ fn parses_command_subcommand_flags_quotes_and_pipeline_segments() {
     assert_eq!(ctx4.current_word, "cl");
     assert!(!ctx4.is_command_position);
 }
+
+#[test]
+fn resolves_effective_command_after_sudo_env_and_other_wrappers() {
+    let ctx = CompletionContext::parse("sudo dnf ", 9);
+    assert!(!ctx.is_command_position);
+    assert_eq!(ctx.command.as_deref(), Some("dnf"));
+    assert_eq!(ctx.preceding_args, Vec::<String>::new());
+    assert_eq!(ctx.current_word, "");
+    assert_eq!((ctx.replace_start, ctx.replace_end), (9, 9));
+
+    let ctx = CompletionContext::parse("sudo dnf inst", 13);
+    assert_eq!(ctx.command.as_deref(), Some("dnf"));
+    assert_eq!(ctx.current_word, "inst");
+    assert_eq!((ctx.replace_start, ctx.replace_end), (9, 13));
+
+    let ctx = CompletionContext::parse("sudo -u root dnf i", 18);
+    assert_eq!(ctx.command.as_deref(), Some("dnf"));
+    assert_eq!(ctx.current_word, "i");
+    assert_eq!((ctx.replace_start, ctx.replace_end), (17, 18));
+
+    let ctx = CompletionContext::parse("sudo dn", 7);
+    assert!(ctx.is_command_position);
+    assert_eq!(ctx.current_word, "dn");
+    assert_eq!((ctx.replace_start, ctx.replace_end), (5, 7));
+
+    let ctx = CompletionContext::parse("sudo ", 5);
+    assert!(ctx.is_command_position);
+    assert_eq!(ctx.command, None);
+    assert_eq!(ctx.current_word, "");
+
+    let ctx = CompletionContext::parse("env FOO=bar git co", 18);
+    assert_eq!(ctx.command.as_deref(), Some("git"));
+    assert_eq!(ctx.current_word, "co");
+
+    let ctx = CompletionContext::parse("FOO=1 BAR=2 cargo build", 23);
+    assert_eq!(ctx.command.as_deref(), Some("cargo"));
+    assert_eq!(ctx.current_word, "build");
+
+    let ctx = CompletionContext::parse("timeout 5s gh pr ", 17);
+    assert_eq!(ctx.command.as_deref(), Some("gh"));
+    assert_eq!(ctx.preceding_args, vec!["pr"]);
+}

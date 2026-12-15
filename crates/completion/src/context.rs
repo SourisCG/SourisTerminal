@@ -35,6 +35,11 @@ pub struct CompletionContext {
 
 impl CompletionContext {
     /// Parses `line` at `cursor_byte` into a structured [`CompletionContext`].
+    ///
+    /// This understands leading `VAR=value` assignments and common command
+    /// wrappers such as `sudo`, `doas`, `env`, `command`, `exec`, `nohup`,
+    /// `time`, `nice`, `ionice`, `timeout`, `stdbuf` and `xargs`, so
+    /// `sudo dnf inst` resolves the effective command as `dnf`.
     pub fn parse(line: &str, cursor_byte: usize) -> Self {
         let mut clamped = cursor_byte.min(line.len());
         while clamped > 0 && !line.is_char_boundary(clamped) {
@@ -65,17 +70,78 @@ impl CompletionContext {
             };
         }
 
-        if ends_with_space {
-            let command = Some(tokens[0].text.clone());
-            let preceding_args: Vec<String> = tokens[1..].iter().map(|t| t.text.clone()).collect();
+        let (complete_tokens, current_token) = if ends_with_space {
+            (&tokens[..], None)
+        } else {
+            let split = tokens.len() - 1;
+            (&tokens[..split], Some(&tokens[split]))
+        };
+
+        let effective_index = find_effective_command_index(complete_tokens);
+
+        if let Some(current) = current_token {
+            if let Some(cmd_idx) = effective_index {
+                let command = complete_tokens[cmd_idx].text.clone();
+                let preceding_args: Vec<String> = complete_tokens[cmd_idx + 1..]
+                    .iter()
+                    .map(|t| t.text.clone())
+                    .collect();
+                let previous_flag = preceding_args
+                    .last()
+                    .filter(|t| t.starts_with('-'))
+                    .cloned();
+                return Self {
+                    raw_prefix,
+                    segment_prefix,
+                    command: Some(command),
+                    preceding_args,
+                    is_flag_position: current.text.starts_with('-'),
+                    current_word: current.text.clone(),
+                    replace_start: current.start,
+                    replace_end: current.end,
+                    is_command_position: false,
+                    previous_flag,
+                };
+            }
+
+            // No completed command token yet: the user is typing the command
+            // itself (possibly after assignments/wrappers such as `sudo`).
+            let is_flag = current.text.starts_with('-')
+                && !complete_tokens.is_empty()
+                && !complete_tokens.iter().all(|t| is_assignment(&t.text));
+            return Self {
+                raw_prefix,
+                segment_prefix,
+                command: if is_flag {
+                    None
+                } else {
+                    Some(current.text.clone())
+                },
+                preceding_args: Vec::new(),
+                current_word: current.text.clone(),
+                replace_start: current.start,
+                replace_end: current.end,
+                is_command_position: !is_flag,
+                is_flag_position: is_flag,
+                previous_flag: None,
+            };
+        }
+
+        // Cursor follows whitespace: all tokens are complete.
+        if let Some(cmd_idx) = effective_index {
+            let command = complete_tokens[cmd_idx].text.clone();
+            let preceding_args: Vec<String> = complete_tokens[cmd_idx + 1..]
+                .iter()
+                .map(|t| t.text.clone())
+                .collect();
             let previous_flag = preceding_args
                 .last()
                 .filter(|t| t.starts_with('-'))
                 .cloned();
-            return Self {
+            Self {
                 raw_prefix,
                 segment_prefix,
-                command,
+                command: Some(command),
                 preceding_args,
                 current_word: String::new(),
                 replace_start: clamped,
@@ -83,49 +149,181 @@ impl CompletionContext {
                 is_command_position: false,
                 is_flag_position: false,
                 previous_flag,
-            };
-        }
-
-        if tokens.len() == 1 {
-            let tok = &tokens[0];
-            return Self {
+            }
+        } else {
+            // Only assignments/wrappers typed so far (e.g. `sudo `).
+            let previous_flag = complete_tokens
+                .last()
+                .filter(|t| t.text.starts_with('-'))
+                .map(|t| t.text.clone());
+            Self {
                 raw_prefix,
                 segment_prefix,
-                command: Some(tok.text.clone()),
+                command: None,
                 preceding_args: Vec::new(),
-                current_word: tok.text.clone(),
-                replace_start: tok.start,
-                replace_end: tok.end,
+                current_word: String::new(),
+                replace_start: clamped,
+                replace_end: clamped,
                 is_command_position: true,
                 is_flag_position: false,
-                previous_flag: None,
-            };
-        }
-
-        let current = tokens.last().expect("tokens len >= 2");
-        let command = Some(tokens[0].text.clone());
-        let preceding_args: Vec<String> = tokens[1..tokens.len() - 1]
-            .iter()
-            .map(|t| t.text.clone())
-            .collect();
-        let previous_flag = preceding_args
-            .last()
-            .filter(|t| t.starts_with('-'))
-            .cloned();
-
-        Self {
-            raw_prefix,
-            segment_prefix,
-            command,
-            preceding_args,
-            is_flag_position: current.text.starts_with('-'),
-            current_word: current.text.clone(),
-            replace_start: current.start,
-            replace_end: current.end,
-            is_command_position: false,
-            previous_flag,
+                previous_flag,
+            }
         }
     }
+}
+
+fn is_assignment(token: &str) -> bool {
+    let Some((name, _value)) = token.split_once('=') else {
+        return false;
+    };
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn wrapper_name(token: &str) -> Option<&'static str> {
+    let base = token.rsplit(['/', '\\']).next().unwrap_or(token);
+    match base {
+        "sudo" | "sudoedit" => Some("sudo"),
+        "doas" => Some("doas"),
+        "env" => Some("env"),
+        "command" => Some("command"),
+        "builtin" => Some("builtin"),
+        "exec" => Some("exec"),
+        "nohup" => Some("nohup"),
+        "time" => Some("time"),
+        "nice" => Some("nice"),
+        "ionice" => Some("ionice"),
+        "timeout" => Some("timeout"),
+        "stdbuf" => Some("stdbuf"),
+        "xargs" => Some("xargs"),
+        "setsid" => Some("setsid"),
+        _ => None,
+    }
+}
+
+fn option_takes_argument(wrapper: &str, option: &str) -> bool {
+    let name = option.split('=').next().unwrap_or(option);
+    match wrapper {
+        "sudo" => matches!(
+            name,
+            "-u" | "--user"
+                | "-g"
+                | "--group"
+                | "-h"
+                | "--host"
+                | "-p"
+                | "--prompt"
+                | "-C"
+                | "--close-from"
+                | "-T"
+                | "--command-timeout"
+                | "-r"
+                | "--role"
+                | "-t"
+                | "--type"
+                | "-U"
+                | "--other-user"
+                | "-R"
+                | "--chroot"
+                | "-D"
+                | "--chdir"
+                | "-a"
+                | "--auth-type"
+                | "-c"
+                | "--login-class"
+        ),
+        "doas" => matches!(name, "-u" | "-C"),
+        "env" => matches!(
+            name,
+            "-u" | "--unset" | "-C" | "--chdir" | "-S" | "--split-string"
+        ),
+        "command" => false,
+        "builtin" => false,
+        "exec" => matches!(name, "-a"),
+        "nohup" => false,
+        "time" => matches!(name, "-f" | "--format" | "-o" | "--output"),
+        "nice" => matches!(name, "-n" | "--adjustment"),
+        "ionice" => matches!(
+            name,
+            "-c" | "--class" | "-n" | "--classdata" | "-p" | "--pid"
+        ),
+        "timeout" => matches!(name, "-s" | "--signal" | "-k" | "--kill-after"),
+        "stdbuf" => matches!(
+            name,
+            "-i" | "--input" | "-o" | "--output" | "-e" | "--error"
+        ),
+        "xargs" => matches!(
+            name,
+            "-I" | "-n"
+                | "--max-args"
+                | "-P"
+                | "--max-procs"
+                | "-L"
+                | "--max-lines"
+                | "-s"
+                | "--max-chars"
+                | "-d"
+                | "--delimiter"
+                | "-E"
+                | "--eof"
+                | "-a"
+                | "--arg-file"
+        ),
+        "setsid" => false,
+        _ => false,
+    }
+}
+
+/// Returns the index of the effective command token after skipping leading
+/// environment assignments and command wrappers/flags.
+fn find_effective_command_index(tokens: &[Token]) -> Option<usize> {
+    let mut i = 0usize;
+    while i < tokens.len() {
+        if is_assignment(&tokens[i].text) {
+            i += 1;
+            continue;
+        }
+        let Some(wrapper) = wrapper_name(&tokens[i].text) else {
+            return Some(i);
+        };
+        i += 1;
+        // Skip wrapper options (and their argument values).
+        while i < tokens.len() {
+            let text = &tokens[i].text;
+            if text == "--" {
+                i += 1;
+                break;
+            }
+            if text.starts_with('-') && text.len() > 1 {
+                if option_takes_argument(wrapper, text) && !text.contains('=') {
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+                continue;
+            }
+            if wrapper == "env" && is_assignment(text) {
+                i += 1;
+                continue;
+            }
+            break;
+        }
+        if wrapper == "timeout" {
+            // `timeout [OPTION] DURATION COMMAND [ARG]...` — skip the duration token.
+            if i < tokens.len() {
+                i += 1;
+            }
+        }
+        if i >= tokens.len() {
+            return None;
+        }
+        // Loop again to unwrap nested wrappers or assignments.
+    }
+    None
 }
 
 fn find_last_segment_start(prefix: &str) -> usize {

@@ -282,12 +282,19 @@ fn evaluate_full(
     let hist_items = query_history(history, &ctx, req.limit);
     let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
 
-    let wants_paths = hint.files
-        || ctx.current_word.contains('/')
-        || ctx.current_word.contains('\\')
-        || ctx.current_word.starts_with('.')
-        || ctx.current_word.starts_with("~/")
-        || (!ctx.is_command_position && !ctx.is_flag_position && spec_items.is_empty());
+    let looks_like_url = ctx.current_word.contains("://");
+    let wants_paths = !looks_like_url
+        && (hint.files
+            || hint.directories_only
+            || hint.executables
+            || ctx.current_word.contains('/')
+            || ctx.current_word.contains('\\')
+            || ctx.current_word.starts_with('.')
+            || ctx.current_word.starts_with("~/")
+            || (!ctx.is_command_position
+                && !ctx.is_flag_position
+                && spec_items.is_empty()
+                && !hint.suppress_paths));
 
     let path_items = if wants_paths {
         path_completer.query(&req.cwd, &ctx, hint.directories_only)

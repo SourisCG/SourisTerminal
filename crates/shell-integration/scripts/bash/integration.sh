@@ -1,21 +1,7 @@
 # SourisTerminal bash integration (loaded via --rcfile wrapper; never edits dotfiles).
 
-# Source the user's startup files without modifying them. ble.sh takes over
-# readline and prompt rendering, which is incompatible with the custom prompt
-# editor (duplicate prompts / lost OSC 133 markers), so skip only ble.sh itself
-# while loading everything else from the user's profile unchanged.
-__souris_source_without_ble() {
-    local arg
-    for arg in "$@"; do
-        case "$arg" in
-            */ble.sh|*/ble.sh/*|ble.sh|*/ble.sh.out|*/ble.sh/out/*) return 0 ;;
-        esac
-    done
-    builtin source "$@"
-}
+# Source the user's normal interactive startup files unchanged (no dotfile edits).
 if [ -z "${SOURIS_SKIP_USER_RC:-}" ]; then
-    source() { __souris_source_without_ble "$@"; }
-    .() { __souris_source_without_ble "$@"; }
     if [ -f /etc/bash.bashrc ]; then
         builtin source /etc/bash.bashrc
     fi
@@ -28,7 +14,6 @@ if [ -z "${SOURIS_SKIP_USER_RC:-}" ]; then
     elif [ -f "${HOME}/.profile" ]; then
         builtin source "${HOME}/.profile"
     fi
-    unset -f source . __souris_source_without_ble
 fi
 
 # Guard against double initialization in nested subshells.
@@ -135,10 +120,33 @@ __souris_prompt_command() {
     return "$saved_code"
 }
 
+__souris_ble_prompt_command() {
+    local saved_code=$?
+    __souris_precmd_emit "$saved_code"
+    __souris_wrap_ps1
+    return "$saved_code"
+}
+
 __souris_wrap_ps1
 __souris_wrap_ps0
 
-PROMPT_COMMAND=__souris_prompt_command
+if [[ ${_ble_attached-} ]]; then
+    # ble.sh (if already installed/attached by user profile) owns readline and
+    # prompt rendering. Hook into its prompt command chain after user hooks
+    # such as oh-my-posh so OSC 133 markers wrap the final rendered prompt.
+    if ble/is-array _ble_edit_PROMPT_COMMAND 2>/dev/null; then
+        _ble_edit_PROMPT_COMMAND+=(__souris_ble_prompt_command)
+    else
+        _ble_edit_PROMPT_COMMAND="${_ble_edit_PROMPT_COMMAND:+${_ble_edit_PROMPT_COMMAND}; }__souris_ble_prompt_command"
+    fi
+    # Force ble.sh to rebuild the initial prompt with the new hook installed.
+    _ble_prompt_hash=
+    ble/textarea#invalidate
+    ble/textarea#redraw
+    ble/util/buffer.flush
+else
+    PROMPT_COMMAND=__souris_prompt_command
+fi
 
 # Mark command execution start right before bash executes any command line (bash 4.4+).
 # If a user prompt modifies PROMPT_COMMAND later, __souris_wrap_ps1 still keeps PS1 markers.

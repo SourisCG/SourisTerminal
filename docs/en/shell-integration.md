@@ -35,3 +35,4 @@ SourisTerminal integrates with interactive shells **without modifying any user d
 - Custom prompt frameworks, dynamic `PS1`/`PROMPT` updates, `PROMPT_COMMAND` arrays or strings, aliases, and `.zshenv` overrides of `ZDOTDIR` are supported by integration fixtures.
 - If markers are missing or a shell cannot provide reliable pre-exec hooks, the pane automatically remains in 100% raw PTY mode so typing and TUIs never block.
 - WSL sessions install scripts inside the distro with `0700`/`0600` permissions and launch bash or zsh with the appropriate wrapper; `cmd.exe` remains documented as best-effort.
+- If `ble.sh` is already installed and attached by the user profile, SourisTerminal hooks into `_ble_edit_PROMPT_COMMAND` after user prompt hooks (e.g. oh-my-posh) and forces a prompt rebuild instead of disabling or skipping `ble.sh`; dotfiles are never edited.

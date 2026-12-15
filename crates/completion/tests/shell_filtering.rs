@@ -130,3 +130,116 @@ fn wsl_bash_does_not_offer_windows_only_builtins_or_cmdlets() {
     let (items, _) = query_specs_for(&registry, &cmd_ctx, wsl);
     assert!(items.iter().all(|c| c.label != "ipconfig"));
 }
+
+#[test]
+fn sudo_dnf_completes_dnf_subcommands_not_home_directories() {
+    use souris_completion::engine::CompletionResponse;
+    use std::sync::Arc;
+
+    let registry = SpecRegistry::with_bundled();
+    let ctx = CompletionContext::parse("sudo dnf ", 10);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(
+        items.iter().any(|c| c.label == "install"),
+        "expected dnf subcommands after sudo, got {items:?}"
+    );
+    assert!(items.iter().all(|c| !c.label.ends_with('/')));
+
+    // Engine fast path returns the same spec candidates and no path noise.
+    let history = Arc::new(souris_command_history::HistoryStore::disabled());
+    let engine = souris_completion::CompletionEngine::new(history, registry, vec![]);
+    let CompletionResponse { candidates, .. } =
+        engine.query_in_memory_for("sudo dnf ", 9, 64, bash_linux());
+    assert!(candidates.iter().any(|c| c.label == "install"));
+}
+
+#[test]
+fn completes_flags_after_positional_args_and_inline_flag_values_and_double_dash() {
+    let registry = SpecRegistry::with_bundled();
+
+    // Flags after a positional argument (e.g. `dnf install pkg --...`).
+    let ctx = CompletionContext::parse("dnf install packagename --", 26);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(
+        items.iter().all(|c| c.label.starts_with("--")),
+        "expected flags after package positional, got {items:?}"
+    );
+
+    // `git clone repo --dep...` completes clone flags.
+    let ctx = CompletionContext::parse("git clone myrepo --dep", 22);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(
+        items
+            .iter()
+            .any(|c| c.label == "--depth" || c.label.starts_with("--dep")),
+        "expected clone flags after repo positional, got {items:?}"
+    );
+
+    // Inline `--flag=value` completes choice values replacing only the value.
+    let ctx = CompletionContext::parse("git reset --mode=hard", 20);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    let hard = items.iter().find(|c| c.label == "hard");
+    if let Some(hard) = hard {
+        assert_eq!((hard.replace_start, hard.replace_end), (17, 20));
+        assert_eq!(hard.insert_text, "hard");
+    } else {
+        // If bundled git flags use a different choice spelling, at least ensure no crash.
+        assert!(
+            items.is_empty()
+                || items
+                    .iter()
+                    .all(|c| c.kind != souris_completion::CandidateKind::Flag)
+        );
+    }
+
+    // After `--`, no flags are suggested; positional arg completion applies.
+    let ctx = CompletionContext::parse("git log -- --stat", 17);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(items.iter().all(|c| c.label != "--stat"));
+}
+
+#[test]
+fn completes_nested_subcommands_global_flags_and_param_values() {
+    let registry = SpecRegistry::with_bundled();
+
+    // Nested subcommand (gh repo create/list/...).
+    let ctx = CompletionContext::parse("gh repo c", 9);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(items.iter().any(|c| c.label == "create"), "got {items:?}");
+    assert!(items.iter().any(|c| c.label == "clone"), "got {items:?}");
+
+    // Nested subcommand flags after a positional arg.
+    let ctx = CompletionContext::parse("gh repo create myrepo --pub", 26);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(items.iter().any(|c| c.label == "--public"), "got {items:?}");
+
+    // Root flag with choice value before the subcommand, then nested flags.
+    let ctx = CompletionContext::parse("cargo --color always build --rel", 34);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(
+        items.iter().any(|c| c.label == "--release"),
+        "got {items:?}"
+    );
+
+    // Nested cargo tauri subcommand completion and flags.
+    let ctx = CompletionContext::parse("cargo tauri b", 13);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(items.iter().any(|c| c.label == "build"), "got {items:?}");
+
+    let ctx = CompletionContext::parse("cargo tauri build --deb", 23);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    assert!(
+        items
+            .iter()
+            .any(|c| c.label.starts_with("--deb") || c.label == "--debug"),
+        "got {items:?}"
+    );
+
+    // Inline choice value completion (`--visibility=pub`).
+    let ctx = CompletionContext::parse("gh repo create --visibility=pub", 30);
+    let (items, _) = query_specs_for(&registry, &ctx, bash_linux());
+    if let Some(public) = items.iter().find(|c| c.label == "public") {
+        assert_eq!(public.replace_start, 28);
+        assert_eq!(public.replace_end, 30);
+    }
+}

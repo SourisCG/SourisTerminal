@@ -1,0 +1,68 @@
+# SourisTerminal — Catálogo de interfaz en español
+
+app-title = SourisTerminal
+app-tagline = Terminal acelerada por GPU con bloques de comando y autocompletado inteligente
+
+# Chrome y controles de ventana
+tab-new = Nueva pestaña
+tab-close = Cerrar pestaña
+tab-untitled = Terminal
+tab-overflow-tooltip = Mostrar pestañas ocultas ({ $count })
+pane-split-right = Dividir a la derecha
+pane-split-down = Dividir abajo
+pane-close = Cerrar panel
+
+# Menús y ajustes
+menu-settings = Ajustes
+menu-language = Idioma
+menu-theme = Tema
+menu-copy = Copiar
+menu-paste = Pegar
+menu-clear = Limpiar historial visual
+menu-zoom-in = Acercar
+menu-zoom-out = Alejar
+menu-zoom-reset = Restablecer zoom
+locale-en = Inglés
+locale-es = Español
+theme-dark = Oscuro
+theme-light = Claro
+
+# Estado y estados vacíos
+status-ready = Listo
+status-running = Ejecutando
+status-raw-mode = Modo TUI directo
+status-shell-exited = El shell finalizó (código { $code })
+status-grid-size = { $cols }×{ $rows }
+status-zoom = { $percent }%
+empty-terminal-title = Iniciando sesión de shell
+empty-terminal-subtitle = Esperando el prompt del shell o salida directa
+
+# Prompt y bloques
+block-copy-command = Copiar comando
+block-copy-output = Copiar salida
+block-exit-ok = Salida 0
+block-exit-error = Salida { $code }
+block-duration-ms = { $ms } ms
+block-duration-s = { $seconds } s
+prompt-placeholder = Escribe un comando…
+prompt-continuation = Continuación (PS2)
+
+# Autocompletado
+completion-empty = Sin sugerencias
+completion-kind-history = Historial
+completion-kind-spec = Comando
+completion-kind-flag = Opción
+completion-kind-path = Ruta
+completion-kind-executable = Ejecutable
+completion-usage-count = { $count }×
+
+# Errores y diálogos de seguridad
+error-pty-spawn = No se pudo iniciar el shell: { $reason }
+error-config-load = No se pudo cargar la configuración: { $reason }
+error-spec-invalid = Especificación de autocompletado inválida ({ $file }): { $reason }
+security-osc52-denied = Solicitud de lectura del portapapeles bloqueada por la política de seguridad
+security-osc8-confirm = ¿Abrir enlace externo { $url }?
+action-restart-shell = Reiniciar shell
+action-dismiss = Cerrar
+action-confirm = Confirmar
+action-cancel = Cancelar

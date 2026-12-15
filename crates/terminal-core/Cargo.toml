@@ -1,0 +1,23 @@
+[package]
+name = "souris-terminal-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+flume.workspace = true
+portable-pty.workspace = true
+rio-vt.workspace = true
+rustc-hash.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+unicode-width.workspace = true
+vte.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true

@@ -1,0 +1,51 @@
+# SourisTerminal
+
+> [Leer en español](README.es.md)
+
+**SourisTerminal** is a GPU-accelerated terminal emulator written in Rust for **Linux and Windows**, built with **GPUI** (`=0.3.0`), **rio-vt**, and **portable-pty**. It provides a Warp-inspired command-block and custom line-editor experience **with zero AI features**, full compatibility with interactive TUIs, VSCode-style autocompletion, classic shell Up/Down history navigation, responsive layout, strict security defaults, and native English/Spanish localization.
+
+## Highlights
+
+- **GPU-accelerated UI (GPUI `=0.3.0`)**: Wayland/X11 + wgpu on Linux; Win32 + DirectWrite + Direct3D 11 on Windows.
+- **Full TUI compatibility**: Dedicated `TerminalEngine` abstraction over `rio-vt` with complete keyboard/mouse/paste/IME encoding, VT query responses, synchronized output (DEC 2026), alt-screen, and strict raw-mode passthrough outside shell prompts.
+- **Custom line editor & command blocks**: Non-invasive shell integration (`bash`, `zsh`, PowerShell 7, Windows PowerShell 5.1, WSL, best-effort `cmd.exe`), OSC 133/7/7337 tracking, captured shell prompt headers, and Warp-style command blocks.
+- **VSCode-style autocompletion & Up/Down history**: Inline ghost text and popup with descriptions backed by frequency-ranked SQLite command history, filesystem paths, `PATH` executables, and pure-data JSON v1 specs — plus classic recency-ordered Up/Down history navigation when the prompt is empty.
+- **Bilingual UI & documentation**: Native Fluent (`i18n`) English and Spanish catalogs with system-locale detection, config override, English fallback, and live hot-switching.
+- **Security & performance first**: Dedicated PTY threads with `flume` (no `tokio`), OSC 52 read denied by default, sanitized bracketed paste and metadata, `0600`/`0700` file permissions, and `criterion` benchmarks.
+
+## Quick Start
+
+```bash
+# Check workspace formatting, lints, tests, and dependency policy
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo deny check
+
+# Run SourisTerminal
+cargo run --bin souris-terminal
+```
+
+See [Development Guide](docs/en/development.md) for Linux and Windows prerequisites (including MSVC Build Tools, Windows SDK, and `fxc.exe` for Windows release builds).
+
+## Documentation
+
+| Guide | English | Español |
+| --- | --- | --- |
+| Architecture | [architecture.md](docs/en/architecture.md) | [architecture.md](docs/es/architecture.md) |
+| Development (Linux & Windows) | [development.md](docs/en/development.md) | [development.md](docs/es/development.md) |
+| Terminal & TUI Compatibility | [terminal-and-tui.md](docs/en/terminal-and-tui.md) | [terminal-and-tui.md](docs/es/terminal-and-tui.md) |
+| Shell Integration | [shell-integration.md](docs/en/shell-integration.md) | [shell-integration.md](docs/es/shell-integration.md) |
+| Line Editor & Command Blocks | [line-editor-and-blocks.md](docs/en/line-editor-and-blocks.md) | [line-editor-and-blocks.md](docs/es/line-editor-and-blocks.md) |
+| Command History | [command-history.md](docs/en/command-history.md) | [command-history.md](docs/es/command-history.md) |
+| Completion Specs (JSON v1) | [completion-specs.md](docs/en/completion-specs.md) | [completion-specs.md](docs/es/completion-specs.md) |
+| Responsive Design | [responsive-design.md](docs/en/responsive-design.md) | [responsive-design.md](docs/es/responsive-design.md) |
+| Internationalization (i18n) | [i18n.md](docs/en/i18n.md) | [i18n.md](docs/es/i18n.md) |
+| Optimization & Benchmarks | [optimization.md](docs/en/optimization.md) | [optimization.md](docs/es/optimization.md) |
+| Security Policy | [security.md](docs/en/security.md) | [security.md](docs/es/security.md) |
+| Testing Strategy | [testing.md](docs/en/testing.md) | [testing.md](docs/es/testing.md) |
+| Implementation Plan | [plan.md](docs/en/plan.md) | [plan.md](docs/es/plan.md) |
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).

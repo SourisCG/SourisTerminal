@@ -1,0 +1,321 @@
+//! Typed internationalization (i18n) crate for SourisTerminal.
+//!
+//! All user-visible UI strings must be resolved through [`I18n`] and [`MessageId`].
+//! Built-in catalogs (`en`, `es`) are compiled into the binary and support
+//! system-locale detection, explicit configuration overrides, fallback to English,
+//! and hot locale switching at runtime.
+
+#![forbid(unsafe_code)]
+
+pub mod catalog;
+pub mod locale;
+
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+
+pub use catalog::{Catalog, CatalogError, inspect_catalog_schema, raw_catalog};
+pub use locale::{Locale, ParseLocaleError};
+
+/// Typed identifier for every user-visible string in SourisTerminal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MessageId {
+    AppTitle,
+    AppTagline,
+    TabNew,
+    TabClose,
+    TabUntitled,
+    TabOverflowTooltip,
+    PaneSplitRight,
+    PaneSplitDown,
+    PaneClose,
+    MenuSettings,
+    MenuLanguage,
+    MenuTheme,
+    MenuCopy,
+    MenuPaste,
+    MenuClear,
+    MenuZoomIn,
+    MenuZoomOut,
+    MenuZoomReset,
+    LocaleEn,
+    LocaleEs,
+    ThemeDark,
+    ThemeLight,
+    StatusReady,
+    StatusRunning,
+    StatusRawMode,
+    StatusShellExited,
+    StatusGridSize,
+    StatusZoom,
+    EmptyTerminalTitle,
+    EmptyTerminalSubtitle,
+    BlockCopyCommand,
+    BlockCopyOutput,
+    BlockExitOk,
+    BlockExitError,
+    BlockDurationMs,
+    BlockDurationS,
+    PromptPlaceholder,
+    PromptContinuation,
+    CompletionEmpty,
+    CompletionKindHistory,
+    CompletionKindSpec,
+    CompletionKindFlag,
+    CompletionKindPath,
+    CompletionKindExecutable,
+    CompletionUsageCount,
+    ErrorPtySpawn,
+    ErrorConfigLoad,
+    ErrorSpecInvalid,
+    SecurityOsc52Denied,
+    SecurityOsc8Confirm,
+    ActionRestartShell,
+    ActionDismiss,
+    ActionConfirm,
+    ActionCancel,
+}
+
+impl MessageId {
+    /// Complete list of all message identifiers for exhaustive catalog testing.
+    pub const ALL: &'static [Self] = &[
+        Self::AppTitle,
+        Self::AppTagline,
+        Self::TabNew,
+        Self::TabClose,
+        Self::TabUntitled,
+        Self::TabOverflowTooltip,
+        Self::PaneSplitRight,
+        Self::PaneSplitDown,
+        Self::PaneClose,
+        Self::MenuSettings,
+        Self::MenuLanguage,
+        Self::MenuTheme,
+        Self::MenuCopy,
+        Self::MenuPaste,
+        Self::MenuClear,
+        Self::MenuZoomIn,
+        Self::MenuZoomOut,
+        Self::MenuZoomReset,
+        Self::LocaleEn,
+        Self::LocaleEs,
+        Self::ThemeDark,
+        Self::ThemeLight,
+        Self::StatusReady,
+        Self::StatusRunning,
+        Self::StatusRawMode,
+        Self::StatusShellExited,
+        Self::StatusGridSize,
+        Self::StatusZoom,
+        Self::EmptyTerminalTitle,
+        Self::EmptyTerminalSubtitle,
+        Self::BlockCopyCommand,
+        Self::BlockCopyOutput,
+        Self::BlockExitOk,
+        Self::BlockExitError,
+        Self::BlockDurationMs,
+        Self::BlockDurationS,
+        Self::PromptPlaceholder,
+        Self::PromptContinuation,
+        Self::CompletionEmpty,
+        Self::CompletionKindHistory,
+        Self::CompletionKindSpec,
+        Self::CompletionKindFlag,
+        Self::CompletionKindPath,
+        Self::CompletionKindExecutable,
+        Self::CompletionUsageCount,
+        Self::ErrorPtySpawn,
+        Self::ErrorConfigLoad,
+        Self::ErrorSpecInvalid,
+        Self::SecurityOsc52Denied,
+        Self::SecurityOsc8Confirm,
+        Self::ActionRestartShell,
+        Self::ActionDismiss,
+        Self::ActionConfirm,
+        Self::ActionCancel,
+    ];
+
+    /// Fluent message key corresponding to this identifier.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::AppTitle => "app-title",
+            Self::AppTagline => "app-tagline",
+            Self::TabNew => "tab-new",
+            Self::TabClose => "tab-close",
+            Self::TabUntitled => "tab-untitled",
+            Self::TabOverflowTooltip => "tab-overflow-tooltip",
+            Self::PaneSplitRight => "pane-split-right",
+            Self::PaneSplitDown => "pane-split-down",
+            Self::PaneClose => "pane-close",
+            Self::MenuSettings => "menu-settings",
+            Self::MenuLanguage => "menu-language",
+            Self::MenuTheme => "menu-theme",
+            Self::MenuCopy => "menu-copy",
+            Self::MenuPaste => "menu-paste",
+            Self::MenuClear => "menu-clear",
+            Self::MenuZoomIn => "menu-zoom-in",
+            Self::MenuZoomOut => "menu-zoom-out",
+            Self::MenuZoomReset => "menu-zoom-reset",
+            Self::LocaleEn => "locale-en",
+            Self::LocaleEs => "locale-es",
+            Self::ThemeDark => "theme-dark",
+            Self::ThemeLight => "theme-light",
+            Self::StatusReady => "status-ready",
+            Self::StatusRunning => "status-running",
+            Self::StatusRawMode => "status-raw-mode",
+            Self::StatusShellExited => "status-shell-exited",
+            Self::StatusGridSize => "status-grid-size",
+            Self::StatusZoom => "status-zoom",
+            Self::EmptyTerminalTitle => "empty-terminal-title",
+            Self::EmptyTerminalSubtitle => "empty-terminal-subtitle",
+            Self::BlockCopyCommand => "block-copy-command",
+            Self::BlockCopyOutput => "block-copy-output",
+            Self::BlockExitOk => "block-exit-ok",
+            Self::BlockExitError => "block-exit-error",
+            Self::BlockDurationMs => "block-duration-ms",
+            Self::BlockDurationS => "block-duration-s",
+            Self::PromptPlaceholder => "prompt-placeholder",
+            Self::PromptContinuation => "prompt-continuation",
+            Self::CompletionEmpty => "completion-empty",
+            Self::CompletionKindHistory => "completion-kind-history",
+            Self::CompletionKindSpec => "completion-kind-spec",
+            Self::CompletionKindFlag => "completion-kind-flag",
+            Self::CompletionKindPath => "completion-kind-path",
+            Self::CompletionKindExecutable => "completion-kind-executable",
+            Self::CompletionUsageCount => "completion-usage-count",
+            Self::ErrorPtySpawn => "error-pty-spawn",
+            Self::ErrorConfigLoad => "error-config-load",
+            Self::ErrorSpecInvalid => "error-spec-invalid",
+            Self::SecurityOsc52Denied => "security-osc52-denied",
+            Self::SecurityOsc8Confirm => "security-osc8-confirm",
+            Self::ActionRestartShell => "action-restart-shell",
+            Self::ActionDismiss => "action-dismiss",
+            Self::ActionConfirm => "action-confirm",
+            Self::ActionCancel => "action-cancel",
+        }
+    }
+
+    /// Required placeholder names for this message identifier.
+    pub const fn placeholders(self) -> &'static [&'static str] {
+        match self {
+            Self::TabOverflowTooltip | Self::CompletionUsageCount => &["count"],
+            Self::StatusShellExited | Self::BlockExitError => &["code"],
+            Self::StatusGridSize => &["cols", "rows"],
+            Self::StatusZoom => &["percent"],
+            Self::BlockDurationMs => &["ms"],
+            Self::BlockDurationS => &["seconds"],
+            Self::ErrorPtySpawn | Self::ErrorConfigLoad => &["reason"],
+            Self::ErrorSpecInvalid => &["file", "reason"],
+            Self::SecurityOsc8Confirm => &["url"],
+            _ => &[],
+        }
+    }
+}
+
+/// Thread-safe localization manager with hot locale switching and English fallback.
+#[derive(Debug, Clone)]
+pub struct I18n {
+    inner: Arc<I18nInner>,
+}
+
+#[derive(Debug)]
+struct I18nInner {
+    active: RwLock<Locale>,
+    catalogs: HashMap<Locale, Catalog>,
+}
+
+impl I18n {
+    /// Initializes localization with an optional explicit locale tag override.
+    ///
+    /// When `override_tag` is `None` or unrecognized, falls back to system
+    /// locale detection and then to [`Locale::FALLBACK`].
+    pub fn new(override_tag: Option<&str>) -> Result<Self, CatalogError> {
+        let mut catalogs = HashMap::with_capacity(Locale::ALL.len());
+        for &locale in Locale::ALL {
+            catalogs.insert(locale, Catalog::load_embedded(locale)?);
+        }
+
+        let active = match override_tag {
+            Some(tag) if !tag.trim().is_empty() && !tag.eq_ignore_ascii_case("auto") => {
+                Locale::resolve_or_fallback(tag)
+            }
+            _ => Locale::detect_system(),
+        };
+
+        Ok(Self {
+            inner: Arc::new(I18nInner {
+                active: RwLock::new(active),
+                catalogs,
+            }),
+        })
+    }
+
+    /// Creates an instance pinned to a specific [`Locale`].
+    pub fn with_locale(locale: Locale) -> Result<Self, CatalogError> {
+        Self::new(Some(locale.tag()))
+    }
+
+    /// Creates an instance from custom catalogs (useful for testing fallback behavior).
+    pub fn from_catalogs(active: Locale, catalogs: HashMap<Locale, Catalog>) -> Self {
+        Self {
+            inner: Arc::new(I18nInner {
+                active: RwLock::new(active),
+                catalogs,
+            }),
+        }
+    }
+
+    /// Returns the currently active locale.
+    pub fn locale(&self) -> Locale {
+        *self
+            .inner
+            .active
+            .read()
+            .expect("i18n locale lock should not be poisoned")
+    }
+
+    /// Switches the active locale at runtime without restarting the application.
+    pub fn set_locale(&self, locale: Locale) {
+        let mut active = self
+            .inner
+            .active
+            .write()
+            .expect("i18n locale lock should not be poisoned");
+        *active = locale;
+    }
+
+    /// Translates a [`MessageId`] with no arguments using the active locale,
+    /// falling back to [`Locale::FALLBACK`] if the key is missing.
+    pub fn t(&self, id: MessageId) -> String {
+        self.translate_key(id.key(), &[])
+    }
+
+    /// Translates a [`MessageId`] with named string arguments.
+    pub fn t_args(&self, id: MessageId, args: &[(&'static str, String)]) -> String {
+        self.translate_key(id.key(), args)
+    }
+
+    /// Translates an arbitrary Fluent key with English fallback.
+    pub fn translate_key(&self, key: &str, args: &[(&'static str, String)]) -> String {
+        let active = self.locale();
+        let fluent_args = if args.is_empty() {
+            None
+        } else {
+            Some(catalog::build_fluent_args(args))
+        };
+
+        if let Some(cat) = self.inner.catalogs.get(&active)
+            && let Some(text) = cat.format(key, fluent_args.as_ref())
+        {
+            return text;
+        }
+
+        if active != Locale::FALLBACK
+            && let Some(fallback) = self.inner.catalogs.get(&Locale::FALLBACK)
+            && let Some(text) = fallback.format(key, fluent_args.as_ref())
+        {
+            return text;
+        }
+
+        key.to_owned()
+    }
+}

@@ -1,0 +1,93 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/i18n",
+    "crates/terminal-core",
+    "crates/line-editor",
+    "crates/command-history",
+    "crates/completion",
+    "crates/shell-integration",
+    "crates/ui",
+    "crates/app",
+    "crates/tui-probe",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "Apache-2.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[workspace.dependencies]
+# Internal crates
+souris-i18n = { version = "0.1.0", path = "crates/i18n" }
+souris-terminal-core = { version = "0.1.0", path = "crates/terminal-core" }
+souris-line-editor = { version = "0.1.0", path = "crates/line-editor" }
+souris-command-history = { version = "0.1.0", path = "crates/command-history" }
+souris-completion = { version = "0.1.0", path = "crates/completion" }
+souris-shell-integration = { version = "0.1.0", path = "crates/shell-integration" }
+souris-ui = { version = "0.1.0", path = "crates/ui" }
+
+# UI framework (strictly pinned pre-1.0)
+gpui = { version = "=0.3.0", default-features = false }
+gpui_platform = { version = "=0.3.0", default-features = false }
+
+# Terminal engine & PTY (no tokio)
+rio-vt = { version = "0.5.32", default-features = false }
+portable-pty = "0.9.0"
+vte = "0.15.0"
+
+# i18n
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.11.1"
+unic-langid = "0.9.6"
+sys-locale = "0.3.2"
+
+# Completion & history
+nucleo-matcher = "0.3.1"
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache"] }
+
+# Core utilities (no tokio)
+flume = { version = "0.12.0", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+unicode-segmentation = "1.12"
+unicode-width = "0.2"
+directories = "6.0"
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+lru = "0.18.5"
+rustc-hash = "2.1"
+
+# Dev / testing / benchmarks
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+tempfile = "3.19"
+ratatui = "0.30.2"
+crossterm = "0.29.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.bench]
+inherits = "release"
+debug = true
+strip = "none"

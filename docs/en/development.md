@@ -1,0 +1,63 @@
+# Development Guide (Linux & Windows)
+
+> [Versión en español](../es/development.md)
+
+## Prerequisites
+
+### Common
+- Rust `stable` toolchain (minimum supported Rust version: **1.98**, edition **2024**; `rust-toolchain.toml` selects `stable` with `rustfmt` and `clippy`).
+- [`cargo-deny`](https://embarkstudios.github.io/cargo-deny/) (`cargo install cargo-deny`) for license, advisory, and dependency ban checks.
+
+### Linux (Wayland / X11 + wgpu)
+Install system development libraries required by GPUI (`=0.3.0`):
+
+**Ubuntu / Debian**:
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+  libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xkb-dev \
+  libfontconfig1-dev libfreetype-dev libvulkan-dev libasound2-dev pkg-config
+```
+
+**Fedora**:
+```bash
+sudo dnf install -y \
+  libxkbcommon-devel libxkbcommon-x11-devel wayland-devel \
+  libxcb-devel fontconfig-devel freetype-devel vulkan-loader-devel alsa-lib-devel pkgconf-pkg-config
+```
+
+### Windows (Win32 + DirectWrite + Direct3D 11)
+- **Visual Studio 2022 Build Tools** (Desktop development with C++ workload).
+- **Windows 10/11 SDK** (provides DirectWrite, Direct3D 11, and `fxc.exe` shader compiler required for release builds of GPUI's Windows renderer).
+- Verify `fxc.exe` is discoverable on `PATH` or via the standard Windows Kits SDK directory when building `--release`.
+
+## Common Commands
+
+```bash
+# Format verification
+cargo fmt --all -- --check
+
+# Strict lint gate (warnings are errors)
+cargo clippy --workspace --all-targets -- -D warnings
+
+# Run the entire test suite (all tests live under crates/*/tests/)
+cargo test --workspace
+
+# Verify licenses, advisories, and banned crates (including no tokio)
+cargo deny check
+
+# Build optimized release binaries
+cargo build --release --workspace
+
+# Smoke-check CLI flags without launching a window
+cargo run --bin souris-terminal -- --version
+cargo run --bin souris-terminal -- --check-config
+```
+
+## Repository Rules
+
+- **All code is in English**: identifiers, comments, doc comments, tests, scripts, JSON keys, internal errors, and git commit messages.
+- **No inline tests in `src/`**: tests live exclusively under `crates/<crate>/tests/` and test through public crate APIs. Benchmarks live under `crates/<crate>/benches/`.
+- **No hardcoded UI text**: every visible string is added to both `crates/i18n/locales/en.ftl` and `crates/i18n/locales/es.ftl` and registered in `MessageId`.
+- **Mirrored bilingual docs**: update both `docs/en/` and `docs/es/` (and `README.md` / `README.es.md`) in the same phase commit.

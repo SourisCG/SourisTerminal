@@ -1,0 +1,63 @@
+# Guía de desarrollo (Linux y Windows)
+
+> [English version](../en/development.md)
+
+## Requisitos previos
+
+### Comunes
+- Toolchain de Rust `stable` (versión mínima soportada: **1.98**, edición **2024**; `rust-toolchain.toml` selecciona `stable` con `rustfmt` y `clippy`).
+- [`cargo-deny`](https://embarkstudios.github.io/cargo-deny/) (`cargo install cargo-deny`) para auditar licencias, vulnerabilidades y dependencias prohibidas.
+
+### Linux (Wayland / X11 + wgpu)
+Instala las librerías de desarrollo del sistema requeridas por GPUI (`=0.3.0`):
+
+**Ubuntu / Debian**:
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+  libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xkb-dev \
+  libfontconfig1-dev libfreetype-dev libvulkan-dev libasound2-dev pkg-config
+```
+
+**Fedora**:
+```bash
+sudo dnf install -y \
+  libxkbcommon-devel libxkbcommon-x11-devel wayland-devel \
+  libxcb-devel fontconfig-devel freetype-devel vulkan-loader-devel alsa-lib-devel pkgconf-pkg-config
+```
+
+### Windows (Win32 + DirectWrite + Direct3D 11)
+- **Visual Studio 2022 Build Tools** (carga de trabajo de desarrollo de escritorio con C++).
+- **Windows 10/11 SDK** (incluye DirectWrite, Direct3D 11 y el compilador de shaders `fxc.exe` necesario para compilaciones release del renderizador Windows de GPUI).
+- Comprueba que `fxc.exe` esté accesible en `PATH` o en el directorio estándar de Windows Kits al compilar con `--release`.
+
+## Comandos habituales
+
+```bash
+# Comprobar formato
+cargo fmt --all -- --check
+
+# Lints estrictos (advertencias como errores)
+cargo clippy --workspace --all-targets -- -D warnings
+
+# Ejecutar todos los tests (todos viven en crates/*/tests/)
+cargo test --workspace
+
+# Auditar licencias, advisories y crates prohibidos (incluye prohibición de tokio)
+cargo deny check
+
+# Compilar binarios release optimizados
+cargo build --release --workspace
+
+# Comprobación rápida CLI sin abrir ventana
+cargo run --bin souris-terminal -- --version
+cargo run --bin souris-terminal -- --check-config
+```
+
+## Reglas del repositorio
+
+- **Todo el código en inglés**: identificadores, comentarios, doc comments, tests, scripts, claves JSON, errores internos y mensajes de commit.
+- **Cero tests inline en `src/`**: los tests viven exclusivamente en `crates/<crate>/tests/` y prueban vía API pública. Los benchmarks viven en `crates/<crate>/benches/`.
+- **Cero textos hardcodeados en la UI**: cada texto visible se añade a `crates/i18n/locales/en.ftl` y `crates/i18n/locales/es.ftl` y se registra en `MessageId`.
+- **Documentación bilingüe espejada**: actualiza tanto `docs/en/` como `docs/es/` (y `README.md` / `README.es.md`) en el mismo commit de fase.

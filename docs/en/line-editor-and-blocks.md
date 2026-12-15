@@ -39,3 +39,12 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - The prompt editor forwards every unhandled key to GPUI's text/IME pipeline instead of dropping it, and `EntityInputHandler` implements selection-aware UTF-16 ranges and preedit commits.
 - Application shortcuts come from the configurable `keymap` in `config.toml`. Raw TUI mode only honors bindings marked `active_in_raw_mode`; standard single-modifier TUI keys (`Ctrl+C`, `Ctrl+D`, `Ctrl+Z`, etc.) are never captured.
 - Mouse, wheel, and selection events are routed only to the raw terminal grid; prompt/block surfaces never leak mouse events to the PTY.
+
+
+## Unified Warp-Style Surface
+
+- The terminal grid is always the single source of truth for scrollback, output, selection, and TUI fidelity; the old dual card-feed/grid switch was removed.
+- Command headers (cwd, command, duration, exit status) render inline above the native grid, while the prompt composer docks below the grid only in `PromptReady`.
+- The completion popup uses the shared responsive placement solver (flip/clamp/scroll), and the composer shares terminal font metrics, zoom, and DPI scaling.
+- Tabs close all owned panes and processes, overflow strips keep the active tab visible and cycle hidden tabs on click, and split panes enforce minimum sizes.
+- Active prompt state drives the status bar (PromptReady, Running, Raw TUI, Native shell fallback, Exited), and deferred PTY resizes flush automatically after coalescing.

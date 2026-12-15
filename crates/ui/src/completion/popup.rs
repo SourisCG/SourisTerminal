@@ -5,6 +5,7 @@ use souris_completion::{CandidateKind, CompletionCandidate, CompletionResponse};
 use souris_i18n::{I18n, MessageId};
 
 use crate::blocks::header::truncate_header_text;
+use crate::layout::responsive::PopupPlacement;
 use crate::theme::Theme;
 
 /// Maximum rows visible simultaneously inside the completion popup before scrolling.
@@ -147,9 +148,7 @@ fn kind_icon_and_color(kind: CandidateKind, theme: &Theme) -> (&'static str, Hsl
 pub fn render_completion_popup<V: 'static>(
     state: &CompletionPopupState,
     font_family: &str,
-    left_px: f32,
-    bottom_px: f32,
-    width_px: f32,
+    placement: PopupPlacement,
     theme: &Theme,
     i18n: &I18n,
     cx: &mut Context<V>,
@@ -157,9 +156,10 @@ pub fn render_completion_popup<V: 'static>(
 ) -> AnyElement {
     let mut panel = div()
         .absolute()
-        .left(px(left_px))
-        .bottom(px(bottom_px))
-        .w(px(width_px.clamp(260.0, 560.0)))
+        .left(px(placement.x))
+        .top(px(placement.y))
+        .w(px(placement.width.clamp(180.0, 560.0)))
+        .max_h(px(placement.height.max(40.0)))
         .flex()
         .flex_col()
         .rounded(px(8.0))
@@ -182,8 +182,9 @@ pub fn render_completion_popup<V: 'static>(
         return panel.into_any_element();
     }
 
+    let visible_rows = placement.visible_items.clamp(1, MAX_POPUP_VISIBLE_ROWS);
     let start = state.scroll_offset;
-    let end = (start + MAX_POPUP_VISIBLE_ROWS).min(state.candidates.len());
+    let end = (start + visible_rows).min(state.candidates.len());
 
     let mut list = div().flex().flex_col().p(px(4.0)).gap(px(1.0));
     for idx in start..end {

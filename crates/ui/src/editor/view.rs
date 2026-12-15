@@ -107,7 +107,7 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
     }
 }
 
-/// Renders the custom Warp-style prompt composer docked below the block feed
+/// Renders the custom Warp-style prompt composer docked below the native grid
 /// whenever shell integration reports `PromptReady` (never in raw TUI / alt-screen).
 #[allow(clippy::too_many_arguments)]
 pub fn render_prompt_composer(
@@ -118,6 +118,7 @@ pub fn render_prompt_composer(
     ghost_suffix: Option<&str>,
     cols: usize,
     font_family: &str,
+    font_size: f32,
     focused: bool,
     theme: &Theme,
     i18n: &I18n,
@@ -146,29 +147,30 @@ pub fn render_prompt_composer(
         .filter(|s| !s.is_empty())
         .map(|s| s.range());
     let preedit_text = editor.preedit();
+    let font_px = font_size.clamp(10.0, 28.0);
+    let caret_height = (font_px * 1.25).max(16.0);
 
     let mut container = div()
         .flex()
         .flex_col()
-        .gap(px(6.0))
-        .mx(px(12.0))
-        .mb(px(10.0))
-        .px(px(12.0))
-        .py(px(10.0))
-        .rounded(px(10.0))
+        .gap(px(5.0))
+        .mx(px(10.0))
+        .mb(px(8.0))
+        .px(px(11.0))
+        .py(px(8.0))
+        .rounded(px(9.0))
         .bg(theme.surface)
         .border_1()
         .border_color(if focused { theme.accent } else { theme.border })
-        .shadow_md();
+        .shadow_sm();
 
-    // Top metadata strip: shortened CWD pill + captured shell prompt label + shortcut hint.
     let mut header = div()
         .flex()
         .flex_row()
         .items_center()
         .justify_between()
         .gap(px(8.0))
-        .text_size(px(11.0));
+        .text_size(px(10.5));
 
     let mut left_meta = div().flex().flex_row().items_center().gap(px(8.0));
     if let Some(dir) = cwd {
@@ -192,27 +194,25 @@ pub fn render_prompt_composer(
     header = header
         .child(left_meta)
         .child(div().text_color(theme.foreground_muted).child(hint_keys));
-
     container = container.child(header);
 
-    // Editable input line(s) + syntax coloring + visible caret + ghost text + IME preedit.
     let mut input_box = div()
         .flex()
         .flex_col()
         .gap(px(2.0))
-        .px(px(10.0))
-        .py(px(8.0))
-        .rounded(px(7.0))
+        .px(px(9.0))
+        .py(px(6.0))
+        .rounded(px(6.0))
         .bg(theme.surface_elevated)
         .border_1()
         .border_color(theme.border)
         .font_family(font_family.to_owned())
-        .text_size(px(13.5));
+        .text_size(px(font_px));
 
     let caret = || {
         div()
             .w(px(2.0))
-            .h(px(17.0))
+            .h(px(caret_height))
             .rounded(px(1.0))
             .bg(theme.cursor)
     };
@@ -263,20 +263,48 @@ pub fn render_prompt_composer(
                 None
             };
 
-            let tokens = tokenize_prompt_line(&row.text);
-            let mut emitted_caret = false;
+            // Tokenize the full logical line so wrapped rows preserve command/string/flag colors.
+            let row_start = row.byte_start.min(display_text.len());
+            let line_start = display_text[..row_start].rfind('\n').map_or(0, |nl| nl + 1);
+            let line_end = display_text[line_start..]
+                .find('\n')
+                .map_or(display_text.len(), |nl| line_start + nl);
+            let logical_line = &display_text[line_start..line_end];
+            let row_abs_start = row.byte_start.min(display_text.len());
+            let row_abs_end = row.byte_end.min(display_text.len());
+            let row_tokens: Vec<(PromptTokenKind, usize, usize)> =
+                tokenize_prompt_line(logical_line)
+                    .into_iter()
+                    .filter_map(|(kind, ts, te)| {
+                        let abs_s = line_start + ts;
+                        let abs_e = line_start + te;
+                        let cs = abs_s.max(row_abs_start);
+                        let ce = abs_e.min(row_abs_end);
+                        (cs < ce).then_some((kind, cs - row_abs_start, ce - row_abs_start))
+                    })
+                    .collect();
+            let row_text = if row_abs_start <= row_abs_end
+                && row_abs_end <= display_text.len()
+                && display_text.is_char_boundary(row_abs_start)
+                && display_text.is_char_boundary(row_abs_end)
+            {
+                &display_text[row_abs_start..row_abs_end]
+            } else {
+                row.text.as_str()
+            };
 
-            if tokens.is_empty() {
+            let mut emitted_caret = false;
+            if row_tokens.is_empty() {
                 if rel_cursor.is_some() {
                     line_div = line_div.child(caret());
                     emitted_caret = true;
                 }
             } else {
-                for (kind, t_start, t_end) in tokens {
+                for (kind, t_start, t_end) in row_tokens {
                     let color = token_color(kind, theme);
-                    let seg = &row.text[t_start..t_end];
-                    let abs_start = row.byte_start + t_start;
-                    let abs_end = row.byte_start + t_end;
+                    let seg = &row_text[t_start..t_end];
+                    let abs_start = row_abs_start + t_start;
+                    let abs_end = row_abs_start + t_end;
                     let is_selected =
                         selection_range.is_some_and(|(s, e)| abs_start < e && abs_end > s);
                     let paint_seg = |s: String| {

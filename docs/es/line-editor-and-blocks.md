@@ -39,3 +39,12 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - El editor del prompt reenvía toda tecla no gestionada al pipeline de texto/IME de GPUI en lugar de descartarla, y `EntityInputHandler` implementa rangos UTF-16 con selección y commits de preedit.
 - Los atajos de la aplicación provienen del `keymap` configurable en `config.toml`. El modo TUI raw solo respeta bindings marcados `active_in_raw_mode`; las teclas estándar de TUI con un solo modificador (`Ctrl+C`, `Ctrl+D`, `Ctrl+Z`, etc.) nunca se capturan.
 - Los eventos de ratón, rueda y selección se enrutan solo al grid raw del terminal; las superficies de prompt/bloques nunca filtran eventos de ratón al PTY.
+
+
+## Superficie unificada estilo Warp
+
+- El grid del terminal es siempre la única fuente de verdad para scrollback, salida, selección y fidelidad TUI; se eliminó el cambio dual entre tarjetas y grid.
+- Las cabeceras de comando (cwd, comando, duración, código de salida) se dibujan inline sobre el grid nativo, y el compositor se acopla abajo solo en `PromptReady`.
+- El popup de autocompletado usa el solver responsive compartido (flip/clamp/scroll), y el compositor comparte métricas de fuente, zoom y DPI con el terminal.
+- Cerrar una pestaña cierra todos sus paneles y procesos, el desbordamiento mantiene visible la pestaña activa y cicla pestañas ocultas al pulsar, y los splits respetan tamaños mínimos.
+- El estado activo del prompt alimenta la barra de estado (PromptReady, Running, TUI raw, fallback de shell nativo, Exited), y los resizes diferidos del PTY se aplican automáticamente tras el coalescing.

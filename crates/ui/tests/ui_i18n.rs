@@ -163,3 +163,33 @@ fn popup_auto_open_and_user_navigated_enter_safety_and_prompt_highlighting() {
         assert_eq!(shorten_home_path(&sub), "~/projects");
     }
 }
+
+#[test]
+fn new_status_strings_resolve_in_all_locales() {
+    let en = I18n::with_locale(Locale::En).unwrap();
+    let es = I18n::with_locale(Locale::Es).unwrap();
+    assert!(!en.t(MessageId::StatusShellNative).is_empty());
+    assert!(!es.t(MessageId::StatusShellNative).is_empty());
+    assert_ne!(
+        en.t(MessageId::StatusShellNative),
+        es.t(MessageId::StatusShellNative)
+    );
+}
+
+#[test]
+fn closing_a_tab_returns_every_owned_pane() {
+    use souris_ui::panes::splits::SplitAxis;
+    use souris_ui::panes::tabs::TabManager;
+
+    let (mut mgr, _tab, _pane) = TabManager::new();
+    let (_t2, p2) = mgr.add_tab();
+    assert_eq!(
+        mgr.split_active(SplitAxis::Horizontal),
+        Some(souris_ui::panes::splits::PaneId(3))
+    );
+    let removed = mgr.close_tab(1).expect("second tab closes");
+    assert!(removed.contains(&p2));
+    assert_eq!(removed.len(), 2);
+    assert_eq!(mgr.tabs().len(), 1);
+    assert!(mgr.close_tab(0).is_none(), "last tab cannot be closed");
+}

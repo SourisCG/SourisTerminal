@@ -26,6 +26,7 @@ use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
 use souris_i18n::{I18n, Locale, MessageId};
 use souris_shell_integration::{IntegrationInstall, LaunchOptions};
+use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
@@ -33,7 +34,7 @@ use crate::blocks::header::truncate_header_text;
 use crate::components::button::{ghost_icon_button, toolbar_button};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout};
-use crate::panes::splits::{PaneId, SplitAxis, SplitNode};
+use crate::panes::splits::{MIN_PANE_HEIGHT, MIN_PANE_WIDTH, PaneId, SplitAxis, SplitNode};
 use crate::panes::tabs::TabManager;
 use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
@@ -236,12 +237,11 @@ impl SourisRootView {
 
     /// Closes a specific tab by index (no-op if it is the last tab).
     pub fn close_tab_at(&mut self, idx: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if self.tabs.tabs().len() <= 1 {
+        let Some(removed_panes) = self.tabs.close_tab(idx) else {
             return;
-        }
-        self.tabs.select_tab(idx);
-        if let Some(removed) = self.tabs.close_active_pane() {
-            self.panes.remove(&removed);
+        };
+        for pane_id in removed_panes {
+            self.panes.remove(&pane_id);
         }
         self.focus_active_pane(window, cx);
         cx.notify();
@@ -361,19 +361,25 @@ impl SourisRootView {
             } => {
                 let r1 = ratio.clamp(0.15, 0.85);
                 let r2 = 1.0 - r1;
+                let min_w = px(MIN_PANE_WIDTH.min(120.0));
+                let min_h = px(MIN_PANE_HEIGHT.min(80.0));
+                let (first_min_w, first_min_h, second_min_w, second_min_h) = match axis {
+                    SplitAxis::Horizontal => (min_w, px(0.0), min_w, px(0.0)),
+                    SplitAxis::Vertical => (px(0.0), min_h, px(0.0), min_h),
+                };
                 let first_el = div()
                     .flex_basis(relative(r1))
                     .flex_grow(1.0)
                     .flex_shrink(1.0)
-                    .min_w(px(0.0))
-                    .min_h(px(0.0))
+                    .min_w(first_min_w)
+                    .min_h(first_min_h)
                     .child(self.render_split_node(first, active_pane, cx));
                 let second_el = div()
                     .flex_basis(relative(r2))
                     .flex_grow(1.0)
                     .flex_shrink(1.0)
-                    .min_w(px(0.0))
-                    .min_h(px(0.0))
+                    .min_w(second_min_w)
+                    .min_h(second_min_h)
                     .child(self.render_split_node(second, active_pane, cx));
                 let divider = match axis {
                     SplitAxis::Horizontal => div().w(px(3.0)).h_full().bg(self.theme.border),
@@ -566,7 +572,7 @@ impl Render for SourisRootView {
         let tab_layout = compute_tab_bar_layout(tab_bar_budget, self.tabs.tabs().len());
 
         let active_pane_id = self.tabs.active_pane();
-        let (grid_dims, zoom_pct, alt_screen, session_state, shell_flavor) =
+        let (grid_dims, zoom_pct, alt_screen, session_state, shell_flavor, prompt_state) =
             if let Some(active_entity) = self.panes.get(&active_pane_id) {
                 let term = active_entity.read(cx);
                 (
@@ -575,6 +581,7 @@ impl Render for SourisRootView {
                     term.is_alt_screen(),
                     term.session_state(),
                     term.shell_flavor(),
+                    term.prompt_state(),
                 )
             } else {
                 (
@@ -582,6 +589,7 @@ impl Render for SourisRootView {
                     100,
                     false,
                     PtySessionState::Running,
+                    None,
                     None,
                 )
             };
@@ -593,6 +601,20 @@ impl Render for SourisRootView {
                 self.theme.error,
             ),
             _ if alt_screen => (self.i18n.t(MessageId::StatusRawMode), self.theme.warning),
+            _ if matches!(
+                prompt_state,
+                Some(PromptState::Running | PromptState::Submitting)
+            ) =>
+            {
+                (self.i18n.t(MessageId::StatusRunning), self.theme.accent)
+            }
+            _ if matches!(prompt_state, Some(PromptState::PromptReady)) => {
+                (self.i18n.t(MessageId::StatusReady), self.theme.success)
+            }
+            _ if prompt_state.is_some() => (
+                self.i18n.t(MessageId::StatusShellNative),
+                self.theme.warning,
+            ),
             _ => (self.i18n.t(MessageId::StatusReady), self.theme.success),
         };
         let grid_label = self.i18n.t_args(
@@ -620,12 +642,20 @@ impl Render for SourisRootView {
 
         let active_idx = self.tabs.active_index();
         let multi_tab = self.tabs.tabs().len() > 1;
+        let total_tabs = self.tabs.tabs().len();
+        let visible_tabs = tab_layout.visible_tabs.max(1).min(total_tabs);
+        let start_tab = if active_idx >= visible_tabs {
+            active_idx + 1 - visible_tabs
+        } else {
+            0
+        };
         for (idx, tab) in self
             .tabs
             .tabs()
             .iter()
             .enumerate()
-            .take(tab_layout.visible_tabs)
+            .skip(start_tab)
+            .take(visible_tabs)
         {
             let is_active = idx == active_idx;
             let raw_title = tab
@@ -705,12 +735,21 @@ impl Render for SourisRootView {
             );
             tab_strip = tab_strip.child(
                 div()
+                    .id("tab-overflow")
                     .px(px(6.0))
                     .py(px(3.0))
                     .rounded(px(4.0))
                     .bg(self.theme.surface_elevated)
                     .text_size(px(11.0))
                     .text_color(self.theme.foreground_muted)
+                    .cursor_pointer()
+                    .hover(|s| s.text_color(self.theme.foreground))
+                    .on_click(cx.listener(|view, _ev, window, cx| {
+                        let next = (view.tabs.active_index() + 1) % view.tabs.tabs().len();
+                        view.tabs.select_tab(next);
+                        view.focus_active_pane(window, cx);
+                        cx.notify();
+                    }))
                     .child(overflow_label),
             );
         }

@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use gpui::{
     Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, Font, IntoElement,
     KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle, SharedString,
-    UTF16Selection, Window, div, point, prelude::*, px, size,
+    MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, SharedString, UTF16Selection,
+    Window, div, point, prelude::*, px, size,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::{CompletionEngine, DEFAULT_COMPLETION_LIMIT};
@@ -31,10 +31,11 @@ use souris_terminal_core::input::mouse::{
 use souris_terminal_core::input::paste::{
     ShellPasteStrategy, encode_command_submission, encode_paste,
 };
+use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
-use crate::blocks::header::{render_block_header, render_command_block_card};
+use crate::blocks::header::render_block_header;
 use crate::completion::ghost_text::compute_ghost_text;
 use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
 use crate::components::button::toolbar_button;
@@ -42,9 +43,8 @@ use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar}
 use crate::editor::view::render_prompt_composer;
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::ResizeCoalescer;
-use crate::terminal::grid_element::{
-    GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
-};
+use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
+use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement};
 use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
 };
@@ -98,8 +98,7 @@ pub struct TerminalView {
     text_cache: Rc<RefCell<GlyphRunCache>>,
     last_bounds: ObservedBounds,
     resize_coalescer: ResizeCoalescer,
-    block_scroll_handle: ScrollHandle,
-    last_block_count: usize,
+    resize_flush_scheduled: bool,
 }
 
 impl std::fmt::Debug for TerminalView {
@@ -202,8 +201,7 @@ impl TerminalView {
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
             last_bounds: Rc::new(RefCell::new(None)),
             resize_coalescer: ResizeCoalescer::new(Duration::from_millis(32)),
-            block_scroll_handle: ScrollHandle::new(),
-            last_block_count: 0,
+            resize_flush_scheduled: false,
         }
     }
 
@@ -231,7 +229,7 @@ impl TerminalView {
             clamped,
         );
         self.text_cache.borrow_mut().clear();
-        self.sync_resize_from_bounds();
+        self.sync_resize_from_bounds(cx);
         cx.notify();
     }
 
@@ -259,6 +257,11 @@ impl TerminalView {
     /// Returns `true` when the prompt composer/block surface owns keyboard and mouse input.
     pub fn is_prompt_surface_active(&self) -> bool {
         self.is_editor_active()
+    }
+
+    /// Returns the prompt integration state for this pane, if a session exists.
+    pub fn prompt_state(&self) -> Option<PromptState> {
+        self.session.as_ref().map(PtySession::prompt_state)
     }
 
     /// Returns current PTY lifecycle state.
@@ -512,7 +515,7 @@ impl TerminalView {
         self.text_cache.borrow_mut().clear();
     }
 
-    fn sync_resize_from_bounds(&mut self) {
+    fn sync_resize_from_bounds(&mut self, cx: &mut Context<Self>) {
         let bounds_opt = *self.last_bounds.borrow();
         let Some((bounds, scale)) = bounds_opt else {
             return;
@@ -539,21 +542,51 @@ impl TerminalView {
         if next_dims != self.grid_dims {
             self.grid_dims = next_dims;
             let now = Instant::now();
-            if let Some((cols, rows)) =
-                self.resize_coalescer
-                    .request(next_dims.cols, next_dims.rows, now)
-                && let Some(session) = &self.session
+            match self
+                .resize_coalescer
+                .request(next_dims.cols, next_dims.rows, now)
             {
-                let (w_px, h_px) = next_dims.pixel_size(self.metrics);
-                let _ = session.resize(cols, rows, w_px, h_px);
+                Some((cols, rows)) => self.apply_pty_resize(cols, rows),
+                None if self.resize_coalescer.has_pending() => {
+                    self.schedule_resize_flush(cx);
+                }
+                None => {}
             }
-        } else if self.resize_coalescer.has_pending()
-            && let Some((cols, rows)) = self.resize_coalescer.flush(Instant::now(), false)
-            && let Some(session) = &self.session
-        {
-            let (w_px, h_px) = self.grid_dims.pixel_size(self.metrics);
+        } else if self.resize_coalescer.has_pending() {
+            self.flush_pending_resize(cx);
+        }
+    }
+
+    fn apply_pty_resize(&self, cols: usize, rows: usize) {
+        if let Some(session) = &self.session {
+            let (w_px, h_px) = GridDimensions { cols, rows }.pixel_size(self.metrics);
             let _ = session.resize(cols, rows, w_px, h_px);
         }
+    }
+
+    fn flush_pending_resize(&mut self, cx: &mut Context<Self>) {
+        if let Some((cols, rows)) = self.resize_coalescer.flush(Instant::now(), false) {
+            self.apply_pty_resize(cols, rows);
+        }
+        if self.resize_coalescer.has_pending() {
+            self.schedule_resize_flush(cx);
+        }
+    }
+
+    fn schedule_resize_flush(&mut self, cx: &mut Context<Self>) {
+        if self.resize_flush_scheduled {
+            return;
+        }
+        self.resize_flush_scheduled = true;
+        let timer = cx.background_executor().timer(Duration::from_millis(40));
+        cx.spawn(async move |this, cx| {
+            timer.await;
+            let _ = this.update(cx, |view, cx| {
+                view.resize_flush_scheduled = false;
+                view.flush_pending_resize(cx);
+            });
+        })
+        .detach();
     }
 
     fn handle_key_down(
@@ -1274,7 +1307,7 @@ impl EntityInputHandler for TerminalView {
 impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.ensure_font_resolved(window);
-        self.sync_resize_from_bounds();
+        self.sync_resize_from_bounds(cx);
         self.update_focus_state(self.focus_handle.is_focused(window));
 
         if let Some(reason) = &self.spawn_error {
@@ -1306,7 +1339,20 @@ impl Render for TerminalView {
 
         let bounds_slot = Rc::clone(&self.last_bounds);
         let active_font = self.active_font_family().to_owned();
-        let use_block_feed = self.is_prompt_surface_active();
+        let observer_slot = Rc::clone(&bounds_slot);
+        let grid = TerminalGridElement::new(
+            Arc::clone(&self.snapshot),
+            self.theme.clone(),
+            active_font.clone(),
+            self.metrics,
+            self.selection,
+            self.focused,
+            Rc::clone(&self.text_cache),
+            Some(Rc::new(move |bounds, scale| {
+                *observer_slot.borrow_mut() = Some((bounds, scale));
+            })),
+            Some((self.focus_handle.clone(), cx.entity())),
+        );
 
         let mut root = div()
             .id("terminal-viewport")
@@ -1330,87 +1376,52 @@ impl Render for TerminalView {
             .on_mouse_up(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_up))
             .on_scroll(cx.listener(Self::handle_scroll_wheel));
 
-        if use_block_feed && let Some(session) = &self.session {
-            let blocks = session.blocks();
-            if blocks.len() != self.last_block_count {
-                self.last_block_count = blocks.len();
-                self.block_scroll_handle.scroll_to_bottom();
-            }
-
-            let observer = ViewportInputObserver::new(
-                Some(Rc::new(move |bounds, scale| {
-                    *bounds_slot.borrow_mut() = Some((bounds, scale));
-                })),
-                Some((self.focus_handle.clone(), cx.entity())),
+        // Unified Warp-style surface: the native terminal grid is always the single
+        // source of truth for scrollback/output, with an inline block header above it.
+        if !self.snapshot.modes.alt_screen
+            && let Some(session) = &self.session
+            && let Some(latest_block) = session.blocks().last()
+        {
+            let header = render_block_header(
+                latest_block,
+                &self.theme,
+                &self.i18n,
+                self.grid_dims.cols.saturating_sub(24).max(16),
+                cx,
             );
+            root = root.child(header);
+        }
 
-            let mut feed = div()
-                .id("warp-block-feed")
+        let sb_geom = compute_scrollbar_geometry(
+            self.snapshot.rows,
+            self.snapshot.history_size,
+            self.snapshot.display_offset,
+        );
+        let track_h = self
+            .last_bounds
+            .borrow()
+            .map_or(320.0, |(b, _)| b.size.height.into());
+        root = root.child(
+            div()
                 .flex()
-                .flex_col()
+                .flex_row()
                 .flex_1()
                 .min_h(px(0.0))
                 .w_full()
-                .overflow_y_scroll()
-                .track_scroll(&self.block_scroll_handle)
-                .p(px(12.0))
-                .gap(px(10.0));
-
-            if blocks.is_empty() {
-                let welcome = self.i18n.t(MessageId::EmptyBlockWelcome);
-                let hint = self.i18n.t(MessageId::EmptyBlockHint);
-                feed = feed.child(
+                .child(
                     div()
-                        .flex()
-                        .flex_col()
                         .flex_1()
-                        .items_center()
-                        .justify_center()
-                        .gap(px(6.0))
-                        .py(px(48.0))
-                        .child(
-                            div()
-                                .text_size(px(15.0))
-                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                .text_color(self.theme.foreground)
-                                .child(welcome),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(12.5))
-                                .text_color(self.theme.foreground_muted)
-                                .child(hint),
-                        ),
-                );
-            } else {
-                let max_cmd_chars = self.grid_dims.cols.saturating_sub(28).max(20);
-                for block in &blocks {
-                    feed = feed.child(render_command_block_card(
-                        block,
-                        &active_font,
-                        self.metrics.font_size,
-                        &self.theme,
-                        &self.i18n,
-                        max_cmd_chars,
-                        cx,
-                        Self::toggle_block_collapsed,
-                    ));
-                }
-            }
+                        .min_w(px(0.0))
+                        .min_h(px(0.0))
+                        .size_full()
+                        .child(grid),
+                )
+                .child(render_scrollbar(sb_geom, track_h, &self.theme)),
+        );
 
-            root = root.child(
-                div()
-                    .relative()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_h(px(0.0))
-                    .w_full()
-                    .overflow_hidden()
-                    .child(div().absolute().inset_0().child(observer))
-                    .child(feed),
-            );
-
+        if self.is_editor_active()
+            && let Some(session) = &self.session
+        {
             let ghost = compute_ghost_text(
                 self.editor.text(),
                 self.editor.cursor_offset(),
@@ -1419,41 +1430,52 @@ impl Render for TerminalView {
             let prompt_rows = session.captured_prompt_rows();
             let cwd = session.cwd();
             let is_cont = session.is_continuation();
+            let composer_cols = self.grid_dims.cols.saturating_sub(2).max(16);
             let composer = render_prompt_composer(
                 &self.editor,
                 &prompt_rows,
                 cwd.as_deref(),
                 is_cont,
                 ghost.as_deref(),
-                self.grid_dims.cols,
+                composer_cols,
                 &active_font,
+                self.metrics.font_size,
                 self.focused,
                 &self.theme,
                 &self.i18n,
             );
             root = root.child(composer);
 
-            // Floating VSCode-style completion popover anchored above the composer.
             if self.completion_popup.is_open() {
-                let vp_w = self
+                let (vp_w, grid_h) = self
                     .last_bounds
                     .borrow()
-                    .map_or(720.0_f32, |(b, _)| b.size.width.into());
-                let popup_w = (vp_w - 28.0).clamp(260.0, 540.0);
-                let cursor_col = self.editor.text()[..self.editor.cursor_offset()]
-                    .chars()
-                    .count();
-                let desired_left = 28.0 + (cursor_col as f32 * self.metrics.cell_width);
-                let max_left = (vp_w - popup_w - 14.0).max(12.0);
-                let popup_left = desired_left.clamp(12.0, max_left);
-                let wrapped_lines = self.editor.wrap_lines(self.grid_dims.cols.max(16), 0).len();
-                let composer_height_est = 74.0_f32 + (wrapped_lines.max(1) as f32 * 22.0);
+                    .map_or((720.0_f32, 520.0_f32), |(b, _)| {
+                        (b.size.width.into(), b.size.height.into())
+                    });
+                let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len();
+                let line_h = (self.metrics.font_size * 1.25).max(18.0);
+                let composer_height = 78.0_f32 + (wrapped_lines.max(1) as f32 * (line_h + 2.0));
+                let vp_h = grid_h + composer_height;
+                let cursor_col = self.editor.visual_cursor(composer_cols, 0).1;
+                let anchor_x = 34.0 + cursor_col as f32 * self.metrics.cell_width;
+                let anchor_y = (grid_h - 4.0).max(0.0);
+                let placement = compute_popup_placement(PopupPlacementRequest {
+                    anchor_x,
+                    anchor_y,
+                    anchor_line_height: line_h,
+                    viewport_width: vp_w,
+                    viewport_height: vp_h,
+                    desired_width: 460.0,
+                    item_count: self.completion_popup.candidates.len(),
+                    item_height: 27.0,
+                    max_visible_items: crate::completion::popup::MAX_POPUP_VISIBLE_ROWS,
+                    margin: 8.0,
+                });
                 let popup = render_completion_popup(
                     &self.completion_popup,
                     &active_font,
-                    popup_left,
-                    composer_height_est,
-                    popup_w,
+                    placement,
                     &self.theme,
                     &self.i18n,
                     cx,
@@ -1461,53 +1483,6 @@ impl Render for TerminalView {
                 );
                 root = root.child(popup);
             }
-        } else {
-            let grid = TerminalGridElement::new(
-                Arc::clone(&self.snapshot),
-                self.theme.clone(),
-                active_font,
-                self.metrics,
-                self.selection,
-                self.focused,
-                Rc::clone(&self.text_cache),
-                Some(Rc::new(move |bounds, scale| {
-                    *bounds_slot.borrow_mut() = Some((bounds, scale));
-                })),
-                Some((self.focus_handle.clone(), cx.entity())),
-            );
-
-            if !self.snapshot.modes.alt_screen
-                && let Some(session) = &self.session
-                && let Some(latest_block) = session.blocks().last()
-            {
-                let header = render_block_header(
-                    latest_block,
-                    &self.theme,
-                    &self.i18n,
-                    self.grid_dims.cols.saturating_sub(24).max(16),
-                    cx,
-                );
-                root = root.child(header);
-            }
-
-            let sb_geom = compute_scrollbar_geometry(
-                self.snapshot.rows,
-                self.snapshot.history_size,
-                self.snapshot.display_offset,
-            );
-            let track_h = self
-                .last_bounds
-                .borrow()
-                .map_or(320.0, |(b, _)| b.size.height.into());
-            root = root.child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .flex_1()
-                    .size_full()
-                    .child(div().flex_1().size_full().child(grid))
-                    .child(render_scrollbar(sb_geom, track_h, &self.theme)),
-            );
         }
 
         if self.osc52_denied_banner {

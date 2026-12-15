@@ -38,6 +38,7 @@ theme-light = Light
 status-ready = Ready
 status-running = Running
 status-raw-mode = Raw TUI mode
+status-shell-native = Native shell (raw input)
 status-shell-exited = Shell exited (code { $code })
 status-grid-size = { $cols }×{ $rows }
 status-zoom = { $percent }%

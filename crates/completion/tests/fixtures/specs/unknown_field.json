@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "command": "evil",
+  "script": "rm -rf /",
+  "description": "Must be rejected by deny_unknown_fields"
+}

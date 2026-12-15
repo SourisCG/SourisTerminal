@@ -1,13 +1,59 @@
-# Especificaciones de autocompletado (JSON v1)
+# Motor de autocompletado y specs JSON v1
 
 > [English version](../en/completion-specs.md)
 
-SourisTerminal admite especificaciones de autocompletado JSON v1 extensibles y de datos puros cargadas desde:
-- Specs empaquetadas (`crates/completion/specs/`): `git`, `cargo`, `docker`, `kubectl`, entre otras.
-- Specs de usuario fusionadas encima:
-  - Linux: `~/.config/souris-terminal/completions/*.json`
-  - Windows: `%APPDATA%\SourisTerminal\completions\*.json`
+## Fuentes y ranking combinado
 
-Las specs son estrictamente datos declarativos — **nunca ejecutan comandos ni scripts** — y se validan con límites estrictos de esquema, tamaño de archivo, profundidad JSON y número de entradas.
+`crates/completion` combina cuatro fuentes en un hilo de trabajo cancelable (generación `AtomicU64` por tecla + debounce de `20 ms` para el sistema de archivos), más una ruta rápida sin E/S en memoria para historial y specs:
 
-*La referencia completa del esquema, tipos de argumento (`none`, `string`, `file`, `directory`, `executable`, `choice`) y guía de creación se amplían en la fase 5.*
+1. **Historial de comandos**: Prefijo literal exacto hasta el cursor, ordenado por `usage_count DESC, last_used_at DESC` (sin fuzzy). Siempre primero en posición de comando.
+2. **Specs JSON v1**: Subcomandos anidados, opciones (`-f`, `--flag`) y argumentos tipados (`none`, `string`, `file`, `directory`, `executable`, `choice`) puntuados con `nucleo-matcher`.
+3. **Rutas del sistema de archivos**: Listado acotado no recursivo (máximo 512 entradas, caché con TTL corto, seguro frente a bucles de symlinks, filtro de archivos ocultos `.`, expansión de `~/` y mapeo UNC WSL `\\wsl.localhost\<distro>\...`).
+4. **Ejecutables en `PATH`**: Escaneo cacheado de `PATH` respetando bits `+x` en Unix y `PATHEXT` en Windows (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), puntuado con `nucleo-matcher`.
+
+Los candidatos se deduplican entre fuentes conservando el origen de mayor prioridad (incluyendo los contadores de uso del historial).
+
+## Interacción por teclado
+
+- **Al escribir**: Actualiza el ghost text de inmediato desde fuentes en memoria y refresca el popup en segundo plano.
+- **`Ctrl+Space`**: Abre explícitamente el popup de autocompletado (muestra estado vacío traducido si no hay coincidencias).
+- **`↑` / `↓`**: Navega los elementos del popup (siempre tiene prioridad sobre el historial ↑/↓ mientras el popup está abierto).
+- **`Tab` / `Enter` (con popup abierto) / `→` (al final con ghost text)**: Acepta la sugerencia seleccionada.
+- **`Esc`**: Cierra el popup sin modificar el texto.
+
+## Cómo añadir especificaciones JSON v1 personalizadas
+
+Coloca archivos `.json` en:
+- **Linux**: `~/.config/souris-terminal/completions/*.json`
+- **Windows**: `%APPDATA%\SourisTerminal\completions\*.json`
+
+Las specs del usuario se fusionan sobre las empaquetadas (`git`, `cargo`, `docker`, `kubectl`, `npm`, `systemctl`) permitiendo extender comandos existentes sin duplicarlos.
+
+### Ejemplo de esquema
+
+```json
+{
+  "version": 1,
+  "command": "git",
+  "description": "Control de versiones distribuido",
+  "flags": [
+    { "names": ["-C"], "arg": "directory", "description": "Ejecutar en otra ruta" }
+  ],
+  "subcommands": {
+    "commit": {
+      "description": "Registrar cambios",
+      "flags": [
+        { "names": ["-m", "--message"], "arg": "string", "description": "Mensaje de commit" },
+        { "names": ["--amend"], "arg": "none", "description": "Enmendar el último commit" }
+      ],
+      "args": [{ "type": "file" }]
+    }
+  }
+}
+```
+
+### Garantías de seguridad y validación
+
+- **Datos puros únicamente**: Las specs nunca ejecutan comandos ni scripts; los campos desconocidos se rechazan estrictamente (`#[serde(deny_unknown_fields)]`).
+- **Límites estrictos**: Tamaño máximo `256 KiB`, profundidad JSON máxima `16`, profundidad de subcomandos `6`, máximo `2,000` entradas por archivo y saneado de caracteres de control y bidi en descripciones.
+- **Aislamiento de fallos**: Los archivos de usuario inválidos muestran un aviso localizado (`error-spec-invalid`) y se omiten sin cerrar la terminal.

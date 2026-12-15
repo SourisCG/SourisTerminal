@@ -1,5 +1,6 @@
-//! Command history entry record (Phase 5).
+//! Command history entry record.
 
+/// Single unique command persisted in SQLite and indexed in memory.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistoryEntry {
     pub command: String,

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "command": "npm",
+  "description": "Node.js package manager",
+  "subcommands": {
+    "install": {
+      "description": "Install dependencies from package.json",
+      "flags": [
+        { "names": ["-D", "--save-dev"], "arg": "none", "description": "Save package to devDependencies" },
+        { "names": ["-g", "--global"], "arg": "none", "description": "Install package globally" }
+      ]
+    },
+    "run": {
+      "description": "Run an arbitrary package script",
+      "flags": [
+        { "names": ["--if-present"], "arg": "none", "description": "Do not exit with error if script is missing" }
+      ]
+    },
+    "test": {
+      "description": "Run package test script"
+    },
+    "ci": {
+      "description": "Clean install dependencies strictly from package-lock.json"
+    }
+  }
+}

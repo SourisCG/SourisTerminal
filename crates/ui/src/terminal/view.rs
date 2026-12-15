@@ -1,8 +1,10 @@
 //! Interactive GPUI `TerminalView` bound to a dedicated-thread [`PtySession`],
 //! optional non-invasive shell integration, Warp-style command block header,
-//! and custom [`LineEditor`] strictly gated on `PromptReady`.
+//! custom [`LineEditor`] strictly gated on `PromptReady`, persistent [`HistoryStore`],
+//! and cancellable VSCode-style [`CompletionEngine`].
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -12,8 +14,11 @@ use gpui::{
     MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render,
     ScrollDelta, ScrollEvent, Window, div, prelude::*, px,
 };
+use souris_command_history::HistoryStore;
+use souris_completion::{CompletionEngine, DEFAULT_COMPLETION_LIMIT};
 use souris_i18n::{I18n, MessageId};
-use souris_line_editor::{LineEditor, VerticalDirection};
+use souris_line_editor::session_history::RecencyHistorySource;
+use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
@@ -27,6 +32,8 @@ use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
 use crate::blocks::header::render_block_header;
+use crate::completion::ghost_text::compute_ghost_text;
+use crate::completion::popup::{CompletionPopupState, render_completion_popup};
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
 use crate::editor::view::render_prompt_composer;
 use crate::layout::responsive::ResizeCoalescer;
@@ -42,8 +49,18 @@ use crate::theme::Theme;
 
 type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
 
+/// Bridges [`HistoryStore`] recency queries to [`LineEditor`]'s Up/Down navigation trait.
+#[derive(Debug)]
+pub struct PersistentRecencyAdapter<'a>(pub &'a HistoryStore);
+
+impl RecencyHistorySource for PersistentRecencyAdapter<'_> {
+    fn recent_commands(&self) -> Vec<String> {
+        self.0.recent_commands(500)
+    }
+}
+
 /// Live terminal pane view owning a PTY session, shell integration guard,
-/// custom prompt line editor, and GPU grid shaping cache.
+/// custom prompt line editor, completion popup state, and GPU grid shaping cache.
 pub struct TerminalView {
     session: Option<PtySession>,
     _integration_guard: Option<IntegrationInstall>,
@@ -51,6 +68,9 @@ pub struct TerminalView {
     spawn_error: Option<String>,
     snapshot: Arc<GridSnapshot>,
     editor: LineEditor,
+    history: Arc<HistoryStore>,
+    completion: Arc<CompletionEngine>,
+    completion_popup: CompletionPopupState,
     theme: Theme,
     i18n: I18n,
     font_family: String,
@@ -83,6 +103,8 @@ impl TerminalView {
         spec: PtyCommandSpec,
         integration_guard: Option<IntegrationInstall>,
         session_config: PtySessionConfig,
+        history: Arc<HistoryStore>,
+        completion: Arc<CompletionEngine>,
         theme: Theme,
         i18n: I18n,
         font_family: String,
@@ -99,7 +121,6 @@ impl TerminalView {
             rows: usize::from(spec.rows.max(1)),
         };
 
-        // Bounded(1) coalescing wake channel: PTY thread never blocks and UI wakes at most once per batch.
         let (wake_tx, wake_rx) = flume::bounded::<()>(1);
         let wake_cb: souris_terminal_core::pty::session::WakeCallback = Arc::new(move || {
             let _ = wake_tx.try_send(());
@@ -140,6 +161,9 @@ impl TerminalView {
             spawn_error,
             snapshot: initial_snapshot,
             editor: LineEditor::new(),
+            history,
+            completion,
+            completion_popup: CompletionPopupState::default(),
             theme,
             i18n,
             font_family,
@@ -245,6 +269,7 @@ impl TerminalView {
         if self.is_editor_active() {
             let clean = souris_terminal_core::input::paste::sanitize_paste(&text, true);
             self.editor.insert_str(&clean);
+            self.refresh_completions(false, cx);
             cx.notify();
             return;
         }
@@ -263,12 +288,70 @@ impl TerminalView {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
         }
 
+        // Record executed commands upon OSC 133;C (never on canceled prompts).
         for executed in session.drain_executed_commands() {
             self.editor.record_session_command(&executed);
+            self.history.record(&executed);
         }
 
         if let Some(snap) = session.take_snapshot(false) {
             self.snapshot = Arc::new(snap);
+            if !self.is_editor_active() {
+                self.completion_popup.dismiss();
+            }
+            cx.notify();
+        }
+    }
+
+    fn refresh_completions(&mut self, explicit: bool, cx: &mut Context<Self>) {
+        let text = self.editor.text().to_owned();
+        let cursor = self.editor.cursor_offset();
+
+        if text.is_empty() && !explicit {
+            self.completion_popup.dismiss();
+            return;
+        }
+
+        self.completion_popup.explicit_open = explicit;
+
+        // 1. Instant zero-I/O in-memory path (history + JSON specs) for immediate ghost text.
+        let fast = self
+            .completion
+            .query_in_memory(&text, cursor, DEFAULT_COMPLETION_LIMIT);
+        self.completion_popup.apply_response(fast, !text.is_empty());
+
+        // 2. Background cancellable query (adds filesystem paths + cached PATH executables).
+        let cwd = self
+            .session
+            .as_ref()
+            .and_then(PtySession::cwd)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+        let (generation, rx) =
+            self.completion
+                .query_async(text, cursor, cwd, DEFAULT_COMPLETION_LIMIT);
+        self.completion_popup.generation = generation;
+
+        cx.spawn(async move |this, cx| {
+            if let Ok(resp) = rx.recv_async().await {
+                let _ = this.update(cx, |view, cx| {
+                    if view.is_editor_active()
+                        && resp.generation == view.completion_popup.generation
+                    {
+                        view.completion_popup.apply_response(resp, true);
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .detach();
+    }
+
+    fn accept_completion_at(&mut self, index: usize, cx: &mut Context<Self>) {
+        if let Some(cand) = self.completion_popup.candidates.get(index).cloned() {
+            self.editor
+                .replace_range(cand.replace_start, cand.replace_end, &cand.insert_text);
+            self.completion_popup.dismiss();
             cx.notify();
         }
     }
@@ -321,7 +404,6 @@ impl TerminalView {
         let mods = event.keystroke.modifiers;
         let key = event.keystroke.key.as_str();
 
-        // Reserved app-level shortcuts (never steal raw Ctrl+C/D/Z/R/W/B).
         if mods.control && mods.shift && !mods.alt {
             match key {
                 "c" => {
@@ -353,7 +435,7 @@ impl TerminalView {
             }
         }
 
-        // Route input to custom LineEditor ONLY in PromptReady (strict TUI invariant!).
+        // Strict TUI invariant: custom editor & completion popup ONLY active in PromptReady.
         if self.is_editor_active() && self.handle_editor_key_down(event, cx) {
             return;
         }
@@ -379,9 +461,34 @@ impl TerminalView {
         let key = event.keystroke.key.as_str();
         let shift = mods.shift;
 
+        // Ctrl+Space explicitly triggers completion popup.
+        if mods.control && !mods.alt && !mods.shift && key == "space" {
+            self.refresh_completions(true, cx);
+            cx.notify();
+            return true;
+        }
+
+        // Escape dismisses open completion popup.
+        if key == "escape" && self.completion_popup.is_open() {
+            self.completion_popup.dismiss();
+            cx.notify();
+            return true;
+        }
+
+        // Tab accepts selected popup item or top ghost suggestion.
+        if key == "tab" && !mods.control && !mods.alt {
+            if !self.completion_popup.candidates.is_empty() {
+                let idx = self.completion_popup.selected;
+                self.accept_completion_at(idx, cx);
+                return true;
+            }
+            return true;
+        }
+
         // Ctrl+C cancels local prompt buffer AND sends SIGINT (0x03) to shell.
         if mods.control && !mods.alt && !mods.shift && key == "c" {
             self.editor.clear();
+            self.completion_popup.dismiss();
             if let Some(session) = &self.session {
                 session.cancel_editor_prompt();
                 let _ = session.write_bytes(&[0x03]);
@@ -398,7 +505,6 @@ impl TerminalView {
             return true;
         }
 
-        // Ctrl editing shortcuts inside prompt editor.
         if mods.control && !mods.alt {
             match key {
                 "a" if !shift => {
@@ -413,31 +519,37 @@ impl TerminalView {
                 }
                 "k" if !shift => {
                     self.editor.kill_to_line_end();
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
                 "u" if !shift => {
                     self.editor.kill_to_line_start();
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
                 "w" if !shift => {
                     self.editor.delete_word_backward();
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
                 "y" if !shift => {
                     self.editor.yank();
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
                 "z" if !shift => {
                     self.editor.undo();
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
                 "z" if shift => {
                     self.editor.redo();
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
@@ -457,15 +569,26 @@ impl TerminalView {
 
         if mods.alt && !mods.control && key == "y" {
             self.editor.yank_pop();
+            self.refresh_completions(false, cx);
             cx.notify();
             return true;
         }
 
         match key {
             "enter" | "return" => {
+                if !shift
+                    && self.completion_popup.is_open()
+                    && !self.completion_popup.candidates.is_empty()
+                {
+                    let idx = self.completion_popup.selected;
+                    self.accept_completion_at(idx, cx);
+                    return true;
+                }
                 if shift {
                     self.editor.insert_newline();
+                    self.completion_popup.dismiss();
                 } else {
+                    self.completion_popup.dismiss();
                     let cmd = self.editor.take_submission();
                     if let Some(session) = &self.session {
                         let strategy: ShellPasteStrategy = self.shell_kind.paste_strategy();
@@ -481,15 +604,30 @@ impl TerminalView {
                 cx.notify();
                 true
             }
-            "up" => {
-                self.editor
-                    .handle_vertical_key(VerticalDirection::Up, false, None);
-                cx.notify();
-                true
-            }
-            "down" => {
-                self.editor
-                    .handle_vertical_key(VerticalDirection::Down, false, None);
+            "up" | "down" => {
+                let dir = if key == "up" {
+                    VerticalDirection::Up
+                } else {
+                    VerticalDirection::Down
+                };
+                let popup_open = self.completion_popup.is_open();
+                let adapter = PersistentRecencyAdapter(&self.history);
+                let ext: Option<&dyn RecencyHistorySource> = if self.history.is_enabled() {
+                    Some(&adapter)
+                } else {
+                    None
+                };
+                match self.editor.handle_vertical_key(dir, popup_open, ext) {
+                    VerticalKeyOutcome::PopupNavigated(VerticalDirection::Up) => {
+                        self.completion_popup.select_prev();
+                    }
+                    VerticalKeyOutcome::PopupNavigated(VerticalDirection::Down) => {
+                        self.completion_popup.select_next();
+                    }
+                    VerticalKeyOutcome::HistoryNavigated
+                    | VerticalKeyOutcome::CursorMovedLine
+                    | VerticalKeyOutcome::NoOp => {}
+                }
                 cx.notify();
                 true
             }
@@ -499,6 +637,20 @@ impl TerminalView {
                 true
             }
             "right" => {
+                if !shift
+                    && self.editor.cursor_offset() == self.editor.text().len()
+                    && !self.completion_popup.candidates.is_empty()
+                    && compute_ghost_text(
+                        self.editor.text(),
+                        self.editor.cursor_offset(),
+                        self.completion_popup.selected_candidate(),
+                    )
+                    .is_some()
+                {
+                    let idx = self.completion_popup.selected;
+                    self.accept_completion_at(idx, cx);
+                    return true;
+                }
                 self.editor.move_right(shift);
                 cx.notify();
                 true
@@ -515,16 +667,19 @@ impl TerminalView {
             }
             "backspace" => {
                 self.editor.backspace();
+                self.refresh_completions(false, cx);
                 cx.notify();
                 true
             }
             "delete" => {
                 self.editor.delete_forward();
+                self.refresh_completions(false, cx);
                 cx.notify();
                 true
             }
             "space" if !mods.control && !mods.alt => {
                 self.editor.insert_str(" ");
+                self.refresh_completions(false, cx);
                 cx.notify();
                 true
             }
@@ -536,6 +691,7 @@ impl TerminalView {
                     && !text.is_empty()
                 {
                     self.editor.insert_str(text);
+                    self.refresh_completions(false, cx);
                     cx.notify();
                     return true;
                 }
@@ -817,7 +973,6 @@ impl Render for TerminalView {
             .on_mouse_up(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_up))
             .on_scroll(cx.listener(Self::handle_scroll_wheel));
 
-        // Show latest Warp-style block header when not in alt-screen.
         if !self.snapshot.modes.alt_screen
             && let Some(session) = &self.session
             && let Some(latest_block) = session.blocks().last()
@@ -851,10 +1006,26 @@ impl Render for TerminalView {
                 .child(render_scrollbar(sb_geom, track_h, &self.theme)),
         );
 
-        // Mount custom prompt composer ONLY when strictly in PromptReady (never in raw TUI!).
+        // Render VSCode-style completion popup and prompt composer ONLY in PromptReady.
         if self.is_editor_active()
             && let Some(session) = &self.session
         {
+            if self.completion_popup.is_open() {
+                let popup = render_completion_popup(
+                    &self.completion_popup,
+                    &self.theme,
+                    &self.i18n,
+                    cx,
+                    Self::accept_completion_at,
+                );
+                root = root.child(popup);
+            }
+
+            let ghost = compute_ghost_text(
+                self.editor.text(),
+                self.editor.cursor_offset(),
+                self.completion_popup.selected_candidate(),
+            );
             let prompt_rows = session.captured_prompt_rows();
             let cwd = session.cwd();
             let is_cont = session.is_continuation();
@@ -863,7 +1034,7 @@ impl Render for TerminalView {
                 &prompt_rows,
                 cwd.as_deref(),
                 is_cont,
-                None,
+                ghost.as_deref(),
                 self.grid_dims.cols,
                 &self.theme,
                 &self.i18n,

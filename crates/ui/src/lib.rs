@@ -15,10 +15,13 @@ pub mod terminal;
 pub mod theme;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use gpui::{
     AnyElement, Context, Entity, IntoElement, KeyDownEvent, Render, Window, div, prelude::*, px,
 };
+use souris_command_history::HistoryStore;
+use souris_completion::CompletionEngine;
 use souris_i18n::{I18n, Locale, MessageId};
 use souris_shell_integration::{IntegrationInstall, LaunchOptions};
 use souris_terminal_core::pty::command::PtyCommandSpec;
@@ -41,6 +44,8 @@ pub struct RootViewOptions {
     pub font_size: f32,
     pub shell_program: String,
     pub session_config: PtySessionConfig,
+    pub history: Arc<HistoryStore>,
+    pub completion: Arc<CompletionEngine>,
 }
 
 /// Root GPUI view for a SourisTerminal window hosting adaptive tabs, recursive
@@ -110,12 +115,16 @@ impl SourisRootView {
         let font_family = options.font_family.clone();
         let font_size = options.font_size;
         let session_config = options.session_config.clone();
+        let history = Arc::clone(&options.history);
+        let completion = Arc::clone(&options.completion);
 
         cx.new(|cx| {
             TerminalView::new(
                 command_spec,
                 integration_guard,
                 session_config,
+                history,
+                completion,
                 term_theme,
                 term_i18n,
                 font_family,

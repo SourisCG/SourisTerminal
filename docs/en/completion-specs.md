@@ -1,13 +1,59 @@
-# Completion Specifications (JSON v1)
+# Completion Engine & Declarative JSON v1 Specs
 
 > [Versión en español](../es/completion-specs.md)
 
-SourisTerminal supports extensible, pure-data JSON v1 completion specifications loaded from:
-- Bundled specs (`crates/completion/specs/`): `git`, `cargo`, `docker`, `kubectl`, and more.
-- User specs merged on top:
-  - Linux: `~/.config/souris-terminal/completions/*.json`
-  - Windows: `%APPDATA%\SourisTerminal\completions\*.json`
+## Completion Sources & Ranking
 
-Specs are strictly declarative data — they **never execute commands or scripts** — and are validated against strict schema, file size, nesting depth, and entry limits.
+`crates/completion` combines four sources on a cancellable background worker (`AtomicU64` generation per keystroke + `20 ms` filesystem debounce), with an instant zero-I/O in-memory fast path for history and specs:
 
-*Full schema reference, argument types (`none`, `string`, `file`, `directory`, `executable`, `choice`), and authoring guide are expanded in Phase 5.*
+1. **Command History**: Exact literal prefix up to cursor, ordered by `usage_count DESC, last_used_at DESC` (no fuzzy matching). Always ranked first in command position.
+2. **JSON v1 Specs**: Nested subcommands, flags (`-f`, `--flag`), and typed arguments (`none`, `string`, `file`, `directory`, `executable`, `choice`) scored via `nucleo-matcher`.
+3. **Filesystem Paths**: Non-recursive bounded directory listing (max 512 entries, short-TTL cache, symlink-loop safe, hidden-file `.` filter, `~/` expansion, Windows WSL `\\wsl.localhost\<distro>\...` UNC mapping).
+4. **PATH Executables**: Cached `PATH` scan respecting Unix `+x` bits and Windows `PATHEXT` (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), scored via `nucleo-matcher`.
+
+Candidates are deduplicated across sources by resulting command line while preserving the highest-priority source metadata (including history usage counters).
+
+## Keyboard Interaction
+
+- **Typing**: Updates ghost text immediately from in-memory sources and refreshes popup asynchronously.
+- **`Ctrl+Space`**: Explicitly opens the completion popup (shows localized empty state if no suggestions match).
+- **`Up` / `Down`**: Navigates popup rows (always takes priority over prompt Up/Down history while popup is open).
+- **`Tab` / `Enter` (when popup open) / `Right` (at end with ghost text)**: Accepts the selected suggestion.
+- **`Esc`**: Dismisses the popup without altering input.
+
+## Authoring Custom JSON v1 Specs
+
+Drop `.json` files in:
+- **Linux**: `~/.config/souris-terminal/completions/*.json`
+- **Windows**: `%APPDATA%\SourisTerminal\completions\*.json`
+
+User specs deep-merge on top of bundled specs (`git`, `cargo`, `docker`, `kubectl`, `npm`, `systemctl`) so you can add custom subcommands or flags without duplicating the entire file.
+
+### Schema Example
+
+```json
+{
+  "version": 1,
+  "command": "git",
+  "description": "Distributed version control",
+  "flags": [
+    { "names": ["-C"], "arg": "directory", "description": "Run in another path" }
+  ],
+  "subcommands": {
+    "commit": {
+      "description": "Record changes",
+      "flags": [
+        { "names": ["-m", "--message"], "arg": "string", "description": "Commit message" },
+        { "names": ["--amend"], "arg": "none", "description": "Amend the last commit" }
+      ],
+      "args": [{ "type": "file" }]
+    }
+  }
+}
+```
+
+### Security & Validation Guarantees
+
+- **Pure data only**: Specs never execute shell commands or scripts; unknown fields are strictly rejected (`#[serde(deny_unknown_fields)]`).
+- **Hard bounds**: Max file size `256 KiB`, max JSON nesting depth `16`, max subcommand depth `6`, max `2,000` entries per file, control/bidi characters stripped from descriptions.
+- **Fault isolation**: Invalid user spec files emit a localized warning (`error-spec-invalid`) and are skipped without crashing the terminal.

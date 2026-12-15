@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "command": "docker",
+  "description": "Container runtime and image toolkit",
+  "flags": [
+    { "names": ["-H", "--host"], "arg": "string", "description": "Daemon socket to connect to" },
+    { "names": ["--context"], "arg": "string", "description": "Name of the context to use" }
+  ],
+  "subcommands": {
+    "ps": {
+      "description": "List containers",
+      "flags": [
+        { "names": ["-a", "--all"], "arg": "none", "description": "Show all containers including stopped ones" },
+        { "names": ["-q", "--quiet"], "arg": "none", "description": "Only display container IDs" }
+      ]
+    },
+    "build": {
+      "description": "Build an image from a Dockerfile",
+      "flags": [
+        { "names": ["-t", "--tag"], "arg": "string", "description": "Name and optional tag in name:tag format" },
+        { "names": ["-f", "--file"], "arg": "file", "description": "Name of the Dockerfile" },
+        { "names": ["--no-cache"], "arg": "none", "description": "Do not use cache when building the image" }
+      ],
+      "args": [{ "type": "directory" }]
+    },
+    "run": {
+      "description": "Create and run a new container from an image",
+      "flags": [
+        { "names": ["-it"], "arg": "none", "description": "Interactive session with pseudo-TTY" },
+        { "names": ["--rm"], "arg": "none", "description": "Automatically remove container when it exits" },
+        { "names": ["-d", "--detach"], "arg": "none", "description": "Run container in background" },
+        { "names": ["-p", "--publish"], "arg": "string", "description": "Publish a container port to the host" }
+      ]
+    },
+    "compose": {
+      "description": "Define and run multi-container applications",
+      "flags": [
+        { "names": ["-f", "--file"], "arg": "file", "description": "Compose configuration file" }
+      ],
+      "subcommands": {
+        "up": {
+          "description": "Create and start containers",
+          "flags": [
+            { "names": ["-d", "--detach"], "arg": "none", "description": "Run containers in the background" },
+            { "names": ["--build"], "arg": "none", "description": "Build images before starting containers" }
+          ]
+        },
+        "down": {
+          "description": "Stop and remove containers and networks",
+          "flags": [
+            { "names": ["-v", "--volumes"], "arg": "none", "description": "Remove named volumes" }
+          ]
+        },
+        "logs": {
+          "description": "View output from containers",
+          "flags": [
+            { "names": ["-f", "--follow"], "arg": "none", "description": "Follow log output" }
+          ]
+        }
+      }
+    }
+  }
+}

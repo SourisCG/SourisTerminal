@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "command": "git",
+  "description": "Custom git override",
+  "subcommands": {
+    "my-alias": {
+      "description": "Team custom git workflow alias",
+      "flags": [
+        { "names": ["--dry-run"], "arg": "none", "description": "Preview changes only" }
+      ]
+    }
+  }
+}

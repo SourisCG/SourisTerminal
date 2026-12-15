@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "command": "kubectl",
+  "description": "Kubernetes command-line interface",
+  "flags": [
+    { "names": ["-n", "--namespace"], "arg": "string", "description": "Target Kubernetes namespace" },
+    { "names": ["--context"], "arg": "string", "description": "Kubeconfig context name" },
+    { "names": ["--kubeconfig"], "arg": "file", "description": "Path to kubeconfig file" }
+  ],
+  "subcommands": {
+    "get": {
+      "description": "Display one or many resources",
+      "flags": [
+        { "names": ["-A", "--all-namespaces"], "arg": "none", "description": "List across all namespaces" },
+        {
+          "names": ["-o", "--output"],
+          "arg": "choice",
+          "choices": [
+            { "value": "wide", "description": "Plain text with extra columns" },
+            { "value": "yaml", "description": "YAML formatted API object" },
+            { "value": "json", "description": "JSON formatted API object" },
+            { "value": "name", "description": "Print only resource names" }
+          ],
+          "description": "Output format"
+        }
+      ],
+      "args": [
+        {
+          "type": "choice",
+          "choices": [
+            { "value": "pods", "description": "Pod workloads" },
+            { "value": "services", "description": "Network services" },
+            { "value": "deployments", "description": "Deployment controllers" },
+            { "value": "nodes", "description": "Cluster nodes" },
+            { "value": "namespaces", "description": "Cluster namespaces" }
+          ]
+        }
+      ]
+    },
+    "apply": {
+      "description": "Apply a configuration to a resource by file name",
+      "flags": [
+        { "names": ["-f", "--filename"], "arg": "file", "description": "Manifest file or directory" }
+      ]
+    },
+    "logs": {
+      "description": "Print the logs for a container in a pod",
+      "flags": [
+        { "names": ["-f", "--follow"], "arg": "none", "description": "Stream logs continuously" },
+        { "names": ["--tail"], "arg": "string", "description": "Lines of recent log file to display" }
+      ]
+    },
+    "describe": {
+      "description": "Show details of a specific resource or group of resources"
+    }
+  }
+}

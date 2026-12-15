@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "command": "cargo",
+  "description": "Rust package manager and build tool",
+  "flags": [
+    { "names": ["--manifest-path"], "arg": "file", "description": "Path to Cargo.toml" },
+    { "names": ["--locked"], "arg": "none", "description": "Assert that Cargo.lock remains unchanged" },
+    { "names": ["--offline"], "arg": "none", "description": "Run without accessing the network" }
+  ],
+  "subcommands": {
+    "build": {
+      "description": "Compile the current package or workspace",
+      "flags": [
+        { "names": ["--release"], "arg": "none", "description": "Build artifacts in release mode with optimizations" },
+        { "names": ["--workspace"], "arg": "none", "description": "Build all packages in the workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to build" },
+        { "names": ["--all-targets"], "arg": "none", "description": "Build all targets (lib, bins, tests, benches)" }
+      ]
+    },
+    "test": {
+      "description": "Execute unit and integration tests",
+      "flags": [
+        { "names": ["--workspace"], "arg": "none", "description": "Test all packages in the workspace" },
+        { "names": ["-p", "--package"], "arg": "string", "description": "Package to run tests for" },
+        { "names": ["--nocapture"], "arg": "none", "description": "Display test stdout/stderr output" }
+      ]
+    },
+    "check": {
+      "description": "Analyze the current package and report errors without building binaries",
+      "flags": [
+        { "names": ["--workspace"], "arg": "none", "description": "Check all packages in the workspace" },
+        { "names": ["--all-targets"], "arg": "none", "description": "Check all targets" }
+      ]
+    },
+    "clippy": {
+      "description": "Run Rust Clippy lint checks",
+      "flags": [
+        { "names": ["--workspace"], "arg": "none", "description": "Lint all packages in the workspace" },
+        { "names": ["--all-targets"], "arg": "none", "description": "Lint all targets" },
+        { "names": ["--fix"], "arg": "none", "description": "Automatically apply lint suggestions" }
+      ]
+    },
+    "fmt": {
+      "description": "Format Rust source code with rustfmt",
+      "flags": [
+        { "names": ["--all"], "arg": "none", "description": "Format all workspace packages" },
+        { "names": ["--check"], "arg": "none", "description": "Exit with error if formatting differs" }
+      ]
+    },
+    "run": {
+      "description": "Run a binary or example of the local package",
+      "flags": [
+        { "names": ["--bin"], "arg": "string", "description": "Name of the binary target to run" },
+        { "names": ["--release"], "arg": "none", "description": "Run with release optimizations" }
+      ]
+    },
+    "bench": {
+      "description": "Execute benchmarks of a local package",
+      "flags": [
+        { "names": ["--workspace"], "arg": "none", "description": "Benchmark all packages in the workspace" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "command": "git",
+  "description": "Distributed version control system",
+  "flags": [
+    { "names": ["-C"], "arg": "directory", "description": "Run as if git was started in the given path" },
+    { "names": ["--version", "-v"], "arg": "none", "description": "Print the git suite version" },
+    { "names": ["--no-pager"], "arg": "none", "description": "Do not pipe git output into a pager" }
+  ],
+  "subcommands": {
+    "status": {
+      "description": "Show the working tree status",
+      "flags": [
+        { "names": ["-s", "--short"], "arg": "none", "description": "Give output in short format" },
+        { "names": ["-b", "--branch"], "arg": "none", "description": "Show branch and tracking info" }
+      ]
+    },
+    "commit": {
+      "description": "Record changes to the repository",
+      "flags": [
+        { "names": ["-m", "--message"], "arg": "string", "description": "Use the given message as commit message" },
+        { "names": ["--amend"], "arg": "none", "description": "Amend the tip of the current branch" },
+        { "names": ["-a", "--all"], "arg": "none", "description": "Automatically stage modified and deleted files" },
+        { "names": ["--no-verify"], "arg": "none", "description": "Bypass pre-commit and commit-msg hooks" }
+      ],
+      "args": [{ "type": "file" }]
+    },
+    "checkout": {
+      "description": "Switch branches or restore working tree files",
+      "flags": [
+        { "names": ["-b"], "arg": "string", "description": "Create and switch to a new branch" },
+        { "names": ["-f", "--force"], "arg": "none", "description": "Proceed even if index or working tree differs" }
+      ],
+      "args": [{ "type": "file" }]
+    },
+    "switch": {
+      "description": "Switch branches",
+      "flags": [
+        { "names": ["-c", "--create"], "arg": "string", "description": "Create a new branch and switch to it" },
+        { "names": ["-d", "--detach"], "arg": "none", "description": "Switch to a commit in detached HEAD state" }
+      ]
+    },
+    "diff": {
+      "description": "Show changes between commits, commit and working tree, etc.",
+      "flags": [
+        { "names": ["--staged", "--cached"], "arg": "none", "description": "View changes staged for the next commit" },
+        { "names": ["--stat"], "arg": "none", "description": "Generate a diffstat" }
+      ],
+      "args": [{ "type": "file" }]
+    },
+    "log": {
+      "description": "Show commit logs",
+      "flags": [
+        { "names": ["--oneline"], "arg": "none", "description": "Condense each commit to a single line" },
+        { "names": ["--graph"], "arg": "none", "description": "Draw a text-based graphical commit history" },
+        { "names": ["-n", "--max-count"], "arg": "string", "description": "Limit the number of commits to output" }
+      ]
+    },
+    "add": {
+      "description": "Add file contents to the index",
+      "flags": [
+        { "names": ["-A", "--all"], "arg": "none", "description": "Stage all changes across the working tree" },
+        { "names": ["-p", "--patch"], "arg": "none", "description": "Interactively choose hunks to stage" }
+      ],
+      "args": [{ "type": "file" }]
+    },
+    "push": {
+      "description": "Update remote refs along with associated objects",
+      "flags": [
+        { "names": ["-u", "--set-upstream"], "arg": "none", "description": "Add upstream tracking reference" },
+        { "names": ["--force-with-lease"], "arg": "none", "description": "Force push only if remote ref matches expectation" }
+      ]
+    },
+    "pull": {
+      "description": "Fetch from and integrate with another repository or branch",
+      "flags": [
+        { "names": ["--rebase"], "arg": "none", "description": "Rebase current branch on top of upstream" },
+        { "names": ["--ff-only"], "arg": "none", "description": "Refuse to merge unless fast-forward is possible" }
+      ]
+    }
+  }
+}

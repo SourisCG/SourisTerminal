@@ -5725,6 +5725,8 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "serde",
+ "souris-command-history",
+ "souris-completion",
  "souris-i18n",
  "souris-shell-integration",
  "souris-terminal-core",
@@ -5776,6 +5778,7 @@ dependencies = [
  "souris-line-editor",
  "souris-shell-integration",
  "souris-terminal-core",
+ "tempfile",
  "thiserror 2.0.21",
  "tracing",
 ]

@@ -22,3 +22,6 @@ souris-shell-integration.workspace = true
 souris-terminal-core.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

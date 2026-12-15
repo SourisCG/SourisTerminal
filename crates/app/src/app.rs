@@ -6,9 +6,13 @@ pub mod config;
 pub mod keybindings;
 pub mod platform;
 
+use std::sync::Arc;
+
 use gpui::{
     App, Bounds, QuitMode, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size,
 };
+use souris_command_history::{HistoryConfig, HistoryStore};
+use souris_completion::{CompletionEngine, SpecRegistry};
 use souris_i18n::{I18n, MessageId};
 use souris_shell_integration::ShellKind;
 use souris_terminal_core::pty::session::PtySessionConfig;
@@ -18,7 +22,8 @@ use souris_ui::{RootViewOptions, SourisRootView};
 
 use crate::config::AppConfig;
 
-/// Initializes tracing, loads config + i18n, and launches the GPUI window.
+/// Initializes tracing, loads config + i18n + history + completion specs,
+/// and launches the GPUI window.
 pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>> {
     platform::init_platform();
 
@@ -36,6 +41,38 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         _ => ShellKind::detect_default().0,
     };
 
+    let history = Arc::new(
+        match HistoryStore::open(HistoryConfig {
+            enabled: cfg.history_enabled,
+            db_path: None,
+            max_entries: cfg.history_max_entries,
+        }) {
+            Ok(store) => store,
+            Err(err) => {
+                tracing::warn!(error = %err, "command history unavailable; falling back to session-only memory");
+                HistoryStore::disabled()
+            }
+        },
+    );
+
+    let user_specs_dir = SpecRegistry::default_user_specs_dir();
+    let (spec_registry, spec_errors) = SpecRegistry::load_with_user_dir(user_specs_dir.as_deref());
+    for err in &spec_errors {
+        let localized = i18n.t_args(
+            MessageId::ErrorSpecInvalid,
+            &[
+                ("file", err.file_name().to_owned()),
+                ("reason", err.to_string()),
+            ],
+        );
+        tracing::warn!("{localized}");
+    }
+    let completion = Arc::new(CompletionEngine::new(
+        Arc::clone(&history),
+        spec_registry,
+        spec_errors,
+    ));
+
     let session_config = PtySessionConfig {
         scrollback_lines: cfg.scrollback_lines,
         clipboard_policy: cfg.clipboard_policy(),
@@ -48,6 +85,8 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         font_size: cfg.font_size,
         shell_program,
         session_config,
+        history,
+        completion,
     };
 
     gpui_platform::application()

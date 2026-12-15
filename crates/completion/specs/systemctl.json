@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "command": "systemctl",
+  "description": "Control the systemd system and service manager",
+  "flags": [
+    { "names": ["--user"], "arg": "none", "description": "Talk to the service manager of the calling user" },
+    { "names": ["--no-pager"], "arg": "none", "description": "Do not pipe output into a pager" }
+  ],
+  "subcommands": {
+    "status": { "description": "Show terse runtime status information about units" },
+    "start": { "description": "Start (activate) one or more units" },
+    "stop": { "description": "Stop (deactivate) one or more units" },
+    "restart": { "description": "Stop and then start one or more units" },
+    "enable": { "description": "Enable one or more units" },
+    "disable": { "description": "Disable one or more units" },
+    "daemon-reload": { "description": "Reload systemd manager configuration" }
+  }
+}

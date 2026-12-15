@@ -2,16 +2,32 @@
 
 > [Versión en español](../es/line-editor-and-blocks.md)
 
-## Prompt State Machine & Blocks
+## Prompt State Machine & Command Blocks
 
-- Styled prompt cells captured between `OSC 133;A` and `OSC 133;B` are re-rendered in the custom block header; the underlying A→C grid rows are masked so there is no duplicate prompt echo.
-- Each command execution creates a `CommandBlock` recording the captured prompt, sanitized command line, working directory, start time, duration, exit code, and output row span.
+`PromptStateMachine` (`crates/terminal-core/src/prompt/state_machine.rs`) transitions cleanly across:
 
-## Pure-Rust Line Editor & Up/Down History Navigation
+```
+Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting → Running (133;C..D) → Raw/PromptReady
+```
 
-`crates/line-editor` implements Unicode grapheme-aware editing, cursor/selection, local undo/redo, Emacs kill ring, cell-width wrapping, IME composition, and classic Up/Down history navigation:
-- **When buffer is empty** (or navigating an unmodified recalled history entry) and the completion popup is closed, **Up** recalls older commands in recency order (`last_used_at` DESC, deduplicated) and **Down** steps forward back to the empty buffer.
-- **When text is typed manually or a recalled entry is edited**, Up/Down stop browsing history (moving vertically across lines in multiline input or doing nothing in single-line input).
-- **When the completion popup is open**, Up/Down navigate completion suggestions with higher priority than history.
+- **Strict activation guard**: `editor_active()` is `true` **only** when state is `PromptReady`, integration markers were observed, and the alternate screen buffer is inactive.
+- **Prompt capture & A→C hiding**: Styled cells rendered between `133;A` and `133;B` are captured for display in the custom composer/block header while the underlying A→C rows are masked (`hidden_by_prompt_overlay`) so the shell echo is not duplicated.
+- **Blocks**: `CommandBlockList` records each command's sanitized text, CWD, captured prompt, start timestamp, elapsed duration, exit code (`Succeeded`, `Failed(code)`, `CompletedUnknown`), and output row span. Block headers render localized exit badges, durations, and one-click Copy Command controls.
+- **Cancellation & EOF**: Pressing `Ctrl+C` at the prompt clears the local buffer, cancels pending submission, and sends `0x03` to the shell. Pressing `Ctrl+D` with an empty buffer forwards `0x04` (EOF).
 
-*Full editing commands and UI integration are expanded in Phases 3 and 5.*
+## Pure-Rust Line Editor (`crates/line-editor`)
+
+`LineEditor` has zero GPUI dependencies and supports:
+- Unicode grapheme-cluster editing (`unicode-segmentation`), word boundaries, and selection.
+- Local bounded undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`).
+- Emacs kill ring (`Ctrl+K`, `Ctrl+U`, `Ctrl+W`, `Ctrl+Y` yank, `Alt+Y` yank-pop).
+- Terminal cell-width wrapping (`unicode-width`, CJK double-width, combining marks, ZWJ emoji) and IME preedit composition.
+- Multiline editing (`Shift+Enter` inserts `\n`; `Enter` submits via per-shell strategy).
+
+## Up/Down Command History Navigation
+
+`LineEditor::handle_vertical_key` implements classic shell Up/Down recency navigation:
+1. **Popup priority**: When the completion popup is open, **Up/Down** always navigate popup suggestions and never modify the prompt via history.
+2. **Empty buffer or unmodified recalled entry**: Pressing **Up** loads older commands ordered by recency (`last_used_at` DESC, deduplicated). Pressing **Down** steps toward newer entries and restores the empty buffer after stepping past the most recent command.
+3. **Manual typing or edited recall**: Once the user types manually or edits a recalled command, **Up/Down** stop navigating history — moving the cursor across lines in multiline input or acting as a no-op in single-line input.
+4. **Persistence & fallback**: Uses persistent SQLite recency queries when history is enabled (Phase 5) and automatically falls back to in-memory `SessionHistory` with identical semantics when persistent history is disabled.

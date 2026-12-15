@@ -5774,6 +5774,7 @@ dependencies = [
  "souris-completion",
  "souris-i18n",
  "souris-line-editor",
+ "souris-shell-integration",
  "souris-terminal-core",
  "thiserror 2.0.21",
  "tracing",

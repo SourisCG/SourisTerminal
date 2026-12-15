@@ -1,4 +1,4 @@
-//! Embedded shell integration scripts (expanded in Phase 3).
+//! Embedded shell integration scripts bundled into the binary.
 
 pub const BASH_INTEGRATION: &str = include_str!("../scripts/bash/integration.sh");
 pub const ZSH_INTEGRATION: &str = include_str!("../scripts/zsh/integration.zsh");

@@ -4,14 +4,30 @@
 
 ## Máquina de estados del prompt y bloques
 
-- Las celdas estilizadas del prompt capturadas entre `OSC 133;A` y `OSC 133;B` se renderizan en la cabecera propia del bloque; las filas A→C subyacentes de la rejilla se ocultan para evitar eco duplicado.
-- Cada ejecución crea un `CommandBlock` que guarda el prompt capturado, el comando saneado, directorio de trabajo, hora de inicio, duración, código de salida y rango de filas de salida.
+`PromptStateMachine` (`crates/terminal-core/src/prompt/state_machine.rs`) gestiona las transiciones:
 
-## Editor puro en Rust y navegación de historial con ↑/↓
+```
+Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting → Running (133;C..D) → Raw/PromptReady
+```
 
-`crates/line-editor` implementa edición por graphemes Unicode, cursor/selección, undo/redo local, kill ring, wrapping por celdas, composición IME y navegación clásica con ↑/↓:
-- **Cuando el buffer está vacío** (o navegando una entrada recuperada sin modificar) y el popup de autocompletado está cerrado, **↑** carga comandos anteriores por recencia (`last_used_at` DESC, deduplicado) y **↓** avanza hacia los más recientes hasta devolver el buffer vacío.
-- **Si el usuario escribe texto manualmente o edita una entrada recuperada**, ↑/↓ dejan de navegar el historial (mueven el cursor verticalmente en multilínea o no hacen nada en línea simple).
-- **Si el popup de autocompletado está abierto**, ↑/↓ navegan las sugerencias del popup con prioridad sobre el historial.
+- **Guardia estricta de activación**: `editor_active()` devuelve `true` **únicamente** en estado `PromptReady`, con integración detectada y sin pantalla alterna.
+- **Captura de prompt y ocultado A→C**: Las celdas estilizadas entre `133;A` y `133;B` se capturan para mostrarlas en la cabecera propia mientras las filas A→C subyacentes se ocultan (`hidden_by_prompt_overlay`) para evitar eco duplicado.
+- **Bloques**: `CommandBlockList` registra texto saneado, CWD, prompt capturado, hora de inicio, duración, código de salida (`Succeeded`, `Failed(code)`, `CompletedUnknown`) y rango de filas de salida. Las cabeceras muestran badges localizados de salida, duración y botón de copiar comando.
+- **Cancelación y EOF**: `Ctrl+C` en el prompt limpia el buffer local, cancela el envío pendiente y envía `0x03` al shell. `Ctrl+D` con buffer vacío reenvía `0x04` (EOF).
 
-*Los comandos completos de edición e integración en UI se expanden en las fases 3 y 5.*
+## Editor de línea en Rust puro (`crates/line-editor`)
+
+`LineEditor` no depende de GPUI e incluye:
+- Edición por graphemes Unicode (`unicode-segmentation`), movimiento por palabras y selección.
+- Pila local acotada de undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`).
+- Kill ring estilo Emacs (`Ctrl+K`, `Ctrl+U`, `Ctrl+W`, `Ctrl+Y` yank, `Alt+Y` yank-pop).
+- Wrapping por ancho de celdas (`unicode-width`, CJK doble ancho, marcas combinadas, emoji ZWJ) y preedit IME.
+- Edición multilínea (`Shift+Enter` inserta `\n`; `Enter` envía usando la estrategia del shell).
+
+## Navegación del historial con ↑/↓
+
+`LineEditor::handle_vertical_key` implementa el comportamiento clásico de shell por recencia:
+1. **Prioridad del popup**: Si el popup de autocompletado está abierto, **↑/↓** navegan las sugerencias del popup y nunca disparan el historial.
+2. **Buffer vacío o entrada recuperada sin editar**: **↑** carga comandos anteriores por recencia (`last_used_at` DESC, deduplicado). **↓** avanza hacia entradas más recientes y al pasar la más reciente restaura el buffer vacío.
+3. **Texto manual o entrada editada**: En cuanto el usuario escribe manualmente o modifica una entrada recuperada, **↑/↓** dejan de navegar el historial (mueven el cursor entre líneas en multilínea o no hacen nada en línea simple).
+4. **Persistencia y fallback**: Usa consultas de recientes del historial SQLite cuando está habilitado (Fase 5) y recurre automáticamente a `SessionHistory` en memoria con la misma semántica cuando el historial persistente está desactivado.

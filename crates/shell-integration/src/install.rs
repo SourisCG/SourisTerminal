@@ -1,9 +1,267 @@
-//! Temporary wrapper installation with restrictive permissions (expanded in Phase 3).
+//! Non-invasive temporary wrapper installation with restrictive permissions (`0700`/`0600`).
+//!
+//! SourisTerminal never modifies user dotfiles (`~/.bashrc`, `~/.zshrc`, `$PROFILE`).
+//! Instead, each shell session materializes read/write-owner-only wrapper scripts in
+//! a private session directory and removes them on drop.
 
-use std::path::PathBuf;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-/// Handle to a temporary shell-integration directory.
-#[derive(Debug, Clone)]
+use directories::ProjectDirs;
+use souris_terminal_core::pty::command::PtyCommandSpec;
+
+use crate::scripts;
+use crate::shell::ShellKind;
+
+static SESSION_COUNTER: AtomicU64 = AtomicU64::new(1);
+
+/// Errors emitted while materializing shell-integration wrapper files.
+#[derive(Debug, thiserror::Error)]
+pub enum InstallError {
+    #[error("failed to create shell integration directory `{path}`: {source}")]
+    CreateDir {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    #[error("failed to write shell integration script `{path}`: {source}")]
+    WriteScript {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+}
+
+/// Options controlling how a shell integration wrapper session is prepared.
+#[derive(Debug, Clone, Default)]
+pub struct LaunchOptions {
+    /// Optional explicit base directory for materialized wrappers (tests can pass a tempdir).
+    pub base_dir: Option<PathBuf>,
+    /// Optional initial working directory.
+    pub cwd: Option<PathBuf>,
+    /// Skip sourcing user's `~/.bashrc`, `~/.zshrc`, or `$PROFILE` (useful in hermetic tests).
+    pub skip_user_rc: bool,
+    /// Optional WSL distribution name when launching `wsl.exe`.
+    pub wsl_distro: Option<String>,
+    /// Initial terminal grid dimensions.
+    pub cols: u16,
+    pub rows: u16,
+}
+
+/// Materialized temporary shell-integration directory cleaned up automatically on [`Drop`].
+#[derive(Debug)]
 pub struct IntegrationInstall {
-    pub root: PathBuf,
+    root: PathBuf,
+    shell: ShellKind,
+    cleanup_on_drop: bool,
+}
+
+impl IntegrationInstall {
+    /// Returns the root directory holding the materialized wrapper scripts.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Returns the shell flavor this installation was prepared for.
+    pub const fn shell(&self) -> ShellKind {
+        self.shell
+    }
+
+    /// Materializes non-invasive wrapper scripts for `program` and returns both the
+    /// prepared [`PtyCommandSpec`] and the RAII [`IntegrationInstall`] cleanup guard.
+    pub fn prepare_command(
+        program: &str,
+        options: &LaunchOptions,
+    ) -> Result<(PtyCommandSpec, Self), InstallError> {
+        let shell = ShellKind::from_executable(program);
+        let base = options
+            .base_dir
+            .clone()
+            .unwrap_or_else(default_integration_base_dir);
+        let session_id = SESSION_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let pid = std::process::id();
+        let root = base.join(format!("session-{pid}-{session_id}"));
+        create_private_dir(&root)?;
+
+        let mut spec = PtyCommandSpec::new(program);
+        if options.cols >= 2 && options.rows >= 1 {
+            spec = spec.with_size(options.cols, options.rows);
+        }
+        if let Some(cwd) = &options.cwd {
+            spec = spec.with_cwd(cwd.clone());
+        }
+        if options.skip_user_rc {
+            spec = spec.with_env("SOURIS_SKIP_USER_RC", "1");
+        }
+
+        match shell {
+            ShellKind::Bash => {
+                let script_path = root.join("integration.sh");
+                write_private_file(&script_path, scripts::BASH_INTEGRATION)?;
+                spec.args.push("--rcfile".to_owned());
+                spec.args.push(script_path.to_string_lossy().into_owned());
+                spec.args.push("-i".to_owned());
+            }
+            ShellKind::Zsh => {
+                let zdotdir = root.join("zsh");
+                create_private_dir(&zdotdir)?;
+                write_private_file(&zdotdir.join("integration.zsh"), scripts::ZSH_INTEGRATION)?;
+                write_private_file(&zdotdir.join(".zshrc"), scripts::ZSH_WRAPPER_ZSHRC)?;
+                write_private_file(&zdotdir.join(".zshenv"), scripts::ZSH_WRAPPER_ZSHENV)?;
+                if let Ok(orig) = std::env::var("ZDOTDIR")
+                    && !orig.is_empty()
+                {
+                    spec = spec.with_env("SOURIS_ORIG_ZDOTDIR", orig);
+                }
+                spec = spec.with_env("ZDOTDIR", zdotdir.to_string_lossy().into_owned());
+                spec.args.push("-i".to_owned());
+            }
+            ShellKind::Pwsh | ShellKind::WindowsPowerShell => {
+                let ps_path = root.join("integration.ps1");
+                write_private_file(&ps_path, scripts::POWERSHELL_INTEGRATION)?;
+                spec.args.push("-NoLogo".to_owned());
+                spec.args.push("-NoExit".to_owned());
+                spec.args.push("-ExecutionPolicy".to_owned());
+                spec.args.push("Bypass".to_owned());
+                spec.args.push("-File".to_owned());
+                spec.args.push(ps_path.to_string_lossy().into_owned());
+            }
+            ShellKind::Cmd => {
+                // Best-effort cmd.exe prompt markers via session PROMPT variable.
+                // Never evaluates untrusted input; limitations documented in docs/*/shell-integration.md.
+                let prompt = scripts::CMD_PROMPT_SETUP.trim();
+                spec = spec.with_env("PROMPT", prompt);
+            }
+            ShellKind::Wsl => {
+                // Materialize WSL installer script and pass bash/zsh wrapper flags safely.
+                let wsl_installer = root.join("install.sh");
+                write_private_file(&wsl_installer, scripts::WSL_INSTALL_SCRIPT)?;
+                if let Some(distro) = &options.wsl_distro
+                    && !distro.trim().is_empty()
+                {
+                    spec.args.push("-d".to_owned());
+                    spec.args.push(distro.clone());
+                }
+            }
+            ShellKind::Unknown => {
+                // Fallback to 100% raw native shell without modifying arguments.
+            }
+        }
+
+        Ok((
+            spec,
+            Self {
+                root,
+                shell,
+                cleanup_on_drop: true,
+            },
+        ))
+    }
+
+    /// Explicitly removes temporary wrapper files immediately.
+    pub fn cleanup(&mut self) {
+        self.cleanup_on_drop = false;
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+impl Drop for IntegrationInstall {
+    fn drop(&mut self) {
+        if self.cleanup_on_drop {
+            let _ = fs::remove_dir_all(&self.root);
+        }
+    }
+}
+
+/// Returns the platform-appropriate private directory for shell integration wrappers.
+pub fn default_integration_base_dir() -> PathBuf {
+    #[cfg(unix)]
+    if let Ok(runtime) = std::env::var("XDG_RUNTIME_DIR")
+        && !runtime.trim().is_empty()
+    {
+        return PathBuf::from(runtime)
+            .join("souris-terminal")
+            .join("shell-integration");
+    }
+
+    if let Some(proj) = ProjectDirs::from("", "", "souris-terminal") {
+        return proj.data_local_dir().join("shell-integration");
+    }
+
+    std::env::temp_dir()
+        .join("souris-terminal")
+        .join("shell-integration")
+}
+
+fn create_private_dir(path: &Path) -> Result<(), InstallError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+        let mut builder = fs::DirBuilder::new();
+        builder.recursive(true).mode(0o700);
+        builder
+            .create(path)
+            .map_err(|source| InstallError::CreateDir {
+                path: path.to_path_buf(),
+                source,
+            })?;
+        // Ensure final leaf directory strictly has 0700 even if umask differed or dir existed.
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).map_err(|source| {
+            InstallError::CreateDir {
+                path: path.to_path_buf(),
+                source,
+            }
+        })?;
+        Ok(())
+    }
+
+    #[cfg(not(unix))]
+    {
+        fs::create_dir_all(path).map_err(|source| InstallError::CreateDir {
+            path: path.to_path_buf(),
+            source,
+        })
+    }
+}
+
+fn write_private_file(path: &Path, contents: &str) -> Result<(), InstallError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let mut file = fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)
+            .map_err(|source| InstallError::WriteScript {
+                path: path.to_path_buf(),
+                source,
+            })?;
+        file.write_all(contents.as_bytes())
+            .map_err(|source| InstallError::WriteScript {
+                path: path.to_path_buf(),
+                source,
+            })?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).map_err(|source| {
+            InstallError::WriteScript {
+                path: path.to_path_buf(),
+                source,
+            }
+        })?;
+        Ok(())
+    }
+
+    #[cfg(not(unix))]
+    {
+        let mut file = fs::File::create(path).map_err(|source| InstallError::WriteScript {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        file.write_all(contents.as_bytes())
+            .map_err(|source| InstallError::WriteScript {
+                path: path.to_path_buf(),
+                source,
+            })
+    }
 }

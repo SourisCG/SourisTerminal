@@ -16,6 +16,7 @@ pub mod theme;
 
 use gpui::{Context, Entity, IntoElement, Render, Window, div, prelude::*, px};
 use souris_i18n::{I18n, Locale, MessageId};
+use souris_shell_integration::IntegrationInstall;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
@@ -23,12 +24,13 @@ use crate::terminal::view::TerminalView;
 use crate::theme::{Theme, ThemePreset};
 
 /// Initial launch options passed from `souris-terminal` (`app`) into [`SourisRootView`].
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct RootViewOptions {
     pub theme_preset: ThemePreset,
     pub font_family: String,
     pub font_size: f32,
     pub command_spec: PtyCommandSpec,
+    pub integration_guard: Option<IntegrationInstall>,
     pub session_config: PtySessionConfig,
 }
 
@@ -58,6 +60,7 @@ impl SourisRootView {
         let terminal = cx.new(|cx| {
             TerminalView::new(
                 options.command_spec,
+                options.integration_guard,
                 options.session_config,
                 term_theme,
                 term_i18n,

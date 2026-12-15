@@ -1,11 +1,6 @@
-//! Interactive GPUI `TerminalView` bound to a dedicated-thread [`PtySession`].
-//!
-//! Features:
-//! - Event-driven coalesced repaints (0% CPU while idle; awaits `flume` wake channel).
-//! - Full raw keyboard (`on_key_down` + `on_key_up`), mouse, scroll wheel, focus,
-//!   and sanitized bracketed paste forwarding.
-//! - Mouse drag / double-click / triple-click selection and clipboard copy/paste.
-//! - Live zoom & DPI scale factor metric recalculation + PTY resize.
+//! Interactive GPUI `TerminalView` bound to a dedicated-thread [`PtySession`],
+//! optional non-invasive shell integration, Warp-style command block header,
+//! and custom [`LineEditor`] strictly gated on `PromptReady`.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -17,15 +12,21 @@ use gpui::{
     ScrollDelta, ScrollEvent, Window, div, prelude::*, px,
 };
 use souris_i18n::{I18n, MessageId};
+use souris_line_editor::{LineEditor, VerticalDirection};
+use souris_shell_integration::{IntegrationInstall, ShellKind};
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
     MouseButton, MouseEventKind, MouseInput, encode_mouse, mouse_reporting_active,
 };
-use souris_terminal_core::input::paste::encode_paste;
+use souris_terminal_core::input::paste::{
+    ShellPasteStrategy, encode_command_submission, encode_paste,
+};
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
+use crate::blocks::header::render_block_header;
+use crate::editor::view::render_prompt_composer;
 use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement};
 use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
@@ -38,11 +39,15 @@ use crate::theme::Theme;
 
 type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
 
-/// Live terminal view owning a PTY session and GPU grid cache.
+/// Live terminal pane view owning a PTY session, shell integration guard,
+/// custom prompt line editor, and GPU grid shaping cache.
 pub struct TerminalView {
     session: Option<PtySession>,
+    _integration_guard: Option<IntegrationInstall>,
+    shell_kind: ShellKind,
     spawn_error: Option<String>,
     snapshot: Arc<GridSnapshot>,
+    editor: LineEditor,
     theme: Theme,
     i18n: I18n,
     font_family: String,
@@ -60,6 +65,7 @@ pub struct TerminalView {
 impl std::fmt::Debug for TerminalView {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TerminalView")
+            .field("shell_kind", &self.shell_kind)
             .field("grid_dims", &self.grid_dims)
             .field("focused", &self.focused)
             .finish_non_exhaustive()
@@ -71,6 +77,7 @@ impl TerminalView {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         spec: PtyCommandSpec,
+        integration_guard: Option<IntegrationInstall>,
         session_config: PtySessionConfig,
         theme: Theme,
         i18n: I18n,
@@ -78,6 +85,10 @@ impl TerminalView {
         base_font_size: f32,
         cx: &mut Context<Self>,
     ) -> Self {
+        let shell_kind = integration_guard.as_ref().map_or_else(
+            || ShellKind::from_executable(&spec.program),
+            IntegrationInstall::shell,
+        );
         let metrics = CellMetrics::compute(base_font_size, 0.6, 1.25, 1.0, 1.0);
         let grid_dims = GridDimensions {
             cols: usize::from(spec.cols.max(2)),
@@ -93,26 +104,7 @@ impl TerminalView {
         let (session, spawn_error, initial_snapshot) =
             match PtySession::spawn(spec, session_config, Some(wake_cb)) {
                 Ok(session) => {
-                    let fg = theme.foreground.to_rgb();
-                    let bg = theme.background.to_rgb();
-                    let cur = theme.cursor.to_rgb();
-                    session.set_theme_rgb(
-                        (
-                            (fg.r * 255.0) as u8,
-                            (fg.g * 255.0) as u8,
-                            (fg.b * 255.0) as u8,
-                        ),
-                        (
-                            (bg.r * 255.0) as u8,
-                            (bg.g * 255.0) as u8,
-                            (bg.b * 255.0) as u8,
-                        ),
-                        (
-                            (cur.r * 255.0) as u8,
-                            (cur.g * 255.0) as u8,
-                            (cur.b * 255.0) as u8,
-                        ),
-                    );
+                    apply_theme_rgb_to_session(&session, &theme);
                     let snap = session
                         .take_snapshot(true)
                         .expect("initial forced snapshot always returns");
@@ -139,8 +131,11 @@ impl TerminalView {
 
         Self {
             session,
+            _integration_guard: integration_guard,
+            shell_kind,
             spawn_error,
             snapshot: initial_snapshot,
+            editor: LineEditor::new(),
             theme,
             i18n,
             font_family,
@@ -159,26 +154,7 @@ impl TerminalView {
     /// Updates theme palette and clears the shaped glyph cache.
     pub fn set_theme(&mut self, theme: Theme, cx: &mut Context<Self>) {
         if let Some(session) = &self.session {
-            let fg = theme.foreground.to_rgb();
-            let bg = theme.background.to_rgb();
-            let cur = theme.cursor.to_rgb();
-            session.set_theme_rgb(
-                (
-                    (fg.r * 255.0) as u8,
-                    (fg.g * 255.0) as u8,
-                    (fg.b * 255.0) as u8,
-                ),
-                (
-                    (bg.r * 255.0) as u8,
-                    (bg.g * 255.0) as u8,
-                    (bg.b * 255.0) as u8,
-                ),
-                (
-                    (cur.r * 255.0) as u8,
-                    (cur.g * 255.0) as u8,
-                    (cur.b * 255.0) as u8,
-                ),
-            );
+            apply_theme_rgb_to_session(session, &theme);
         }
         self.theme = theme;
         self.text_cache.borrow_mut().clear();
@@ -218,6 +194,12 @@ impl TerminalView {
         self.snapshot.modes.alt_screen
     }
 
+    /// Returns `true` when the custom Warp-style prompt editor is currently active.
+    pub fn is_editor_active(&self) -> bool {
+        self.session.as_ref().is_some_and(PtySession::editor_active)
+            && !self.snapshot.modes.alt_screen
+    }
+
     /// Returns current PTY lifecycle state.
     pub fn session_state(&self) -> PtySessionState {
         self.session
@@ -230,8 +212,14 @@ impl TerminalView {
         self.session.as_ref().and_then(PtySession::title)
     }
 
-    /// Copies active grid selection to the OS clipboard.
+    /// Copies active grid selection (or editor selection) to the OS clipboard.
     pub fn copy_selection(&self, cx: &mut Context<Self>) {
+        if self.is_editor_active()
+            && let Some(selected) = self.editor.selected_text()
+        {
+            cx.write_to_clipboard(ClipboardItem::new_string(selected.to_owned()));
+            return;
+        }
         if let Some(sel) = self.selection {
             let text = sel.extract_text(&self.snapshot);
             if !text.is_empty() {
@@ -240,14 +228,22 @@ impl TerminalView {
         }
     }
 
-    /// Reads clipboard text, sanitizes it, and writes it to the PTY respecting bracketed paste.
-    pub fn paste_from_clipboard(&self, cx: &mut Context<Self>) {
-        let Some(session) = &self.session else {
+    /// Reads clipboard text, sanitizes it, and inserts into the prompt editor (when active)
+    /// or writes sanitized bracketed paste bytes directly to the PTY.
+    pub fn paste_from_clipboard(&mut self, cx: &mut Context<Self>) {
+        let Some(item) = cx.read_from_clipboard() else {
             return;
         };
-        if let Some(item) = cx.read_from_clipboard()
-            && let Some(text) = item.text()
-        {
+        let Some(text) = item.text() else {
+            return;
+        };
+        if self.is_editor_active() {
+            let clean = souris_terminal_core::input::paste::sanitize_paste(&text, true);
+            self.editor.insert_str(&clean);
+            cx.notify();
+            return;
+        }
+        if let Some(session) = &self.session {
             let encoded = encode_paste(&text, self.snapshot.modes.bracketed_paste);
             let _ = session.write_bytes(&encoded);
         }
@@ -260,6 +256,10 @@ impl TerminalView {
 
         for text in session.drain_clipboard_writes() {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
+        }
+
+        for executed in session.drain_executed_commands() {
+            self.editor.record_session_command(&executed);
         }
 
         if let Some(snap) = session.take_snapshot(false) {
@@ -337,7 +337,12 @@ impl TerminalView {
             }
         }
 
-        // Snap scrollback to bottom on typing.
+        // Route input to custom LineEditor ONLY in PromptReady (strict TUI invariant!).
+        if self.is_editor_active() && self.handle_editor_key_down(event, cx) {
+            return;
+        }
+
+        // Raw TUI / running-command / non-integrated passthrough mode.
         if self.snapshot.display_offset > 0
             && let Some(session) = &self.session
         {
@@ -353,7 +358,180 @@ impl TerminalView {
         }
     }
 
+    fn handle_editor_key_down(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) -> bool {
+        let mods = event.keystroke.modifiers;
+        let key = event.keystroke.key.as_str();
+        let shift = mods.shift;
+
+        // Ctrl+C cancels local prompt buffer AND sends SIGINT (0x03) to shell.
+        if mods.control && !mods.alt && !mods.shift && key == "c" {
+            self.editor.clear();
+            if let Some(session) = &self.session {
+                session.cancel_editor_prompt();
+                let _ = session.write_bytes(&[0x03]);
+            }
+            cx.notify();
+            return true;
+        }
+
+        // Ctrl+D on empty buffer forwards EOF (0x04) to the shell.
+        if mods.control && !mods.alt && !mods.shift && key == "d" && self.editor.is_empty() {
+            if let Some(session) = &self.session {
+                let _ = session.write_bytes(&[0x04]);
+            }
+            return true;
+        }
+
+        // Ctrl editing shortcuts inside prompt editor.
+        if mods.control && !mods.alt {
+            match key {
+                "a" if !shift => {
+                    self.editor.move_line_start(false);
+                    cx.notify();
+                    return true;
+                }
+                "e" if !shift => {
+                    self.editor.move_line_end(false);
+                    cx.notify();
+                    return true;
+                }
+                "k" if !shift => {
+                    self.editor.kill_to_line_end();
+                    cx.notify();
+                    return true;
+                }
+                "u" if !shift => {
+                    self.editor.kill_to_line_start();
+                    cx.notify();
+                    return true;
+                }
+                "w" if !shift => {
+                    self.editor.delete_word_backward();
+                    cx.notify();
+                    return true;
+                }
+                "y" if !shift => {
+                    self.editor.yank();
+                    cx.notify();
+                    return true;
+                }
+                "z" if !shift => {
+                    self.editor.undo();
+                    cx.notify();
+                    return true;
+                }
+                "z" if shift => {
+                    self.editor.redo();
+                    cx.notify();
+                    return true;
+                }
+                "left" => {
+                    self.editor.move_word_left(shift);
+                    cx.notify();
+                    return true;
+                }
+                "right" => {
+                    self.editor.move_word_right(shift);
+                    cx.notify();
+                    return true;
+                }
+                _ => {}
+            }
+        }
+
+        if mods.alt && !mods.control && key == "y" {
+            self.editor.yank_pop();
+            cx.notify();
+            return true;
+        }
+
+        match key {
+            "enter" | "return" => {
+                if shift {
+                    self.editor.insert_newline();
+                } else {
+                    let cmd = self.editor.take_submission();
+                    if let Some(session) = &self.session {
+                        let strategy: ShellPasteStrategy = self.shell_kind.paste_strategy();
+                        let wire = encode_command_submission(
+                            &cmd,
+                            self.snapshot.modes.bracketed_paste,
+                            strategy,
+                        );
+                        session.begin_editor_submit(cmd);
+                        let _ = session.write_bytes(&wire);
+                    }
+                }
+                cx.notify();
+                true
+            }
+            "up" => {
+                self.editor
+                    .handle_vertical_key(VerticalDirection::Up, false, None);
+                cx.notify();
+                true
+            }
+            "down" => {
+                self.editor
+                    .handle_vertical_key(VerticalDirection::Down, false, None);
+                cx.notify();
+                true
+            }
+            "left" => {
+                self.editor.move_left(shift);
+                cx.notify();
+                true
+            }
+            "right" => {
+                self.editor.move_right(shift);
+                cx.notify();
+                true
+            }
+            "home" => {
+                self.editor.move_line_start(shift);
+                cx.notify();
+                true
+            }
+            "end" => {
+                self.editor.move_line_end(shift);
+                cx.notify();
+                true
+            }
+            "backspace" => {
+                self.editor.backspace();
+                cx.notify();
+                true
+            }
+            "delete" => {
+                self.editor.delete_forward();
+                cx.notify();
+                true
+            }
+            "space" if !mods.control && !mods.alt => {
+                self.editor.insert_str(" ");
+                cx.notify();
+                true
+            }
+            _ => {
+                if !mods.control
+                    && !mods.alt
+                    && !mods.platform
+                    && let Some(text) = &event.keystroke.key_char
+                    && !text.is_empty()
+                {
+                    self.editor.insert_str(text);
+                    cx.notify();
+                    return true;
+                }
+                false
+            }
+        }
+    }
+
     fn handle_key_up(&mut self, event: &KeyUpEvent, _window: &mut Window, _cx: &mut Context<Self>) {
+        if self.is_editor_active() {
+            return;
+        }
         if let Some(input) = key_up_to_input(event)
             && let Some(bytes) = encode_key(&input, self.snapshot.modes)
             && let Some(session) = &self.session
@@ -388,7 +566,6 @@ impl TerminalView {
         let (col, row) = self.pointer_to_cell(event.position);
         let modes = self.snapshot.modes;
 
-        // Forward mouse to TUI unless user holds Shift to force local selection.
         if mouse_reporting_active(modes) && !event.modifiers.shift {
             if let Some(bytes) = encode_mouse(
                 MouseInput {
@@ -603,9 +780,11 @@ impl Render for TerminalView {
             })),
         );
 
-        div()
+        let mut root = div()
             .id("terminal-viewport")
             .track_focus(&self.focus_handle)
+            .flex()
+            .flex_col()
             .size_full()
             .bg(self.theme.background)
             .on_key_down(cx.listener(Self::handle_key_down))
@@ -620,10 +799,70 @@ impl Render for TerminalView {
             .on_mouse_up(GpuiMouseButton::Left, cx.listener(Self::handle_mouse_up))
             .on_mouse_up(GpuiMouseButton::Middle, cx.listener(Self::handle_mouse_up))
             .on_mouse_up(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_up))
-            .on_scroll(cx.listener(Self::handle_scroll_wheel))
-            .child(grid)
-            .into_any_element()
+            .on_scroll(cx.listener(Self::handle_scroll_wheel));
+
+        // Show latest Warp-style block header when not in alt-screen.
+        if !self.snapshot.modes.alt_screen
+            && let Some(session) = &self.session
+            && let Some(latest_block) = session.blocks().last()
+        {
+            let header = render_block_header(
+                latest_block,
+                &self.theme,
+                &self.i18n,
+                self.grid_dims.cols.saturating_sub(24).max(16),
+                cx,
+            );
+            root = root.child(header);
+        }
+
+        root = root.child(div().flex_1().size_full().child(grid));
+
+        // Mount custom prompt composer ONLY when strictly in PromptReady (never in raw TUI!).
+        if self.is_editor_active()
+            && let Some(session) = &self.session
+        {
+            let prompt_rows = session.captured_prompt_rows();
+            let cwd = session.cwd();
+            let is_cont = session.is_continuation();
+            let composer = render_prompt_composer(
+                &self.editor,
+                &prompt_rows,
+                cwd.as_deref(),
+                is_cont,
+                None,
+                self.grid_dims.cols,
+                &self.theme,
+                &self.i18n,
+            );
+            root = root.child(composer);
+        }
+
+        root.into_any_element()
     }
+}
+
+fn apply_theme_rgb_to_session(session: &PtySession, theme: &Theme) {
+    let fg = theme.foreground.to_rgb();
+    let bg = theme.background.to_rgb();
+    let cur = theme.cursor.to_rgb();
+    session.set_theme_rgb(
+        (
+            (fg.r * 255.0) as u8,
+            (fg.g * 255.0) as u8,
+            (fg.b * 255.0) as u8,
+        ),
+        (
+            (bg.r * 255.0) as u8,
+            (bg.g * 255.0) as u8,
+            (bg.b * 255.0) as u8,
+        ),
+        (
+            (cur.r * 255.0) as u8,
+            (cur.g * 255.0) as u8,
+            (cur.b * 255.0) as u8,
+        ),
+    );
 }
 
 fn empty_snapshot(cols: usize, rows: usize) -> GridSnapshot {

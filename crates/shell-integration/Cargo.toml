@@ -17,3 +17,19 @@ tracing.workspace = true
 [dev-dependencies]
 portable-pty.workspace = true
 tempfile.workspace = true
+
+[[test]]
+name = "shell_bash"
+path = "tests/shells/bash.rs"
+
+[[test]]
+name = "shell_zsh"
+path = "tests/shells/zsh.rs"
+
+[[test]]
+name = "shell_powershell"
+path = "tests/shells/powershell.rs"
+
+[[test]]
+name = "shell_cmd"
+path = "tests/shells/cmd.rs"

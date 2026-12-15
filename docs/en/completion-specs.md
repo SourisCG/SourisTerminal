@@ -27,7 +27,9 @@ Drop `.json` files in:
 - **Linux**: `~/.config/souris-terminal/completions/*.json`
 - **Windows**: `%APPDATA%\SourisTerminal\completions\*.json`
 
-User specs deep-merge on top of bundled specs (`git`, `cargo`, `docker`, `kubectl`, `npm`, `systemctl`) so you can add custom subcommands or flags without duplicating the entire file.
+User specs deep-merge on top of bundled specs (which cover 240+ commands across Linux/Windows shells and developer ecosystems) so you can add custom subcommands or flags without duplicating the entire file.
+
+Optional root fields: `kind` (`command`, `builtin`, `cmdlet`, `alias`), `shells` (`bash`, `zsh`, `pwsh`, `powershell`, `cmd`, `wsl-bash`, `wsl-zsh`, `wsl`), `platforms` (`linux`, `windows`, `wsl`) and `aliases`. Specs with `shells`/`platforms` are filtered against the detected pane shell before suggesting candidates.
 
 ### Schema Example
 
@@ -55,7 +57,7 @@ User specs deep-merge on top of bundled specs (`git`, `cargo`, `docker`, `kubect
 ### Security & Validation Guarantees
 
 - **Pure data only**: Specs never execute shell commands or scripts; unknown fields are strictly rejected (`#[serde(deny_unknown_fields)]`).
-- **Hard bounds**: Max file size `256 KiB`, max JSON nesting depth `16`, max subcommand depth `6`, max `2,000` entries per file, control/bidi characters stripped from descriptions.
+- **Hard bounds**: Max file size `512 KiB`, max JSON nesting depth `16`, max subcommand depth `6`, max `10,000` entries per file, control/bidi characters stripped from descriptions.
 - **Fault isolation**: Invalid user spec files emit a localized warning (`error-spec-invalid`) and are skipped without crashing the terminal.
 
 

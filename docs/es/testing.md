@@ -31,3 +31,10 @@
 | `vim` / `neovim` | Automático `vim` (`roundtrip_pty.rs`) | Manual / Windows y WSL | Pantalla alterna, modos insertar/normal, Escape, `:q!`, Kitty keyboard y escritura OSC 52. |
 | `htop` / `tmux` / `fzf` / `lazygit` / `ssh` | Lista de verificación manual | Manual / WSL | Ratón SGR/1002/1003, paso crudo de `Ctrl+C/B/W/R`, truecolor, caracteres de dibujo/anchos y reflow al redimensionar. |
 | `vttest` / `esctest2` | Ejecución opcional headless | Opcional | Respuestas a consultas VT (DA1/DA2/DSR/CPR/DECRQM/XTWINOPS/OSC 4/10/11/12). |
+
+
+## Perfiles de shell modificados y autocompletado por shell
+
+- `shell-integration/tests/shells/{bash,zsh}.rs` ejecutan fixtures PTY reales con `.bashrc` personalizado (`PROMPT_COMMAND` arrays/funciones/alias) y `.zshenv` que cambia `ZDOTDIR`.
+- `completion/tests/shell_filtering.rs` valida el corpus empaquetado de 240+ comandos y comprueba que los cmdlets de PowerShell nunca aparecen en bash/zsh, los builtins de cmd no aparecen en PowerShell y WSL bash oculta comandos exclusivos de Windows.
+- `ui/tests/input_routing.rs` verifica la normalización del keymap configurable y el aislamiento de teclas TUI en modo raw.

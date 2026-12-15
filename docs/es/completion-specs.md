@@ -27,7 +27,9 @@ Coloca archivos `.json` en:
 - **Linux**: `~/.config/souris-terminal/completions/*.json`
 - **Windows**: `%APPDATA%\SourisTerminal\completions\*.json`
 
-Las specs del usuario se fusionan sobre las empaquetadas (`git`, `cargo`, `docker`, `kubectl`, `npm`, `systemctl`) permitiendo extender comandos existentes sin duplicarlos.
+Las specs del usuario se fusionan sobre las empaquetadas (que cubren más de 240 comandos de shells Linux/Windows y ecosistemas de desarrollo) permitiendo extender comandos existentes sin duplicarlos.
+
+Campos raíz opcionales: `kind` (`command`, `builtin`, `cmdlet`, `alias`), `shells` (`bash`, `zsh`, `pwsh`, `powershell`, `cmd`, `wsl-bash`, `wsl-zsh`, `wsl`), `platforms` (`linux`, `windows`, `wsl`) y `aliases`. Las specs con `shells`/`platforms` se filtran según la shell detectada del panel antes de sugerir candidatos.
 
 ### Ejemplo de esquema
 
@@ -55,7 +57,7 @@ Las specs del usuario se fusionan sobre las empaquetadas (`git`, `cargo`, `docke
 ### Garantías de seguridad y validación
 
 - **Datos puros únicamente**: Las specs nunca ejecutan comandos ni scripts; los campos desconocidos se rechazan estrictamente (`#[serde(deny_unknown_fields)]`).
-- **Límites estrictos**: Tamaño máximo `256 KiB`, profundidad JSON máxima `16`, profundidad de subcomandos `6`, máximo `2,000` entradas por archivo y saneado de caracteres de control y bidi en descripciones.
+- **Límites estrictos**: Tamaño máximo `512 KiB`, profundidad JSON máxima `16`, profundidad de subcomandos `6`, máximo `10,000` entradas por archivo y saneado de caracteres de control y bidi en descripciones.
 - **Aislamiento de fallos**: Los archivos de usuario inválidos muestran un aviso localizado (`error-spec-invalid`) y se omiten sin cerrar la terminal.
 
 

@@ -40,3 +40,11 @@ cargo bench --bench parse --bench resize --bench prefix_ranking --bench completi
 perf record --call-graph dwarf cargo bench --bench parse -- --profile-time 5
 perf report
 ```
+
+
+## Notas de endurecimiento recientes
+
+- La superficie unificada estilo Warp renderiza el grid nativo como única vista del terminal, evitando instantáneas/tarjetas duplicadas de filas de salida y manteniendo selección/scrollback fieles.
+- Los resizes coalescionados del PTY programan ahora un flush diferido de 40 ms para aplicar siempre el tamaño final del arrastre aunque no lleguen más frames.
+- Las consultas de autocompletado llevan un `ShellContext` ligero por panel; el filtrado se hace en memoria sobre un registro de 240+ specs ya parseado, y los escaneos de rutas/PATH en segundo plano siguen fuera del hilo de UI con cancelación por generación.
+- Los directorios de herramientas del usuario (`~/.local/bin`, `~/.cargo/bin`, pnpm/go/deno/bun, `%APPDATA%\npm`) se incluyen en el índice de ejecutables para que instancias lanzadas desde el escritorio vean CLIs instalados por el perfil.

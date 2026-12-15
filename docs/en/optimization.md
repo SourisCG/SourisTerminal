@@ -40,3 +40,11 @@ cargo bench --bench parse --bench resize --bench prefix_ranking --bench completi
 perf record --call-graph dwarf cargo bench --bench parse -- --profile-time 5
 perf report
 ```
+
+
+## Latest Hardening Notes
+
+- The unified Warp-style surface renders the native grid as the only terminal view, avoiding duplicate output-row snapshots/cards and keeping selection/scrollback faithful.
+- Coalesced PTY resizes now schedule a 40 ms deferred flush so the final drag size is always applied even when no further frames arrive.
+- Completion queries carry a lightweight per-pane `ShellContext`; filtering happens in-memory over a once-parsed 240+ spec registry, and background path/PATH scans still run off the UI thread with generation cancellation.
+- User tool directories (`~/.local/bin`, `~/.cargo/bin`, pnpm/go/deno/bun locations, `%APPDATA%\npm`) are included in executable indexing so GUI-launched instances see profile-installed CLIs.

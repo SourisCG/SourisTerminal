@@ -12,3 +12,6 @@ workspace = true
 [dependencies]
 crossterm.workspace = true
 ratatui.workspace = true
+
+[dev-dependencies]
+souris-terminal-core.workspace = true

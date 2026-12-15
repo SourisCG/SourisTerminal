@@ -10,7 +10,7 @@ use rio_vt::crosswords::pos::{Column, Line};
 use rio_vt::crosswords::square::{Extras, Square, Wide};
 use rio_vt::crosswords::style::{Style, StyleFlags, UnderlineKind};
 use rio_vt::crosswords::{Crosswords, CrosswordsSize, MIN_COLUMNS, MIN_LINES, Mode};
-use rio_vt::event::{EventListener, RioEvent, TerminalDamage, WindowId};
+use rio_vt::event::{EventListener, RioEvent, TerminalDamage, WindowId, WindowSize};
 use rio_vt::performer::handler::Processor;
 use rustc_hash::FxHashMap;
 
@@ -20,20 +20,39 @@ use crate::engine::snapshot::{
     RowSnapshot, TerminalModesSnapshot, UnderlineStyleKind,
 };
 use crate::policy::clipboard::{ClipboardDecision, ClipboardPolicy};
+use crate::policy::limits::{ImageLimits, LimitViolation};
 use crate::policy::sanitize::{sanitize_cwd, sanitize_title};
 
+/// Callback invoked when OSC 52 clipboard read is explicitly permitted by policy.
+pub type ClipboardReader = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
 /// Shared sink capturing outbound PTY events and metadata emitted by `rio-vt`.
-#[derive(Debug, Default)]
 struct ListenerState {
     pty_replies: Vec<Vec<u8>>,
     title: Option<String>,
     cwd: Option<String>,
     clipboard_writes: Vec<String>,
     clipboard_read_blocked_count: u64,
+    clipboard_write_blocked_count: u64,
     clipboard_policy: ClipboardPolicy,
+    clipboard_reader: Option<ClipboardReader>,
+    image_limits: ImageLimits,
+    image_rejections: Vec<LimitViolation>,
+    window_size: WindowSize,
     default_fg: ColorRgb,
     default_bg: ColorRgb,
     default_cursor: ColorRgb,
+}
+
+impl std::fmt::Debug for ListenerState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ListenerState")
+            .field("pty_replies", &self.pty_replies.len())
+            .field("title", &self.title)
+            .field("cwd", &self.cwd)
+            .field("clipboard_policy", &self.clipboard_policy)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -42,10 +61,30 @@ struct AdapterListener {
 }
 
 impl AdapterListener {
-    fn new(clipboard_policy: ClipboardPolicy) -> Self {
+    fn new(
+        clipboard_policy: ClipboardPolicy,
+        image_limits: ImageLimits,
+        cols: u16,
+        rows: u16,
+    ) -> Self {
         Self {
             state: Arc::new(Mutex::new(ListenerState {
+                pty_replies: Vec::new(),
+                title: None,
+                cwd: None,
+                clipboard_writes: Vec::new(),
+                clipboard_read_blocked_count: 0,
+                clipboard_write_blocked_count: 0,
                 clipboard_policy,
+                clipboard_reader: None,
+                image_limits,
+                image_rejections: Vec::new(),
+                window_size: WindowSize {
+                    cols,
+                    rows,
+                    width: cols.saturating_mul(9),
+                    height: rows.saturating_mul(18),
+                },
                 default_fg: ColorRgb {
                     r: 0xe6,
                     g: 0xea,
@@ -61,7 +100,6 @@ impl AdapterListener {
                     g: 0xa8,
                     b: 0xff,
                 },
-                ..ListenerState::default()
             })),
         }
     }
@@ -82,9 +120,13 @@ impl EventListener for AdapterListener {
                     256 => state.default_fg,
                     257 => state.default_bg,
                     258 => state.default_cursor,
-                    _ => default_palette_rgb(index),
+                    _ => xterm_256_palette_rgb(index),
                 };
                 state.pty_replies.push(formatter(rgb).into_bytes());
+            }
+            RioEvent::TextAreaSizeRequest(_route, formatter) => {
+                let ws = state.window_size;
+                state.pty_replies.push(formatter(ws).into_bytes());
             }
             RioEvent::Title(_route, raw_title) => {
                 state.title = Some(sanitize_title(&raw_title));
@@ -93,20 +135,38 @@ impl EventListener for AdapterListener {
                 state.title = None;
             }
             RioEvent::ClipboardStore(_ty, content) => {
-                if state.clipboard_policy.check_write() == ClipboardDecision::Allow {
+                if state.clipboard_policy.check_write() == ClipboardDecision::Allow
+                    && content.len() <= state.clipboard_policy.max_write_bytes
+                {
                     state.clipboard_writes.push(content);
+                } else {
+                    state.clipboard_write_blocked_count =
+                        state.clipboard_write_blocked_count.saturating_add(1);
                 }
             }
             RioEvent::ClipboardLoad(_route, _ty, formatter) => {
                 match state.clipboard_policy.check_read() {
                     ClipboardDecision::Allow => {
-                        // Empty reply when allowed without a live system clipboard attached
-                        // in headless mode; UI layer injects clipboard text when configured.
-                        state.pty_replies.push(formatter("").into_bytes());
+                        let text = state
+                            .clipboard_reader
+                            .as_ref()
+                            .and_then(|reader| reader())
+                            .unwrap_or_default();
+                        state.pty_replies.push(formatter(&text).into_bytes());
                     }
                     ClipboardDecision::Deny => {
                         state.clipboard_read_blocked_count =
                             state.clipboard_read_blocked_count.saturating_add(1);
+                    }
+                }
+            }
+            RioEvent::UpdateGraphics { queues, .. } => {
+                let limits = state.image_limits;
+                for graphic in &queues.pending {
+                    if let Err(err) =
+                        limits.validate_dimensions(graphic.width as u32, graphic.height as u32)
+                    {
+                        state.image_rejections.push(err);
                     }
                 }
             }
@@ -122,6 +182,8 @@ pub struct RioAdapter {
     listener: AdapterListener,
     logical_cols: usize,
     logical_rows: usize,
+    cached_title: Option<String>,
+    cached_cwd: Option<String>,
     cached_rows: Vec<Row<Square>>,
     cached_styles: Vec<Vec<Style>>,
     cached_extras: FxHashMap<u16, Extras>,
@@ -150,10 +212,32 @@ impl RioAdapter {
         scrollback_lines: usize,
         clipboard_policy: ClipboardPolicy,
     ) -> Self {
+        Self::with_policies(
+            cols,
+            rows,
+            scrollback_lines,
+            clipboard_policy,
+            ImageLimits::default(),
+        )
+    }
+
+    /// Creates a new `rio-vt` terminal engine with explicit clipboard and image policies.
+    pub fn with_policies(
+        cols: usize,
+        rows: usize,
+        scrollback_lines: usize,
+        clipboard_policy: ClipboardPolicy,
+        image_limits: ImageLimits,
+    ) -> Self {
         let clamped_cols = cols.max(MIN_COLUMNS);
         let clamped_rows = rows.max(MIN_LINES);
         let size = CrosswordsSize::new(clamped_cols, clamped_rows);
-        let listener = AdapterListener::new(clipboard_policy);
+        let listener = AdapterListener::new(
+            clipboard_policy,
+            image_limits,
+            clamped_cols as u16,
+            clamped_rows as u16,
+        );
         let term = Crosswords::new(
             size,
             CursorShape::Block,
@@ -169,15 +253,53 @@ impl RioAdapter {
             listener,
             logical_cols: cols.max(1),
             logical_rows: rows.max(1),
+            cached_title: None,
+            cached_cwd: None,
             cached_rows: Vec::new(),
             cached_styles: Vec::new(),
             cached_extras: FxHashMap::default(),
         }
     }
 
+    /// Installs an optional clipboard reader invoked only when `ClipboardPolicy::allow_read`
+    /// is explicitly enabled.
+    pub fn set_clipboard_reader(&mut self, reader: ClipboardReader) {
+        let mut state = self
+            .listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned");
+        state.clipboard_reader = Some(reader);
+    }
+
+    /// Updates the theme palette defaults used for OSC 10/11/12 dynamic color queries.
+    pub fn set_theme_rgb(&mut self, fg: (u8, u8, u8), bg: (u8, u8, u8), cursor: (u8, u8, u8)) {
+        let mut state = self
+            .listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned");
+        state.default_fg = ColorRgb {
+            r: fg.0,
+            g: fg.1,
+            b: fg.2,
+        };
+        state.default_bg = ColorRgb {
+            r: bg.0,
+            g: bg.1,
+            b: bg.2,
+        };
+        state.default_cursor = ColorRgb {
+            r: cursor.0,
+            g: cursor.1,
+            b: cursor.2,
+        };
+    }
+
     /// Updates the cached sanitized working directory reported by the OSC tap.
     pub fn set_cwd(&mut self, raw_cwd: &str) {
         if let Some(clean) = sanitize_cwd(raw_cwd) {
+            self.cached_cwd = Some(clean.clone());
             let mut state = self
                 .listener
                 .state
@@ -207,6 +329,26 @@ impl RioAdapter {
         state.clipboard_read_blocked_count
     }
 
+    /// Returns the number of OSC 52 clipboard write requests blocked by policy or size cap.
+    pub fn blocked_clipboard_writes(&self) -> u64 {
+        let state = self
+            .listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned");
+        state.clipboard_write_blocked_count
+    }
+
+    /// Drains any image safety violations recorded while parsing graphics events.
+    pub fn drain_image_rejections(&mut self) -> Vec<LimitViolation> {
+        let mut state = self
+            .listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned");
+        std::mem::take(&mut state.image_rejections)
+    }
+
     /// Returns the current cursor coordinates `(col, row)` in the viewport.
     pub fn cursor_position(&self) -> (usize, usize) {
         let cursor = self.term.cursor();
@@ -221,17 +363,76 @@ impl RioAdapter {
             .map(|r| r.cells.clone())
             .unwrap_or_default()
     }
+
+    /// Returns the latest sanitized window title emitted via OSC 0/2.
+    pub fn current_title(&self) -> Option<String> {
+        self.listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned")
+            .title
+            .clone()
+    }
+
+    /// Returns the latest sanitized working directory emitted via OSC 7.
+    pub fn current_cwd(&self) -> Option<String> {
+        self.listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned")
+            .cwd
+            .clone()
+    }
+
+    /// Explicitly forces ending an active DEC 2026 synchronized output block.
+    pub fn force_end_sync_output(&mut self) {
+        self.term.end_sync_update();
+    }
+
+    fn sync_metadata(&mut self) {
+        let state = self
+            .listener
+            .state
+            .lock()
+            .expect("rio adapter listener lock poisoned");
+        self.cached_title = state.title.clone();
+        if state.cwd.is_some() {
+            self.cached_cwd = state.cwd.clone();
+        }
+    }
 }
 
 impl TerminalEngine for RioAdapter {
     fn advance(&mut self, bytes: &[u8]) {
         self.parser.advance(&mut self.term, bytes);
+        self.sync_metadata();
     }
 
     fn resize(&mut self, cols: usize, rows: usize) {
+        let width_px = (cols.max(1) as u16).saturating_mul(9);
+        let height_px = (rows.max(1) as u16).saturating_mul(18);
+        self.resize_with_pixels(cols, rows, width_px, height_px);
+    }
+
+    fn resize_with_pixels(&mut self, cols: usize, rows: usize, width_px: u16, height_px: u16) {
         self.logical_cols = cols.max(1);
         self.logical_rows = rows.max(1);
-        let size = CrosswordsSize::new(cols.max(MIN_COLUMNS), rows.max(MIN_LINES));
+        let clamped_cols = cols.max(MIN_COLUMNS);
+        let clamped_rows = rows.max(MIN_LINES);
+        {
+            let mut state = self
+                .listener
+                .state
+                .lock()
+                .expect("rio adapter listener lock poisoned");
+            state.window_size = WindowSize {
+                cols: clamped_cols as u16,
+                rows: clamped_rows as u16,
+                width: width_px,
+                height: height_px,
+            };
+        }
+        let size = CrosswordsSize::new(clamped_cols, clamped_rows);
         self.term.resize(size);
         self.term.mark_fully_damaged();
     }
@@ -241,6 +442,7 @@ impl TerminalEngine for RioAdapter {
     }
 
     fn snapshot(&mut self) -> GridSnapshot {
+        self.sync_metadata();
         let damage = if self.term.is_fully_damaged() {
             TerminalDamage::Full
         } else {
@@ -286,8 +488,12 @@ impl TerminalEngine for RioAdapter {
                         hyperlink = Some(link.uri().to_owned());
                     }
                 }
+                let ch = match sq.c() {
+                    '\0' => ' ',
+                    c => c,
+                };
                 cells.push(CellSnapshot {
-                    ch: sq.c(),
+                    ch,
                     zerowidth,
                     style: convert_style(style),
                     wide: wide == Wide::Wide,
@@ -349,12 +555,11 @@ impl TerminalEngine for RioAdapter {
     }
 
     fn title(&self) -> Option<&str> {
-        // Exposed via owned clone helper or synced field in Phase 2.
-        None
+        self.cached_title.as_deref()
     }
 
     fn cwd(&self) -> Option<&str> {
-        None
+        self.cached_cwd.as_deref()
     }
 
     fn is_alt_screen(&self) -> bool {
@@ -365,8 +570,27 @@ impl TerminalEngine for RioAdapter {
         self.term.synchronized_output()
     }
 
+    fn expire_sync_output_if_needed(&mut self) -> bool {
+        if self.term.synchronized_output()
+            && self.term.sync_update_expired(rio_vt::time::Instant::now())
+        {
+            self.term.end_sync_update();
+            return true;
+        }
+        false
+    }
+
     fn scroll_display(&mut self, delta: i32) {
         self.term.scroll_display(Scroll::Delta(delta));
+    }
+
+    fn scroll_to_bottom(&mut self) {
+        self.term.scroll_display(Scroll::Bottom);
+    }
+
+    fn clear_history(&mut self) {
+        self.term.clear_saved_history();
+        self.term.mark_fully_damaged();
     }
 
     fn display_offset(&self) -> usize {
@@ -375,28 +599,6 @@ impl TerminalEngine for RioAdapter {
 
     fn history_size(&self) -> usize {
         self.term.history_size()
-    }
-}
-
-impl RioAdapter {
-    /// Returns the latest sanitized window title emitted via OSC 0/2.
-    pub fn current_title(&self) -> Option<String> {
-        self.listener
-            .state
-            .lock()
-            .expect("rio adapter listener lock poisoned")
-            .title
-            .clone()
-    }
-
-    /// Returns the latest sanitized working directory emitted via OSC 7.
-    pub fn current_cwd(&self) -> Option<String> {
-        self.listener
-            .state
-            .lock()
-            .expect("rio adapter listener lock poisoned")
-            .cwd
-            .clone()
     }
 }
 
@@ -465,7 +667,8 @@ fn convert_color(color: AnsiColor, is_fg: bool) -> ColorSpec {
     }
 }
 
-fn default_palette_rgb(index: usize) -> ColorRgb {
+/// Resolves standard xterm 256-color palette index `0..=255` to RGB.
+pub fn xterm_256_palette_rgb(index: usize) -> ColorRgb {
     match index {
         0 => ColorRgb {
             r: 0x1d,
@@ -507,6 +710,66 @@ fn default_palette_rgb(index: usize) -> ColorRgb {
             g: 0xda,
             b: 0xe6,
         },
+        8 => ColorRgb {
+            r: 0x5a,
+            g: 0x63,
+            b: 0x78,
+        },
+        9 => ColorRgb {
+            r: 0xff,
+            g: 0x8c,
+            b: 0x8c,
+        },
+        10 => ColorRgb {
+            r: 0x7e,
+            g: 0xe8,
+            b: 0xad,
+        },
+        11 => ColorRgb {
+            r: 0xff,
+            g: 0xd5,
+            b: 0x8a,
+        },
+        12 => ColorRgb {
+            r: 0x8e,
+            g: 0xc0,
+            b: 0xff,
+        },
+        13 => ColorRgb {
+            r: 0xda,
+            g: 0xb0,
+            b: 0xf7,
+        },
+        14 => ColorRgb {
+            r: 0x7c,
+            g: 0xe7,
+            b: 0xef,
+        },
+        15 => ColorRgb {
+            r: 0xff,
+            g: 0xff,
+            b: 0xff,
+        },
+        16..=231 => {
+            let n = index - 16;
+            let r = n / 36;
+            let g = (n % 36) / 6;
+            let b = n % 6;
+            let to_u8 = |v: usize| if v == 0 { 0 } else { (55 + v * 40) as u8 };
+            ColorRgb {
+                r: to_u8(r),
+                g: to_u8(g),
+                b: to_u8(b),
+            }
+        }
+        232..=255 => {
+            let level = (8 + (index - 232) * 10) as u8;
+            ColorRgb {
+                r: level,
+                g: level,
+                b: level,
+            }
+        }
         _ => ColorRgb {
             r: 0x8c,
             g: 0x96,

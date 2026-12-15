@@ -1,1 +1,639 @@
-//! Terminal view entity (implemented in Phase 2).
+//! Interactive GPUI `TerminalView` bound to a dedicated-thread [`PtySession`].
+//!
+//! Features:
+//! - Event-driven coalesced repaints (0% CPU while idle; awaits `flume` wake channel).
+//! - Full raw keyboard (`on_key_down` + `on_key_up`), mouse, scroll wheel, focus,
+//!   and sanitized bracketed paste forwarding.
+//! - Mouse drag / double-click / triple-click selection and clipboard copy/paste.
+//! - Live zoom & DPI scale factor metric recalculation + PTY resize.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gpui::{
+    Bounds, ClipboardItem, Context, FocusHandle, Focusable, IntoElement, KeyDownEvent, KeyUpEvent,
+    MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render,
+    ScrollDelta, ScrollEvent, Window, div, prelude::*, px,
+};
+use souris_i18n::{I18n, MessageId};
+use souris_terminal_core::engine::GridSnapshot;
+use souris_terminal_core::input::key::{encode_focus_event, encode_key};
+use souris_terminal_core::input::mouse::{
+    MouseButton, MouseEventKind, MouseInput, encode_mouse, mouse_reporting_active,
+};
+use souris_terminal_core::input::paste::encode_paste;
+use souris_terminal_core::pty::command::PtyCommandSpec;
+use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
+
+use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement};
+use crate::terminal::input::{
+    convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
+};
+use crate::terminal::layout::GridDimensions;
+use crate::terminal::metrics::{CellMetrics, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP};
+use crate::terminal::selection::GridSelection;
+use crate::terminal::text_cache::GlyphRunCache;
+use crate::theme::Theme;
+
+type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
+
+/// Live terminal view owning a PTY session and GPU grid cache.
+pub struct TerminalView {
+    session: Option<PtySession>,
+    spawn_error: Option<String>,
+    snapshot: Arc<GridSnapshot>,
+    theme: Theme,
+    i18n: I18n,
+    font_family: String,
+    base_font_size: f32,
+    metrics: CellMetrics,
+    grid_dims: GridDimensions,
+    selection: Option<GridSelection>,
+    selecting: bool,
+    focused: bool,
+    focus_handle: FocusHandle,
+    text_cache: Rc<RefCell<GlyphRunCache>>,
+    last_bounds: ObservedBounds,
+}
+
+impl std::fmt::Debug for TerminalView {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TerminalView")
+            .field("grid_dims", &self.grid_dims)
+            .field("focused", &self.focused)
+            .finish_non_exhaustive()
+    }
+}
+
+impl TerminalView {
+    /// Spawns a new [`PtySession`] and starts an idle-free coalesced wakeup listener.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        spec: PtyCommandSpec,
+        session_config: PtySessionConfig,
+        theme: Theme,
+        i18n: I18n,
+        font_family: String,
+        base_font_size: f32,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let metrics = CellMetrics::compute(base_font_size, 0.6, 1.25, 1.0, 1.0);
+        let grid_dims = GridDimensions {
+            cols: usize::from(spec.cols.max(2)),
+            rows: usize::from(spec.rows.max(1)),
+        };
+
+        // Bounded(1) coalescing wake channel: PTY thread never blocks and UI wakes at most once per batch.
+        let (wake_tx, wake_rx) = flume::bounded::<()>(1);
+        let wake_cb: souris_terminal_core::pty::session::WakeCallback = Arc::new(move || {
+            let _ = wake_tx.try_send(());
+        });
+
+        let (session, spawn_error, initial_snapshot) =
+            match PtySession::spawn(spec, session_config, Some(wake_cb)) {
+                Ok(session) => {
+                    let fg = theme.foreground.to_rgb();
+                    let bg = theme.background.to_rgb();
+                    let cur = theme.cursor.to_rgb();
+                    session.set_theme_rgb(
+                        (
+                            (fg.r * 255.0) as u8,
+                            (fg.g * 255.0) as u8,
+                            (fg.b * 255.0) as u8,
+                        ),
+                        (
+                            (bg.r * 255.0) as u8,
+                            (bg.g * 255.0) as u8,
+                            (bg.b * 255.0) as u8,
+                        ),
+                        (
+                            (cur.r * 255.0) as u8,
+                            (cur.g * 255.0) as u8,
+                            (cur.b * 255.0) as u8,
+                        ),
+                    );
+                    let snap = session
+                        .take_snapshot(true)
+                        .expect("initial forced snapshot always returns");
+                    (Some(session), None, Arc::new(snap))
+                }
+                Err(err) => (
+                    None,
+                    Some(err.to_string()),
+                    Arc::new(empty_snapshot(grid_dims.cols, grid_dims.rows)),
+                ),
+            };
+
+        cx.spawn(async move |this, cx| {
+            while wake_rx.recv_async().await.is_ok() {
+                let keep_alive = this.update(cx, |view, cx| {
+                    view.refresh_from_session(cx);
+                });
+                if keep_alive.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+
+        Self {
+            session,
+            spawn_error,
+            snapshot: initial_snapshot,
+            theme,
+            i18n,
+            font_family,
+            base_font_size,
+            metrics,
+            grid_dims,
+            selection: None,
+            selecting: false,
+            focused: true,
+            focus_handle: cx.focus_handle(),
+            text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
+            last_bounds: Rc::new(RefCell::new(None)),
+        }
+    }
+
+    /// Updates theme palette and clears the shaped glyph cache.
+    pub fn set_theme(&mut self, theme: Theme, cx: &mut Context<Self>) {
+        if let Some(session) = &self.session {
+            let fg = theme.foreground.to_rgb();
+            let bg = theme.background.to_rgb();
+            let cur = theme.cursor.to_rgb();
+            session.set_theme_rgb(
+                (
+                    (fg.r * 255.0) as u8,
+                    (fg.g * 255.0) as u8,
+                    (fg.b * 255.0) as u8,
+                ),
+                (
+                    (bg.r * 255.0) as u8,
+                    (bg.g * 255.0) as u8,
+                    (bg.b * 255.0) as u8,
+                ),
+                (
+                    (cur.r * 255.0) as u8,
+                    (cur.g * 255.0) as u8,
+                    (cur.b * 255.0) as u8,
+                ),
+            );
+        }
+        self.theme = theme;
+        self.text_cache.borrow_mut().clear();
+        cx.notify();
+    }
+
+    /// Adjusts terminal zoom level (`+ZOOM_STEP`, `-ZOOM_STEP`, or reset to `1.0`).
+    pub fn set_zoom(&mut self, zoom: f32, cx: &mut Context<Self>) {
+        let clamped = zoom.clamp(MIN_ZOOM, MAX_ZOOM);
+        if (clamped - self.metrics.zoom).abs() < f32::EPSILON {
+            return;
+        }
+        self.metrics = CellMetrics::compute(
+            self.base_font_size,
+            0.6,
+            1.25,
+            self.metrics.scale_factor,
+            clamped,
+        );
+        self.text_cache.borrow_mut().clear();
+        self.sync_resize_from_bounds();
+        cx.notify();
+    }
+
+    /// Returns current grid dimensions `(cols, rows)`.
+    pub const fn grid_dimensions(&self) -> GridDimensions {
+        self.grid_dims
+    }
+
+    /// Returns current cell metrics (including zoom level).
+    pub const fn metrics(&self) -> CellMetrics {
+        self.metrics
+    }
+
+    /// Returns `true` if the pane is currently in alternate screen / raw TUI mode.
+    pub fn is_alt_screen(&self) -> bool {
+        self.snapshot.modes.alt_screen
+    }
+
+    /// Returns current PTY lifecycle state.
+    pub fn session_state(&self) -> PtySessionState {
+        self.session
+            .as_ref()
+            .map_or(PtySessionState::Exited(-1), PtySession::state)
+    }
+
+    /// Returns current sanitized terminal title if available.
+    pub fn title(&self) -> Option<String> {
+        self.session.as_ref().and_then(PtySession::title)
+    }
+
+    /// Copies active grid selection to the OS clipboard.
+    pub fn copy_selection(&self, cx: &mut Context<Self>) {
+        if let Some(sel) = self.selection {
+            let text = sel.extract_text(&self.snapshot);
+            if !text.is_empty() {
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+            }
+        }
+    }
+
+    /// Reads clipboard text, sanitizes it, and writes it to the PTY respecting bracketed paste.
+    pub fn paste_from_clipboard(&self, cx: &mut Context<Self>) {
+        let Some(session) = &self.session else {
+            return;
+        };
+        if let Some(item) = cx.read_from_clipboard()
+            && let Some(text) = item.text()
+        {
+            let encoded = encode_paste(&text, self.snapshot.modes.bracketed_paste);
+            let _ = session.write_bytes(&encoded);
+        }
+    }
+
+    fn refresh_from_session(&mut self, cx: &mut Context<Self>) {
+        let Some(session) = &self.session else {
+            return;
+        };
+
+        for text in session.drain_clipboard_writes() {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+        }
+
+        if let Some(snap) = session.take_snapshot(false) {
+            self.snapshot = Arc::new(snap);
+            cx.notify();
+        }
+    }
+
+    fn sync_resize_from_bounds(&mut self) {
+        let bounds_opt = *self.last_bounds.borrow();
+        let Some((bounds, scale)) = bounds_opt else {
+            return;
+        };
+        if (scale - self.metrics.scale_factor).abs() > 0.001 {
+            self.metrics =
+                CellMetrics::compute(self.base_font_size, 0.6, 1.25, scale, self.metrics.zoom);
+            self.text_cache.borrow_mut().clear();
+        }
+        let width: f32 = bounds.size.width.into();
+        let height: f32 = bounds.size.height.into();
+        let next_dims = GridDimensions::from_viewport(
+            width,
+            height,
+            GRID_PADDING_X,
+            GRID_PADDING_Y,
+            self.metrics,
+        );
+        if next_dims != self.grid_dims {
+            self.grid_dims = next_dims;
+            if let Some(session) = &self.session {
+                let (w_px, h_px) = next_dims.pixel_size(self.metrics);
+                let _ = session.resize(next_dims.cols, next_dims.rows, w_px, h_px);
+            }
+        }
+    }
+
+    fn handle_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let mods = event.keystroke.modifiers;
+        let key = event.keystroke.key.as_str();
+
+        // Reserved app-level shortcuts (never steal raw Ctrl+C/D/Z/R/W/B).
+        if mods.control && mods.shift && !mods.alt {
+            match key {
+                "c" => {
+                    self.copy_selection(cx);
+                    return;
+                }
+                "v" => {
+                    self.paste_from_clipboard(cx);
+                    return;
+                }
+                _ => {}
+            }
+        }
+        if mods.control && !mods.shift && !mods.alt {
+            match key {
+                "=" | "+" => {
+                    self.set_zoom(self.metrics.zoom + ZOOM_STEP, cx);
+                    return;
+                }
+                "-" => {
+                    self.set_zoom(self.metrics.zoom - ZOOM_STEP, cx);
+                    return;
+                }
+                "0" => {
+                    self.set_zoom(1.0, cx);
+                    return;
+                }
+                _ => {}
+            }
+        }
+
+        // Snap scrollback to bottom on typing.
+        if self.snapshot.display_offset > 0
+            && let Some(session) = &self.session
+        {
+            session.scroll_to_bottom();
+        }
+        self.selection = None;
+
+        if let Some(input) = key_down_to_input(event)
+            && let Some(bytes) = encode_key(&input, self.snapshot.modes)
+            && let Some(session) = &self.session
+        {
+            let _ = session.write_bytes(&bytes);
+        }
+    }
+
+    fn handle_key_up(&mut self, event: &KeyUpEvent, _window: &mut Window, _cx: &mut Context<Self>) {
+        if let Some(input) = key_up_to_input(event)
+            && let Some(bytes) = encode_key(&input, self.snapshot.modes)
+            && let Some(session) = &self.session
+        {
+            let _ = session.write_bytes(&bytes);
+        }
+    }
+
+    fn pointer_to_cell(&self, pos: gpui::Point<Pixels>) -> (usize, usize) {
+        let (ox, oy) = self
+            .last_bounds
+            .borrow()
+            .map_or((0.0, 0.0), |(b, _)| (b.origin.x.into(), b.origin.y.into()));
+        let lx: f32 = pos.x.into();
+        let ly: f32 = pos.y.into();
+        self.grid_dims.pixel_to_cell(
+            lx - ox,
+            ly - oy,
+            GRID_PADDING_X,
+            GRID_PADDING_Y,
+            self.metrics,
+        )
+    }
+
+    fn handle_mouse_down(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.focus(&self.focus_handle, cx);
+        let (col, row) = self.pointer_to_cell(event.position);
+        let modes = self.snapshot.modes;
+
+        // Forward mouse to TUI unless user holds Shift to force local selection.
+        if mouse_reporting_active(modes) && !event.modifiers.shift {
+            if let Some(bytes) = encode_mouse(
+                MouseInput {
+                    button: convert_mouse_button(event.button),
+                    kind: MouseEventKind::Press,
+                    col,
+                    row,
+                    modifiers: convert_modifiers(event.modifiers),
+                },
+                modes,
+            ) && let Some(session) = &self.session
+            {
+                let _ = session.write_bytes(&bytes);
+            }
+            return;
+        }
+
+        if event.button == GpuiMouseButton::Left {
+            match event.click_count {
+                2 => {
+                    self.selection = GridSelection::select_word(&self.snapshot, col, row);
+                    self.selecting = false;
+                }
+                3 => {
+                    self.selection = GridSelection::select_line(&self.snapshot, row);
+                    self.selecting = false;
+                }
+                _ => {
+                    self.selection = Some(GridSelection::start(col, row));
+                    self.selecting = true;
+                }
+            }
+            cx.notify();
+        }
+    }
+
+    fn handle_mouse_move(
+        &mut self,
+        event: &MouseMoveEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (col, row) = self.pointer_to_cell(event.position);
+        let modes = self.snapshot.modes;
+
+        if mouse_reporting_active(modes) && !event.modifiers.shift {
+            let (button, kind) = match event.pressed_button {
+                Some(btn) => (convert_mouse_button(btn), MouseEventKind::Drag),
+                None => (MouseButton::None, MouseEventKind::Motion),
+            };
+            if let Some(bytes) = encode_mouse(
+                MouseInput {
+                    button,
+                    kind,
+                    col,
+                    row,
+                    modifiers: convert_modifiers(event.modifiers),
+                },
+                modes,
+            ) && let Some(session) = &self.session
+            {
+                let _ = session.write_bytes(&bytes);
+            }
+            return;
+        }
+
+        if self.selecting
+            && let Some(sel) = &mut self.selection
+        {
+            sel.extend_to(col, row);
+            cx.notify();
+        }
+    }
+
+    fn handle_mouse_up(
+        &mut self,
+        event: &MouseUpEvent,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+        let (col, row) = self.pointer_to_cell(event.position);
+        let modes = self.snapshot.modes;
+
+        if mouse_reporting_active(modes) && !event.modifiers.shift {
+            if let Some(bytes) = encode_mouse(
+                MouseInput {
+                    button: convert_mouse_button(event.button),
+                    kind: MouseEventKind::Release,
+                    col,
+                    row,
+                    modifiers: convert_modifiers(event.modifiers),
+                },
+                modes,
+            ) && let Some(session) = &self.session
+            {
+                let _ = session.write_bytes(&bytes);
+            }
+            return;
+        }
+
+        self.selecting = false;
+    }
+
+    fn handle_scroll_wheel(
+        &mut self,
+        event: &ScrollEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let delta_y: f32 = match event.delta {
+            ScrollDelta::Lines(lines) => lines.y,
+            ScrollDelta::Pixels(pixels) => {
+                let py: f32 = pixels.y.into();
+                py / self.metrics.cell_height.max(1.0)
+            }
+        };
+        if delta_y.abs() < 0.01 {
+            return;
+        }
+        let modes = self.snapshot.modes;
+        let (col, row) = self.pointer_to_cell(event.position);
+
+        if mouse_reporting_active(modes) && !event.modifiers.shift {
+            let button = if delta_y > 0.0 {
+                MouseButton::WheelUp
+            } else {
+                MouseButton::WheelDown
+            };
+            if let Some(bytes) = encode_mouse(
+                MouseInput {
+                    button,
+                    kind: MouseEventKind::Press,
+                    col,
+                    row,
+                    modifiers: convert_modifiers(event.modifiers),
+                },
+                modes,
+            ) && let Some(session) = &self.session
+            {
+                let _ = session.write_bytes(&bytes);
+            }
+            return;
+        }
+
+        if let Some(session) = &self.session {
+            let step = (delta_y.round() as i32).clamp(-10, 10);
+            let lines = if step == 0 {
+                if delta_y > 0.0 { 1 } else { -1 }
+            } else {
+                step
+            };
+            session.scroll_display(lines);
+            if let Some(snap) = session.take_snapshot(true) {
+                self.snapshot = Arc::new(snap);
+                cx.notify();
+            }
+        }
+    }
+
+    fn update_focus_state(&mut self, focused: bool) {
+        if self.focused == focused {
+            return;
+        }
+        self.focused = focused;
+        if let Some(bytes) = encode_focus_event(focused, self.snapshot.modes.focus_in_out)
+            && let Some(session) = &self.session
+        {
+            let _ = session.write_bytes(&bytes);
+        }
+    }
+}
+
+impl Focusable for TerminalView {
+    fn focus_handle(&self, _cx: &gpui::App) -> FocusHandle {
+        self.focus_handle.clone()
+    }
+}
+
+impl Render for TerminalView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_resize_from_bounds();
+        self.update_focus_state(self.focus_handle.is_focused(window));
+
+        if let Some(reason) = &self.spawn_error {
+            let err_msg = self
+                .i18n
+                .t_args(MessageId::ErrorPtySpawn, &[("reason", reason.clone())]);
+            return div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .items_center()
+                .justify_center()
+                .bg(self.theme.background)
+                .text_color(self.theme.error)
+                .px(px(24.0))
+                .child(err_msg)
+                .into_any_element();
+        }
+
+        let bounds_slot = Rc::clone(&self.last_bounds);
+        let grid = TerminalGridElement::new(
+            Arc::clone(&self.snapshot),
+            self.theme.clone(),
+            self.font_family.clone(),
+            self.metrics,
+            self.selection,
+            self.focused,
+            Rc::clone(&self.text_cache),
+            Some(Rc::new(move |bounds, scale| {
+                *bounds_slot.borrow_mut() = Some((bounds, scale));
+            })),
+        );
+
+        div()
+            .id("terminal-viewport")
+            .track_focus(&self.focus_handle)
+            .size_full()
+            .bg(self.theme.background)
+            .on_key_down(cx.listener(Self::handle_key_down))
+            .on_key_up(cx.listener(Self::handle_key_up))
+            .on_mouse_down(GpuiMouseButton::Left, cx.listener(Self::handle_mouse_down))
+            .on_mouse_down(
+                GpuiMouseButton::Middle,
+                cx.listener(Self::handle_mouse_down),
+            )
+            .on_mouse_down(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_down))
+            .on_mouse_move(cx.listener(Self::handle_mouse_move))
+            .on_mouse_up(GpuiMouseButton::Left, cx.listener(Self::handle_mouse_up))
+            .on_mouse_up(GpuiMouseButton::Middle, cx.listener(Self::handle_mouse_up))
+            .on_mouse_up(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_up))
+            .on_scroll(cx.listener(Self::handle_scroll_wheel))
+            .child(grid)
+            .into_any_element()
+    }
+}
+
+fn empty_snapshot(cols: usize, rows: usize) -> GridSnapshot {
+    GridSnapshot {
+        cols,
+        rows,
+        display_offset: 0,
+        history_size: 0,
+        cursor: Default::default(),
+        modes: Default::default(),
+        lines: Vec::new(),
+    }
+}

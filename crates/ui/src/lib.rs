@@ -14,27 +14,63 @@ pub mod panes;
 pub mod terminal;
 pub mod theme;
 
-use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
+use gpui::{Context, Entity, IntoElement, Render, Window, div, prelude::*, px};
 use souris_i18n::{I18n, Locale, MessageId};
+use souris_terminal_core::pty::command::PtyCommandSpec;
+use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
+use crate::terminal::view::TerminalView;
 use crate::theme::{Theme, ThemePreset};
 
+/// Initial launch options passed from `souris-terminal` (`app`) into [`SourisRootView`].
+#[derive(Debug, Clone)]
+pub struct RootViewOptions {
+    pub theme_preset: ThemePreset,
+    pub font_family: String,
+    pub font_size: f32,
+    pub command_spec: PtyCommandSpec,
+    pub session_config: PtySessionConfig,
+}
+
 /// Root GPUI view for a SourisTerminal window.
-///
-/// Phase 1 provides the verified localized GPUI window shell with live
-/// hot-swappable locale and theme controls; Phases 2–5 progressively mount
-/// the GPU terminal grid, command blocks, line editor, splits, and completion UI.
-#[derive(Debug)]
 pub struct SourisRootView {
     i18n: I18n,
     theme: Theme,
+    terminal: Entity<TerminalView>,
+}
+
+impl std::fmt::Debug for SourisRootView {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SourisRootView")
+            .field("locale", &self.i18n.locale())
+            .field("theme", &self.theme.preset)
+            .finish_non_exhaustive()
+    }
 }
 
 impl SourisRootView {
-    /// Creates a new root window view with the supplied localization handle and theme.
-    pub fn new(i18n: I18n, preset: ThemePreset) -> Self {
-        let theme = Theme::load_preset(preset).expect("bundled theme JSON must be valid");
-        Self { i18n, theme }
+    /// Creates a new root window view hosting a live [`TerminalView`].
+    pub fn new(i18n: I18n, options: RootViewOptions, cx: &mut Context<Self>) -> Self {
+        let theme =
+            Theme::load_preset(options.theme_preset).expect("bundled theme JSON must be valid");
+        let term_theme = theme.clone();
+        let term_i18n = i18n.clone();
+        let terminal = cx.new(|cx| {
+            TerminalView::new(
+                options.command_spec,
+                options.session_config,
+                term_theme,
+                term_i18n,
+                options.font_family,
+                options.font_size,
+                cx,
+            )
+        });
+        Self {
+            i18n,
+            theme,
+            terminal,
+        }
     }
 
     /// Switches the active UI locale in place without recreating the window.
@@ -47,7 +83,10 @@ impl SourisRootView {
     pub fn toggle_theme(&mut self, cx: &mut Context<Self>) {
         let next = self.theme.preset.toggle();
         if let Ok(loaded) = Theme::load_preset(next) {
-            self.theme = loaded;
+            self.theme = loaded.clone();
+            self.terminal.update(cx, |term, cx| {
+                term.set_theme(loaded, cx);
+            });
             cx.notify();
         }
     }
@@ -65,11 +104,31 @@ impl SourisRootView {
 
 impl Render for SourisRootView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let title = self.i18n.t(MessageId::AppTitle);
-        let tagline = self.i18n.t(MessageId::AppTagline);
-        let empty_title = self.i18n.t(MessageId::EmptyTerminalTitle);
-        let empty_subtitle = self.i18n.t(MessageId::EmptyTerminalSubtitle);
-        let status_ready = self.i18n.t(MessageId::StatusReady);
+        let term_read = self.terminal.read(cx);
+        let grid_dims = term_read.grid_dimensions();
+        let zoom_pct = term_read.metrics().zoom_percent();
+        let alt_screen = term_read.is_alt_screen();
+        let session_state = term_read.session_state();
+        let dynamic_title = term_read.title();
+
+        let title = dynamic_title.unwrap_or_else(|| self.i18n.t(MessageId::AppTitle));
+        let status_label = match session_state {
+            PtySessionState::Exited(code) => self
+                .i18n
+                .t_args(MessageId::StatusShellExited, &[("code", code.to_string())]),
+            _ if alt_screen => self.i18n.t(MessageId::StatusRawMode),
+            _ => self.i18n.t(MessageId::StatusReady),
+        };
+        let grid_label = self.i18n.t_args(
+            MessageId::StatusGridSize,
+            &[
+                ("cols", grid_dims.cols.to_string()),
+                ("rows", grid_dims.rows.to_string()),
+            ],
+        );
+        let zoom_label = self
+            .i18n
+            .t_args(MessageId::StatusZoom, &[("percent", zoom_pct.to_string())]);
         let lang_label = match self.i18n.locale() {
             Locale::En => self.i18n.t(MessageId::LocaleEn),
             Locale::Es => self.i18n.t(MessageId::LocaleEs),
@@ -93,7 +152,7 @@ impl Render for SourisRootView {
                     .items_center()
                     .justify_between()
                     .px(px(12.0))
-                    .py(px(8.0))
+                    .py(px(6.0))
                     .bg(self.theme.surface)
                     .border_b_1()
                     .border_color(self.theme.border)
@@ -107,7 +166,7 @@ impl Render for SourisRootView {
                                 div()
                                     .id("locale-toggle")
                                     .px(px(8.0))
-                                    .py(px(4.0))
+                                    .py(px(3.0))
                                     .rounded(px(4.0))
                                     .bg(self.theme.surface_elevated)
                                     .border_1()
@@ -122,7 +181,7 @@ impl Render for SourisRootView {
                                 div()
                                     .id("theme-toggle")
                                     .px(px(8.0))
-                                    .py(px(4.0))
+                                    .py(px(3.0))
                                     .rounded(px(4.0))
                                     .bg(self.theme.surface_elevated)
                                     .border_1()
@@ -135,33 +194,7 @@ impl Render for SourisRootView {
                             ),
                     ),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .items_center()
-                    .justify_center()
-                    .gap(px(8.0))
-                    .px(px(24.0))
-                    .child(
-                        div()
-                            .text_size(px(18.0))
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(empty_title),
-                    )
-                    .child(
-                        div()
-                            .text_color(self.theme.foreground_muted)
-                            .child(empty_subtitle),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(self.theme.foreground_muted)
-                            .child(tagline),
-                    ),
-            )
+            .child(div().flex_1().size_full().child(self.terminal.clone()))
             .child(
                 div()
                     .flex()
@@ -175,7 +208,15 @@ impl Render for SourisRootView {
                     .border_color(self.theme.border)
                     .text_size(px(12.0))
                     .text_color(self.theme.foreground_muted)
-                    .child(status_ready),
+                    .child(status_label)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .gap(px(12.0))
+                            .child(grid_label)
+                            .child(zoom_label),
+                    ),
             )
     }
 }

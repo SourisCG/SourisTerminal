@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+flume.workspace = true
 gpui.workspace = true
 lru.workspace = true
 serde.workspace = true

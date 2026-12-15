@@ -31,4 +31,53 @@ impl PtyCommandSpec {
             rows: 24,
         }
     }
+
+    /// Creates a command spec targeting the current platform's default interactive shell.
+    pub fn default_shell() -> Self {
+        #[cfg(target_os = "windows")]
+        {
+            let program = std::env::var("COMSPEC")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "powershell.exe".to_owned());
+            Self::new(program)
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let program = std::env::var("SHELL")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "/bin/bash".to_owned());
+            Self::new(program)
+        }
+    }
+
+    /// Appends command-line arguments.
+    pub fn with_args<I, S>(mut self, args: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.args.extend(args.into_iter().map(Into::into));
+        self
+    }
+
+    /// Sets the initial working directory.
+    pub fn with_cwd(mut self, cwd: PathBuf) -> Self {
+        self.cwd = Some(cwd);
+        self
+    }
+
+    /// Sets an environment variable override for the spawned child.
+    pub fn with_env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.env.insert(key.into(), value.into());
+        self
+    }
+
+    /// Sets initial PTY grid dimensions.
+    pub fn with_size(mut self, cols: u16, rows: u16) -> Self {
+        self.cols = cols.max(2);
+        self.rows = rows.max(1);
+        self
+    }
 }

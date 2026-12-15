@@ -10,8 +10,10 @@ use gpui::{
     App, Bounds, QuitMode, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size,
 };
 use souris_i18n::{I18n, MessageId};
-use souris_ui::SourisRootView;
+use souris_terminal_core::pty::command::PtyCommandSpec;
+use souris_terminal_core::pty::session::PtySessionConfig;
 use souris_ui::theme::ThemePreset;
+use souris_ui::{RootViewOptions, SourisRootView};
 
 use crate::config::AppConfig;
 
@@ -28,6 +30,24 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
     let theme_preset = ThemePreset::from_id(&cfg.theme);
     let window_title = i18n.t(MessageId::AppTitle);
 
+    let command_spec = match &cfg.shell {
+        Some(shell) if !shell.trim().is_empty() => PtyCommandSpec::new(shell.clone()),
+        _ => PtyCommandSpec::default_shell(),
+    };
+    let session_config = PtySessionConfig {
+        scrollback_lines: cfg.scrollback_lines,
+        clipboard_policy: cfg.clipboard_policy(),
+        ..PtySessionConfig::default()
+    };
+
+    let root_options = RootViewOptions {
+        theme_preset,
+        font_family: cfg.font_family.clone(),
+        font_size: cfg.font_size,
+        command_spec,
+        session_config,
+    };
+
     gpui_platform::application()
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(move |cx: &mut App| {
@@ -42,8 +62,9 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
                 ..Default::default()
             };
 
+            let root_options = root_options.clone();
             let opening = cx.open_window(options, move |_window, cx| {
-                cx.new(|_cx| SourisRootView::new(i18n.clone(), theme_preset))
+                cx.new(|cx| SourisRootView::new(i18n.clone(), root_options, cx))
             });
 
             cx.spawn(async move |cx| {

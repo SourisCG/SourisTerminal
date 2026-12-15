@@ -20,6 +20,12 @@ pub trait TerminalEngine: Send {
     /// Resizes the terminal viewport in columns and rows, triggering reflow.
     fn resize(&mut self, cols: usize, rows: usize);
 
+    /// Resizes the terminal viewport with explicit cell pixel dimensions (for XTWINOPS).
+    fn resize_with_pixels(&mut self, cols: usize, rows: usize, width_px: u16, height_px: u16) {
+        let _ = (width_px, height_px);
+        self.resize(cols, rows);
+    }
+
     /// Returns the current viewport dimensions `(cols, rows)`.
     fn dimensions(&self) -> (usize, usize);
 
@@ -42,8 +48,20 @@ pub trait TerminalEngine: Send {
     /// Returns `true` when synchronized output (DEC 2026) is currently open.
     fn is_synchronized_output(&self) -> bool;
 
+    /// Checks and clears expired DEC 2026 synchronized output timeouts so hung apps
+    /// never freeze screen updates indefinitely. Returns `true` if a timeout fired.
+    fn expire_sync_output_if_needed(&mut self) -> bool {
+        false
+    }
+
     /// Scrolls the viewport by `delta` lines (positive = up into scrollback).
     fn scroll_display(&mut self, delta: i32);
+
+    /// Scrolls the viewport back to the live bottom line.
+    fn scroll_to_bottom(&mut self);
+
+    /// Clears retained scrollback history.
+    fn clear_history(&mut self);
 
     /// Returns the current display scroll offset from the bottom.
     fn display_offset(&self) -> usize;

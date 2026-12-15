@@ -61,7 +61,7 @@ nucleo-matcher = "0.3.1"
 rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache"] }
 
 # Core utilities (no tokio)
-flume = { version = "0.12.0", default-features = false }
+flume = { version = "0.12.0", default-features = false, features = ["async"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 toml = "0.8"
@@ -79,6 +79,9 @@ criterion = { version = "0.8.2", default-features = false, features = ["cargo_be
 tempfile = "3.19"
 ratatui = "0.30.2"
 crossterm = "0.29.0"
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 opt-level = 3

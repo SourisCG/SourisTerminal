@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "command": "ssh",
+  "description": "OpenSSH remote login client",
+  "flags": [
+    { "names": ["-i"], "arg": "file", "description": "Identity (private key) file" },
+    { "names": ["-p"], "arg": "string", "description": "Port to connect to on the remote host" },
+    { "names": ["-L"], "arg": "string", "description": "Local port forwarding" },
+    { "names": ["-R"], "arg": "string", "description": "Remote port forwarding" },
+    { "names": ["-A"], "description": "Enable forwarding of the authentication agent" },
+    { "names": ["-N"], "description": "Do not execute a remote command" },
+    { "names": ["-v"], "description": "Verbose mode" }
+  ],
+  "args": [{ "type": "string" }]
+}

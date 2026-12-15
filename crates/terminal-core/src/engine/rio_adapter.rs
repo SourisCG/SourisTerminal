@@ -355,6 +355,65 @@ impl RioAdapter {
         (cursor.pos.col.0, cursor.pos.row.0.max(0) as usize)
     }
 
+    /// Returns the number of scrollback lines currently stored in the engine.
+    pub fn history_size(&self) -> usize {
+        self.term.history_size()
+    }
+
+    /// Returns the cursor's absolute row index (`history_size + viewport_row`).
+    pub fn absolute_cursor_row(&self) -> usize {
+        self.term.history_size() + self.cursor_position().1
+    }
+
+    /// Captures styled cells across an absolute grid range (`history_size + row`),
+    /// capping to `max_lines` and trimming trailing blank rows.
+    ///
+    /// Returns `(rows, truncated_earlier_line_count)`.
+    pub fn capture_absolute_range(
+        &mut self,
+        start_abs: usize,
+        end_abs_inclusive: usize,
+        max_lines: usize,
+    ) -> (Vec<Vec<CellSnapshot>>, usize) {
+        let hist = self.term.history_size();
+        let screen_lines = self.logical_rows.max(MIN_LINES);
+        let total_grid_rows = hist.saturating_add(screen_lines);
+        if total_grid_rows == 0 || end_abs_inclusive < start_abs || start_abs >= total_grid_rows {
+            return (Vec::new(), 0);
+        }
+
+        let clamped_end = end_abs_inclusive.min(total_grid_rows - 1);
+        let total = clamped_end - start_abs + 1;
+        let max_keep = max_lines.max(1);
+        let truncated = total.saturating_sub(max_keep);
+        let effective_start = start_abs + truncated;
+
+        let cols = self.term.columns().min(self.logical_cols.max(MIN_COLUMNS));
+        let mut styles_buf = Vec::new();
+        let mut rows = Vec::with_capacity(clamped_end - effective_start + 1);
+
+        for abs_row in effective_start..=clamped_end {
+            let line_idx = Line((abs_row as i32) - (hist as i32));
+            let row = &self.term.grid[line_idx];
+            self.term.grid.resolve_row_styles(row, &mut styles_buf);
+            let cells = convert_row_to_cells(
+                &self.term,
+                row,
+                &styles_buf,
+                &self.cached_extras,
+                line_idx,
+                cols,
+            );
+            rows.push(cells);
+        }
+
+        while rows.last().is_some_and(|r| is_blank_row(r)) {
+            rows.pop();
+        }
+
+        (rows, truncated)
+    }
+
     /// Extracts styled cells along a single visible row for prompt capture.
     pub fn capture_row_cells(&mut self, row: usize) -> Vec<CellSnapshot> {
         let snap = self.snapshot();
@@ -465,42 +524,9 @@ impl TerminalEngine for RioAdapter {
 
         for (row_idx, row) in self.cached_rows.iter().enumerate() {
             let styles = &self.cached_styles[row_idx];
-            let mut cells = Vec::with_capacity(cols);
-            for col_idx in 0..cols {
-                let sq = &row[Column(col_idx)];
-                let style = styles.get(col_idx).copied().unwrap_or_default();
-                let wide = sq.wide();
-                let mut zerowidth = Vec::new();
-                let mut hyperlink = None;
-                if let Some(extra_id) = sq.extras_id_checked()
-                    && let Some(extra) = self.cached_extras.get(&extra_id)
-                {
-                    if !extra.zerowidth.is_empty() {
-                        zerowidth.extend_from_slice(&extra.zerowidth);
-                    }
-                    if let Some(link) = &extra.hyperlink {
-                        hyperlink = Some(link.uri().to_owned());
-                    }
-                }
-                if hyperlink.is_none() {
-                    let line_idx = Line(row_idx as i32 - display_offset as i32);
-                    if let Some(link) = self.term.cell_hyperlink(line_idx, Column(col_idx)) {
-                        hyperlink = Some(link.uri().to_owned());
-                    }
-                }
-                let ch = match sq.c() {
-                    '\0' => ' ',
-                    c => c,
-                };
-                cells.push(CellSnapshot {
-                    ch,
-                    zerowidth,
-                    style: convert_style(style),
-                    wide: wide == Wide::Wide,
-                    wide_spacer: matches!(wide, Wide::Spacer | Wide::LeadingSpacer),
-                    hyperlink,
-                });
-            }
+            let line_idx = Line(row_idx as i32 - display_offset as i32);
+            let cells =
+                convert_row_to_cells(&self.term, row, styles, &self.cached_extras, line_idx, cols);
             lines.push(RowSnapshot {
                 row_index: row_idx,
                 cells,
@@ -609,6 +635,63 @@ fn convert_cursor_shape(shape: CursorShape) -> CursorShapeKind {
         CursorShape::Underline => CursorShapeKind::Underline,
         CursorShape::Hidden => CursorShapeKind::Hidden,
     }
+}
+
+fn convert_row_to_cells(
+    term: &Crosswords<AdapterListener>,
+    row: &Row<Square>,
+    styles: &[Style],
+    cached_extras: &FxHashMap<u16, Extras>,
+    line_idx: Line,
+    cols: usize,
+) -> Vec<CellSnapshot> {
+    let mut cells = Vec::with_capacity(cols);
+    for col_idx in 0..cols {
+        let sq = &row[Column(col_idx)];
+        let style = styles.get(col_idx).copied().unwrap_or_default();
+        let wide = sq.wide();
+        let mut zerowidth = Vec::new();
+        let mut hyperlink = None;
+        if let Some(extra_id) = sq.extras_id_checked()
+            && let Some(extra) = cached_extras.get(&extra_id)
+        {
+            if !extra.zerowidth.is_empty() {
+                zerowidth.extend_from_slice(&extra.zerowidth);
+            }
+            if let Some(link) = &extra.hyperlink {
+                hyperlink = Some(link.uri().to_owned());
+            }
+        }
+        if hyperlink.is_none()
+            && let Some(link) = term.cell_hyperlink(line_idx, Column(col_idx))
+        {
+            hyperlink = Some(link.uri().to_owned());
+        }
+        let ch = match sq.c() {
+            '\0' => ' ',
+            c => c,
+        };
+        cells.push(CellSnapshot {
+            ch,
+            zerowidth,
+            style: convert_style(style),
+            wide: wide == Wide::Wide,
+            wide_spacer: matches!(wide, Wide::Spacer | Wide::LeadingSpacer),
+            hyperlink,
+        });
+    }
+    cells
+}
+
+fn is_blank_row(cells: &[CellSnapshot]) -> bool {
+    cells.iter().all(|c| {
+        c.ch == ' '
+            && c.zerowidth.is_empty()
+            && c.style.bg == ColorSpec::DefaultBackground
+            && !c.style.inverse
+            && c.style.underline == UnderlineStyleKind::None
+            && !c.style.strikethrough
+    })
 }
 
 fn convert_style(style: Style) -> CellStyleSnapshot {

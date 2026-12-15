@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "command": "gh",
+  "description": "GitHub CLI",
+  "subcommands": {
+    "pr": {
+      "description": "Manage pull requests",
+      "subcommands": {
+        "list": { "description": "List pull requests in a repository" },
+        "create": { "description": "Create a pull request" },
+        "checkout": { "description": "Check out a pull request in git" },
+        "view": { "description": "View a pull request" },
+        "status": { "description": "Show status of relevant pull requests" }
+      }
+    },
+    "issue": {
+      "description": "Manage issues",
+      "subcommands": {
+        "list": { "description": "List issues in a repository" },
+        "create": { "description": "Create a new issue" },
+        "view": { "description": "View an issue" }
+      }
+    },
+    "repo": {
+      "description": "Manage repositories",
+      "subcommands": {
+        "clone": { "description": "Clone a repository locally" },
+        "view": { "description": "View a repository" }
+      }
+    },
+    "auth": {
+      "description": "Authenticate gh and git with GitHub",
+      "subcommands": {
+        "status": { "description": "View authentication status" },
+        "login": { "description": "Authenticate with a GitHub host" }
+      }
+    }
+  }
+}

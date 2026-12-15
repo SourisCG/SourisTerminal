@@ -9,6 +9,7 @@ pub mod blocks;
 pub mod completion;
 pub mod components;
 pub mod editor;
+pub mod keybindings;
 pub mod layout;
 pub mod panes;
 pub mod terminal;
@@ -18,7 +19,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, KeyDownEvent, Render, Window, div, prelude::*, px,
+    AnyElement, Context, Decorations, Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent,
+    MouseButton, Render, ResizeEdge, Window, WindowControlArea, div, prelude::*, px, relative,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
@@ -28,11 +30,13 @@ use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
 use crate::blocks::header::truncate_header_text;
-use crate::components::button::toolbar_button;
+use crate::components::button::{ghost_icon_button, toolbar_button};
+use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout};
 use crate::panes::splits::{PaneId, SplitAxis, SplitNode};
 use crate::panes::tabs::TabManager;
 use crate::terminal::metrics::ZOOM_STEP;
+use crate::terminal::text_cache::resolve_ui_font;
 use crate::terminal::view::TerminalView;
 use crate::theme::{Theme, ThemePreset};
 
@@ -46,6 +50,7 @@ pub struct RootViewOptions {
     pub session_config: PtySessionConfig,
     pub history: Arc<HistoryStore>,
     pub completion: Arc<CompletionEngine>,
+    pub keymap: Keymap,
 }
 
 /// Root GPUI view for a SourisTerminal window hosting adaptive tabs, recursive
@@ -59,7 +64,9 @@ pub struct SourisRootView {
     panes: HashMap<PaneId, Entity<TerminalView>>,
     settings_open: bool,
     spec_warnings_dismissed: bool,
+    resolved_ui_font: Option<String>,
     zoom: f32,
+    keymap: Keymap,
 }
 
 impl std::fmt::Debug for SourisRootView {
@@ -74,14 +81,29 @@ impl std::fmt::Debug for SourisRootView {
 }
 
 impl SourisRootView {
-    /// Creates a new root window view with one initial tab and terminal pane.
-    pub fn new(i18n: I18n, options: RootViewOptions, cx: &mut Context<Self>) -> Self {
+    /// Creates a new root window view with one initial tab and terminal pane,
+    /// immediately focusing the active terminal pane so keyboard input works at launch.
+    pub fn new(
+        i18n: I18n,
+        options: RootViewOptions,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let theme =
             Theme::load_preset(options.theme_preset).expect("bundled theme JSON must be valid");
         let (tabs, _tab_id, initial_pane) = TabManager::new();
         let pane_entity = Self::spawn_pane(&options, &theme, &i18n, cx);
+        let initial_focus = pane_entity.read(cx).focus_handle(cx);
         let mut panes = HashMap::new();
         panes.insert(initial_pane, pane_entity);
+        let keymap = options.keymap.clone();
+
+        window.focus(&initial_focus, cx);
+        window.activate_window();
+        // Re-assert focus after the first render has registered the focusable node.
+        cx.defer_in(window, |view, window, cx| {
+            view.focus_active_pane(window, cx);
+        });
 
         Self {
             i18n,
@@ -91,7 +113,18 @@ impl SourisRootView {
             panes,
             settings_open: false,
             spec_warnings_dismissed: false,
+            resolved_ui_font: resolve_ui_font(&window.text_system().all_font_names()),
             zoom: 1.0,
+            keymap,
+        }
+    }
+
+    /// Focuses the currently active terminal pane in `window`.
+    pub fn focus_active_pane(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let active_id = self.tabs.active_tab().active_pane;
+        if let Some(pane) = self.panes.get(&active_id) {
+            let handle = pane.read(cx).focus_handle(cx);
+            window.focus(&handle, cx);
         }
     }
 
@@ -119,6 +152,7 @@ impl SourisRootView {
         let session_config = options.session_config.clone();
         let history = Arc::clone(&options.history);
         let completion = Arc::clone(&options.completion);
+        let keymap = options.keymap.clone();
 
         cx.new(|cx| {
             TerminalView::new(
@@ -127,6 +161,7 @@ impl SourisRootView {
                 session_config,
                 history,
                 completion,
+                keymap,
                 term_theme,
                 term_i18n,
                 font_family,
@@ -139,6 +174,9 @@ impl SourisRootView {
     /// Switches the active UI locale in place without recreating the window or PTYs.
     pub fn set_locale(&mut self, locale: Locale, cx: &mut Context<Self>) {
         self.i18n.set_locale(locale);
+        for pane in self.panes.values() {
+            pane.update(cx, |_term, cx| cx.notify());
+        }
         cx.notify();
     }
 
@@ -162,30 +200,51 @@ impl SourisRootView {
     }
 
     /// Opens a new tab with a fresh shell session.
-    pub fn new_tab(&mut self, cx: &mut Context<Self>) {
+    pub fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (_tab_id, pane_id) = self.tabs.add_tab();
         let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cx);
         entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
         self.panes.insert(pane_id, entity);
+        self.focus_active_pane(window, cx);
         cx.notify();
     }
 
     /// Splits the currently focused pane horizontally or vertically.
-    pub fn split_active_pane(&mut self, axis: SplitAxis, cx: &mut Context<Self>) {
+    pub fn split_active_pane(
+        &mut self,
+        axis: SplitAxis,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(new_pane) = self.tabs.split_active(axis) {
             let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cx);
             entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
             self.panes.insert(new_pane, entity);
+            self.focus_active_pane(window, cx);
             cx.notify();
         }
     }
 
     /// Closes the active pane (or its tab if it was the last pane in that tab).
-    pub fn close_active_pane(&mut self, cx: &mut Context<Self>) {
+    pub fn close_active_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(removed) = self.tabs.close_active_pane() {
             self.panes.remove(&removed);
+            self.focus_active_pane(window, cx);
             cx.notify();
         }
+    }
+
+    /// Closes a specific tab by index (no-op if it is the last tab).
+    pub fn close_tab_at(&mut self, idx: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tabs.tabs().len() <= 1 {
+            return;
+        }
+        self.tabs.select_tab(idx);
+        if let Some(removed) = self.tabs.close_active_pane() {
+            self.panes.remove(&removed);
+        }
+        self.focus_active_pane(window, cx);
+        cx.notify();
     }
 
     /// Adjusts zoom uniformly across every open pane.
@@ -213,23 +272,48 @@ impl SourisRootView {
     fn handle_window_shortcuts(
         &mut self,
         event: &KeyDownEvent,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let mods = event.keystroke.modifiers;
-        let key = event.keystroke.key.as_str();
-        if mods.control && mods.shift && !mods.alt {
-            match key {
-                "t" => self.new_tab(cx),
-                "w" => self.close_active_pane(cx),
-                "d" => self.split_active_pane(SplitAxis::Horizontal, cx),
-                "e" => self.split_active_pane(SplitAxis::Vertical, cx),
-                "l" => self.set_locale(self.i18n.locale().next(), cx),
-                _ => {}
+        let stroke =
+            KeyStrokeSpec::from_parts(mods.control, mods.shift, mods.alt, &event.keystroke.key);
+        let active_pane = self.tabs.active_pane();
+        let in_raw_mode = self
+            .panes
+            .get(&active_pane)
+            .is_none_or(|pane| !pane.read(cx).is_editor_active());
+        let Some(action) = self.keymap.resolve(&stroke, in_raw_mode) else {
+            return;
+        };
+        match action {
+            AppAction::NewTab => {
+                self.new_tab(window, cx);
+                cx.stop_propagation();
             }
-        } else if mods.control && !mods.shift && !mods.alt && key == "," {
-            self.settings_open = !self.settings_open;
-            cx.notify();
+            AppAction::ClosePane => {
+                self.close_active_pane(window, cx);
+                cx.stop_propagation();
+            }
+            AppAction::SplitRight => {
+                self.split_active_pane(SplitAxis::Horizontal, window, cx);
+                cx.stop_propagation();
+            }
+            AppAction::SplitDown => {
+                self.split_active_pane(SplitAxis::Vertical, window, cx);
+                cx.stop_propagation();
+            }
+            AppAction::CycleLocale => {
+                self.set_locale(self.i18n.locale().next(), cx);
+                cx.stop_propagation();
+            }
+            AppAction::OpenSettings => {
+                self.settings_open = !self.settings_open;
+                self.focus_active_pane(window, cx);
+                cx.notify();
+                cx.stop_propagation();
+            }
+            _ => {}
         }
     }
 
@@ -251,13 +335,16 @@ impl SourisRootView {
                 let mut wrapper = div()
                     .id(("pane-leaf", pid.0))
                     .flex_1()
+                    .min_w(px(0.0))
+                    .min_h(px(0.0))
                     .size_full()
                     .border_1()
                     .border_color(border)
                     .on_mouse_down(
                         gpui::MouseButton::Left,
-                        cx.listener(move |view, _ev, _win, cx| {
+                        cx.listener(move |view, _ev, window, cx| {
                             view.tabs.active_tab_mut().active_pane = pid;
+                            view.focus_active_pane(window, cx);
                             cx.notify();
                         }),
                     );
@@ -268,20 +355,46 @@ impl SourisRootView {
             }
             SplitNode::Split {
                 axis,
+                ratio,
                 first,
                 second,
-                ..
             } => {
-                let first_el = self.render_split_node(first, active_pane, cx);
-                let second_el = self.render_split_node(second, active_pane, cx);
+                let r1 = ratio.clamp(0.15, 0.85);
+                let r2 = 1.0 - r1;
+                let first_el = div()
+                    .flex_basis(relative(r1))
+                    .flex_grow(1.0)
+                    .flex_shrink(1.0)
+                    .min_w(px(0.0))
+                    .min_h(px(0.0))
+                    .child(self.render_split_node(first, active_pane, cx));
+                let second_el = div()
+                    .flex_basis(relative(r2))
+                    .flex_grow(1.0)
+                    .flex_shrink(1.0)
+                    .min_w(px(0.0))
+                    .min_h(px(0.0))
+                    .child(self.render_split_node(second, active_pane, cx));
                 let divider = match axis {
                     SplitAxis::Horizontal => div().w(px(3.0)).h_full().bg(self.theme.border),
                     SplitAxis::Vertical => div().h(px(3.0)).w_full().bg(self.theme.border),
                 };
 
                 let container = match axis {
-                    SplitAxis::Horizontal => div().flex().flex_row().flex_1().size_full(),
-                    SplitAxis::Vertical => div().flex().flex_col().flex_1().size_full(),
+                    SplitAxis::Horizontal => div()
+                        .flex()
+                        .flex_row()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .min_h(px(0.0))
+                        .size_full(),
+                    SplitAxis::Vertical => div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .min_h(px(0.0))
+                        .size_full(),
                 };
                 container
                     .child(first_el)
@@ -332,8 +445,9 @@ impl SourisRootView {
                         false,
                         &self.theme,
                         cx,
-                        |view, _ev, _win, cx| {
+                        |view, _ev, window, cx| {
                             view.settings_open = false;
+                            view.focus_active_pane(window, cx);
                             cx.notify();
                         },
                     )),
@@ -452,7 +566,7 @@ impl Render for SourisRootView {
         let tab_layout = compute_tab_bar_layout(tab_bar_budget, self.tabs.tabs().len());
 
         let active_pane_id = self.tabs.active_pane();
-        let (grid_dims, zoom_pct, alt_screen, session_state) =
+        let (grid_dims, zoom_pct, alt_screen, session_state, shell_flavor) =
             if let Some(active_entity) = self.panes.get(&active_pane_id) {
                 let term = active_entity.read(cx);
                 (
@@ -460,6 +574,7 @@ impl Render for SourisRootView {
                     term.metrics().zoom_percent(),
                     term.is_alt_screen(),
                     term.session_state(),
+                    term.shell_flavor(),
                 )
             } else {
                 (
@@ -467,15 +582,18 @@ impl Render for SourisRootView {
                     100,
                     false,
                     PtySessionState::Running,
+                    None,
                 )
             };
 
-        let status_label = match session_state {
-            PtySessionState::Exited(code) => self
-                .i18n
-                .t_args(MessageId::StatusShellExited, &[("code", code.to_string())]),
-            _ if alt_screen => self.i18n.t(MessageId::StatusRawMode),
-            _ => self.i18n.t(MessageId::StatusReady),
+        let (status_label, status_dot_color) = match session_state {
+            PtySessionState::Exited(code) => (
+                self.i18n
+                    .t_args(MessageId::StatusShellExited, &[("code", code.to_string())]),
+                self.theme.error,
+            ),
+            _ if alt_screen => (self.i18n.t(MessageId::StatusRawMode), self.theme.warning),
+            _ => (self.i18n.t(MessageId::StatusReady), self.theme.success),
         };
         let grid_label = self.i18n.t_args(
             MessageId::StatusGridSize,
@@ -487,15 +605,21 @@ impl Render for SourisRootView {
         let zoom_label = self
             .i18n
             .t_args(MessageId::StatusZoom, &[("percent", zoom_pct.to_string())]);
-        let new_tab_label = self.i18n.t(MessageId::TabNew);
-        let split_right_label = self.i18n.t(MessageId::PaneSplitRight);
-        let split_down_label = self.i18n.t(MessageId::PaneSplitDown);
-        let settings_label = self.i18n.t(MessageId::MenuSettings);
         let untitled_tab = self.i18n.t(MessageId::TabUntitled);
 
         // Adaptive tab strip honoring computed visible/overflow count.
         let mut tab_strip = div().flex().flex_row().items_center().gap(px(4.0));
+        tab_strip = tab_strip.child(
+            div()
+                .w(px(8.0))
+                .h(px(8.0))
+                .mr(px(4.0))
+                .rounded(px(4.0))
+                .bg(self.theme.accent),
+        );
+
         let active_idx = self.tabs.active_index();
+        let multi_tab = self.tabs.tabs().len() > 1;
         for (idx, tab) in self
             .tabs
             .tabs()
@@ -521,17 +645,58 @@ impl Render for SourisRootView {
                     20
                 },
             );
-            tab_strip = tab_strip.child(toolbar_button(
-                ("tab-item", tab.id.0),
-                label,
-                is_active,
-                &self.theme,
-                cx,
-                move |view, _ev, _win, cx| {
+            let mut tab_pill = div()
+                .id(("tab-item", tab.id.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .px(px(10.0))
+                .py(px(4.0))
+                .rounded(px(6.0))
+                .bg(if is_active {
+                    self.theme.surface_elevated
+                } else {
+                    self.theme.surface
+                })
+                .border_b_2()
+                .border_color(if is_active {
+                    self.theme.accent
+                } else {
+                    self.theme.surface
+                })
+                .text_size(px(12.0))
+                .text_color(if is_active {
+                    self.theme.foreground
+                } else {
+                    self.theme.foreground_muted
+                })
+                .cursor_pointer()
+                .hover(|s| s.bg(self.theme.surface_elevated))
+                .on_click(cx.listener(move |view, _ev, window, cx| {
                     view.tabs.select_tab(idx);
+                    view.focus_active_pane(window, cx);
                     cx.notify();
-                },
-            ));
+                }))
+                .child(label);
+
+            if multi_tab {
+                tab_pill = tab_pill.child(
+                    div()
+                        .id(("tab-close-btn", tab.id.0))
+                        .px(px(3.0))
+                        .rounded(px(3.0))
+                        .text_size(px(11.0))
+                        .text_color(self.theme.foreground_muted)
+                        .hover(|s| s.bg(self.theme.border).text_color(self.theme.foreground))
+                        .on_click(cx.listener(move |view, _ev, window, cx| {
+                            cx.stop_propagation();
+                            view.close_tab_at(idx, window, cx);
+                        }))
+                        .child("×"),
+                );
+            }
+            tab_strip = tab_strip.child(tab_pill);
         }
         if tab_layout.hidden_tabs > 0 {
             let overflow_label = self.i18n.t_args(
@@ -549,39 +714,58 @@ impl Render for SourisRootView {
                     .child(overflow_label),
             );
         }
-
-        let mut actions = div().flex().flex_row().items_center().gap(px(6.0));
-        actions = actions.child(toolbar_button(
+        tab_strip = tab_strip.child(ghost_icon_button(
             "btn-new-tab",
-            new_tab_label,
+            "+",
             false,
             &self.theme,
             cx,
-            |view, _ev, _win, cx| view.new_tab(cx),
+            |view, _ev, window, cx| view.new_tab(window, cx),
         ));
+
+        let drag_region = div()
+            .id("titlebar-drag-region")
+            .flex_1()
+            .h_full()
+            .min_w(px(32.0))
+            .window_control_area(WindowControlArea::Drag)
+            .on_mouse_down(MouseButton::Left, |ev, window, _cx| {
+                if ev.click_count == 2 {
+                    window.zoom_window();
+                } else {
+                    window.start_window_move();
+                }
+            })
+            .on_mouse_down(MouseButton::Right, |ev, window, _cx| {
+                window.show_window_menu(ev.position);
+            });
+
+        let mut actions = div().flex().flex_row().items_center().gap(px(2.0));
         if breakpoint != ViewportBreakpoint::Compact {
             actions = actions
-                .child(toolbar_button(
+                .child(ghost_icon_button(
                     "btn-split-right",
-                    split_right_label,
+                    "◫",
                     false,
                     &self.theme,
                     cx,
-                    |view, _ev, _win, cx| view.split_active_pane(SplitAxis::Horizontal, cx),
+                    |view, _ev, window, cx| {
+                        view.split_active_pane(SplitAxis::Horizontal, window, cx)
+                    },
                 ))
-                .child(toolbar_button(
+                .child(ghost_icon_button(
                     "btn-split-down",
-                    split_down_label,
+                    "⬓",
                     false,
                     &self.theme,
                     cx,
-                    |view, _ev, _win, cx| view.split_active_pane(SplitAxis::Vertical, cx),
+                    |view, _ev, window, cx| view.split_active_pane(SplitAxis::Vertical, window, cx),
                 ));
         }
-        actions = actions.child(toolbar_button(
+        actions = actions.child(ghost_icon_button(
             "btn-settings",
-            settings_label,
-            self.settings_open,
+            "⚙",
+            false,
             &self.theme,
             cx,
             |view, _ev, _win, cx| {
@@ -590,31 +774,90 @@ impl Render for SourisRootView {
             },
         ));
 
+        let is_csd = matches!(window.window_decorations(), Decorations::Client { .. });
+        let is_maximized = window.is_maximized();
+        if is_csd {
+            let controls = window.window_controls();
+            let mut win_btns = div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(2.0))
+                .pl(px(6.0))
+                .border_l_1()
+                .border_color(self.theme.border);
+
+            if controls.minimize {
+                win_btns = win_btns.child(div().window_control_area(WindowControlArea::Min).child(
+                    ghost_icon_button(
+                        "win-btn-minimize",
+                        "−",
+                        false,
+                        &self.theme,
+                        cx,
+                        |_view, _ev, window, _cx| window.minimize_window(),
+                    ),
+                ));
+            }
+            if controls.maximize {
+                let max_glyph = if is_maximized { "❐" } else { "□" };
+                win_btns = win_btns.child(div().window_control_area(WindowControlArea::Max).child(
+                    ghost_icon_button(
+                        "win-btn-maximize",
+                        max_glyph,
+                        false,
+                        &self.theme,
+                        cx,
+                        |_view, _ev, window, _cx| window.zoom_window(),
+                    ),
+                ));
+            }
+            win_btns = win_btns.child(div().window_control_area(WindowControlArea::Close).child(
+                ghost_icon_button(
+                    "win-btn-close",
+                    "×",
+                    true,
+                    &self.theme,
+                    cx,
+                    |_view, _ev, window, _cx| window.remove_window(),
+                ),
+            ));
+            actions = actions.child(win_btns);
+        }
+
         let active_tree = self.tabs.active_tab().root.clone();
         let pane_content = self.render_split_node(&active_tree, active_pane_id, cx);
 
         let mut root = div()
+            .relative()
             .flex()
             .flex_col()
             .size_full()
             .bg(self.theme.background)
             .text_color(self.theme.foreground)
-            .on_key_down(cx.listener(Self::handle_window_shortcuts))
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.0))
-                    .px(px(10.0))
-                    .py(px(6.0))
-                    .bg(self.theme.surface)
-                    .border_b_1()
-                    .border_color(self.theme.border)
-                    .child(tab_strip)
-                    .child(actions),
-            );
+            .capture_key_down(cx.listener(Self::handle_window_shortcuts));
+        if is_csd && !is_maximized {
+            root = root.border_1().border_color(self.theme.border);
+        }
+        if let Some(ui_font) = &self.resolved_ui_font {
+            root = root.font_family(ui_font.clone());
+        }
+        root = root.child(
+            div()
+                .h(px(38.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(6.0))
+                .px(px(10.0))
+                .bg(self.theme.surface)
+                .border_b_1()
+                .border_color(self.theme.border)
+                .child(tab_strip)
+                .child(drag_region)
+                .child(actions),
+        );
 
         if self.settings_open {
             root = root.child(self.render_settings_panel(cx));
@@ -651,40 +894,185 @@ impl Render for SourisRootView {
                         false,
                         &self.theme,
                         cx,
-                        |view, _ev, _win, cx| {
+                        |view, _ev, window, cx| {
                             view.spec_warnings_dismissed = true;
+                            view.focus_active_pane(window, cx);
                             cx.notify();
                         },
                     )),
             );
         }
 
-        root = root
-            .child(div().flex_1().size_full().child(pane_content))
+        let mut status_left = div().flex().flex_row().items_center().gap(px(8.0));
+        status_left = status_left
             .child(
                 div()
+                    .w(px(7.0))
+                    .h(px(7.0))
+                    .rounded(px(4.0))
+                    .bg(status_dot_color),
+            )
+            .child(status_label);
+        if let Some(flavor) = shell_flavor {
+            status_left = status_left.child(
+                div()
+                    .px(px(5.0))
+                    .py(px(1.0))
+                    .rounded(px(3.0))
+                    .bg(self.theme.surface_elevated)
+                    .text_size(px(10.5))
+                    .text_color(self.theme.accent)
+                    .child(flavor),
+            );
+        }
+
+        let locale_badge = match self.i18n.locale() {
+            Locale::En => "EN",
+            Locale::Es => "ES",
+        };
+        let theme_badge = match self.theme.preset {
+            ThemePreset::Dark => self.i18n.t(MessageId::ThemeDark),
+            ThemePreset::Light => self.i18n.t(MessageId::ThemeLight),
+        };
+
+        root = root
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .min_h(px(0.0))
+                    .w_full()
+                    .child(pane_content),
+            )
+            .child(
+                div()
+                    .h(px(24.0))
                     .flex()
                     .flex_row()
                     .items_center()
                     .justify_between()
                     .px(px(12.0))
-                    .py(px(4.0))
                     .bg(self.theme.surface)
                     .border_t_1()
                     .border_color(self.theme.border)
-                    .text_size(px(12.0))
+                    .text_size(px(11.0))
                     .text_color(self.theme.foreground_muted)
-                    .child(status_label)
+                    .child(status_left)
                     .child(
                         div()
                             .flex()
                             .flex_row()
-                            .gap(px(12.0))
+                            .items_center()
+                            .gap(px(10.0))
                             .child(grid_label)
-                            .child(zoom_label),
+                            .child(zoom_label)
+                            .child(
+                                div()
+                                    .id("status-theme-toggle")
+                                    .cursor_pointer()
+                                    .hover(|s| s.text_color(self.theme.foreground))
+                                    .on_click(cx.listener(|view, _ev, window, cx| {
+                                        view.toggle_theme(cx);
+                                        view.focus_active_pane(window, cx);
+                                    }))
+                                    .child(theme_badge),
+                            )
+                            .child(
+                                div()
+                                    .id("status-locale-toggle")
+                                    .px(px(5.0))
+                                    .py(px(1.0))
+                                    .rounded(px(3.0))
+                                    .bg(self.theme.surface_elevated)
+                                    .cursor_pointer()
+                                    .hover(|s| s.text_color(self.theme.foreground))
+                                    .on_click(cx.listener(|view, _ev, window, cx| {
+                                        let next = view.i18n.locale().next();
+                                        view.set_locale(next, cx);
+                                        view.focus_active_pane(window, cx);
+                                    }))
+                                    .child(locale_badge),
+                            ),
                     ),
             );
 
+        if is_csd && !is_maximized {
+            root = root
+                .child(resize_edge_strip("resize-top", ResizeEdge::Top))
+                .child(resize_edge_strip("resize-bottom", ResizeEdge::Bottom))
+                .child(resize_edge_strip("resize-left", ResizeEdge::Left))
+                .child(resize_edge_strip("resize-right", ResizeEdge::Right))
+                .child(resize_corner_strip("resize-tl", ResizeEdge::TopLeft))
+                .child(resize_corner_strip("resize-tr", ResizeEdge::TopRight))
+                .child(resize_corner_strip("resize-bl", ResizeEdge::BottomLeft))
+                .child(resize_corner_strip("resize-br", ResizeEdge::BottomRight));
+        }
+
         root
     }
+}
+
+impl Focusable for SourisRootView {
+    fn focus_handle(&self, cx: &gpui::App) -> FocusHandle {
+        let active_id = self.tabs.active_tab().active_pane;
+        if let Some(pane) = self.panes.get(&active_id) {
+            return pane.read(cx).focus_handle(cx);
+        }
+        if let Some(pane) = self.panes.values().next() {
+            return pane.read(cx).focus_handle(cx);
+        }
+        cx.focus_handle()
+    }
+}
+
+fn resize_edge_strip(id: &'static str, edge: ResizeEdge) -> AnyElement {
+    let base = div().id(id).absolute();
+    let positioned = match edge {
+        ResizeEdge::Top => base
+            .top(px(0.0))
+            .left(px(8.0))
+            .right(px(8.0))
+            .h(px(4.0))
+            .cursor_ns_resize(),
+        ResizeEdge::Bottom => base
+            .bottom(px(0.0))
+            .left(px(8.0))
+            .right(px(8.0))
+            .h(px(5.0))
+            .cursor_ns_resize(),
+        ResizeEdge::Left => base
+            .left(px(0.0))
+            .top(px(8.0))
+            .bottom(px(8.0))
+            .w(px(5.0))
+            .cursor_ew_resize(),
+        ResizeEdge::Right => base
+            .right(px(0.0))
+            .top(px(8.0))
+            .bottom(px(8.0))
+            .w(px(5.0))
+            .cursor_ew_resize(),
+        _ => base,
+    };
+    positioned
+        .on_mouse_down(MouseButton::Left, move |_ev, window, _cx| {
+            window.start_window_resize(edge);
+        })
+        .into_any_element()
+}
+
+fn resize_corner_strip(id: &'static str, edge: ResizeEdge) -> AnyElement {
+    let base = div().id(id).absolute().w(px(6.0)).h(px(6.0));
+    let positioned = match edge {
+        ResizeEdge::TopLeft => base.top(px(0.0)).left(px(0.0)).cursor_nwse_resize(),
+        ResizeEdge::TopRight => base.top(px(0.0)).right(px(0.0)).cursor_nesw_resize(),
+        ResizeEdge::BottomLeft => base.bottom(px(0.0)).left(px(0.0)).cursor_nesw_resize(),
+        ResizeEdge::BottomRight => base.bottom(px(0.0)).right(px(0.0)).cursor_nwse_resize(),
+        _ => base,
+    };
+    positioned
+        .on_mouse_down(MouseButton::Left, move |_ev, window, _cx| {
+            window.start_window_resize(edge);
+        })
+        .into_any_element()
 }

@@ -2,8 +2,10 @@ use souris_command_history::{HistoryConfig, HistoryStore};
 use souris_completion::{CandidateKind, CompletionEngine, DEFAULT_COMPLETION_LIMIT, SpecRegistry};
 use souris_i18n::{I18n, Locale, MessageId};
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
+use souris_ui::blocks::header::shorten_home_path;
 use souris_ui::completion::ghost_text::compute_ghost_text;
-use souris_ui::completion::popup::{CompletionPopupState, localized_kind_label};
+use souris_ui::completion::popup::{CompletionPopupState, localized_kind_label, should_auto_open};
+use souris_ui::editor::view::{PromptTokenKind, tokenize_prompt_line};
 use souris_ui::terminal::view::PersistentRecencyAdapter;
 use souris_ui::theme::{Theme, ThemeAppearance, ThemePreset};
 use std::sync::Arc;
@@ -116,4 +118,48 @@ fn connects_line_editor_up_down_to_persistent_history_and_popup_priority() {
         editor.handle_vertical_key(VerticalDirection::Down, popup.is_open(), Some(&adapter)),
         VerticalKeyOutcome::PopupNavigated(VerticalDirection::Down)
     );
+}
+
+#[test]
+fn popup_auto_open_and_user_navigated_enter_safety_and_prompt_highlighting() {
+    use souris_completion::{CandidateKind, CandidateSource, CompletionCandidate};
+
+    let exec_only = vec![CompletionCandidate {
+        label: "ls".to_owned(),
+        insert_text: "ls".to_owned(),
+        description: None,
+        kind: CandidateKind::Executable,
+        source: CandidateSource::Executable,
+        usage_count: None,
+        score: 100,
+        replace_start: 0,
+        replace_end: 1,
+    }];
+    // Single-letter executables do not spam the popup; exact already-complete tokens also stay closed.
+    assert!(!should_auto_open("l", &exec_only));
+    assert!(!should_auto_open("ls", &exec_only));
+    let mut partial = exec_only;
+    partial[0].insert_text = "lsof".to_owned();
+    assert!(should_auto_open("ls", &partial));
+
+    let mut popup = CompletionPopupState::default();
+    assert!(!popup.user_navigated);
+    popup.candidates = partial;
+    popup.open = true;
+    popup.select_next();
+    assert!(popup.user_navigated);
+    popup.dismiss();
+    assert!(!popup.user_navigated);
+
+    let tokens = tokenize_prompt_line("git commit -m \"hello world\" | wc -l");
+    assert_eq!(tokens[0].0, PromptTokenKind::Command);
+    assert!(tokens.iter().any(|t| t.0 == PromptTokenKind::Flag));
+    assert!(tokens.iter().any(|t| t.0 == PromptTokenKind::StringLit));
+    assert!(tokens.iter().any(|t| t.0 == PromptTokenKind::Operator));
+
+    if let Some(home) = std::env::var_os("HOME") {
+        let home_str = home.to_string_lossy();
+        let sub = format!("{home_str}/projects");
+        assert_eq!(shorten_home_path(&sub), "~/projects");
+    }
 }

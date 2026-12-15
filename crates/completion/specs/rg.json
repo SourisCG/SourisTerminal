@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "command": "rg",
+  "description": "Recursively search the current directory for lines matching a pattern",
+  "flags": [
+    { "names": ["-i", "--ignore-case"], "description": "Case-insensitive search" },
+    { "names": ["-n", "--line-number"], "description": "Show line numbers" },
+    { "names": ["-l", "--files-with-matches"], "description": "Only print paths with matches" },
+    { "names": ["--files"], "description": "Print each file that would be searched" },
+    { "names": ["-t", "--type"], "arg": "string", "description": "Only search files matching TYPE" },
+    { "names": ["-g", "--glob"], "arg": "string", "description": "Include or exclude files matching glob" },
+    { "names": ["-F", "--fixed-strings"], "description": "Treat pattern as a literal string" },
+    { "names": ["--hidden"], "description": "Search hidden files and directories" },
+    { "names": ["--no-ignore"], "description": "Do not respect ignore files" }
+  ],
+  "args": [{ "type": "string" }, { "type": "file" }]
+}

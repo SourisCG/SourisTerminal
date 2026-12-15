@@ -87,6 +87,7 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         session_config,
         history,
         completion,
+        keymap: cfg.keymap.clone(),
     };
 
     gpui_platform::application()
@@ -104,8 +105,8 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
             };
 
             let root_options = root_options.clone();
-            let opening = cx.open_window(options, move |_window, cx| {
-                cx.new(|cx| SourisRootView::new(i18n.clone(), root_options, cx))
+            let opening = cx.open_window(options, move |window, cx| {
+                cx.new(|cx| SourisRootView::new(i18n.clone(), root_options, window, cx))
             });
 
             cx.spawn(async move |cx| {

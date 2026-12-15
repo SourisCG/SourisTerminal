@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "command": "grep",
+  "description": "Print lines that match patterns",
+  "flags": [
+    { "names": ["-i", "--ignore-case"], "description": "Ignore case distinctions" },
+    { "names": ["-r", "--recursive"], "description": "Read all files under each directory recursively" },
+    { "names": ["-n", "--line-number"], "description": "Prefix each line with line number" },
+    { "names": ["-v", "--invert-match"], "description": "Select non-matching lines" },
+    { "names": ["-E", "--extended-regexp"], "description": "Interpret patterns as extended regex" },
+    { "names": ["-F", "--fixed-strings"], "description": "Interpret patterns as fixed strings" },
+    { "names": ["-l", "--files-with-matches"], "description": "Print only names of matching files" },
+    { "names": ["-c", "--count"], "description": "Print only a count of matching lines" }
+  ],
+  "args": [{ "type": "string" }, { "type": "file" }]
+}

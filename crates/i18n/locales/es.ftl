@@ -11,6 +11,10 @@ tab-overflow-tooltip = Mostrar pestañas ocultas ({ $count })
 pane-split-right = Dividir a la derecha
 pane-split-down = Dividir abajo
 pane-close = Cerrar panel
+window-minimize = Minimizar
+window-maximize = Maximizar
+window-restore = Restaurar
+window-close = Cerrar
 
 # Menús y ajustes
 menu-settings = Ajustes
@@ -39,19 +43,26 @@ status-grid-size = { $cols }×{ $rows }
 status-zoom = { $percent }%
 empty-terminal-title = Iniciando sesión de shell
 empty-terminal-subtitle = Esperando el prompt del shell o salida directa
+empty-block-welcome = Listo para comandos
+empty-block-hint = Ejecuta un comando abajo para crear tu primer bloque o pulsa ↑ para ver el historial.
 
 # Prompt y bloques
 block-copy-command = Copiar comando
 block-copy-output = Copiar salida
+block-collapse = Contraer
+block-expand = Expandir
+block-output-truncated = { $count } líneas anteriores omitidas
 block-exit-ok = Salida 0
 block-exit-error = Salida { $code }
 block-duration-ms = { $ms } ms
 block-duration-s = { $seconds } s
 prompt-placeholder = Escribe un comando…
 prompt-continuation = Continuación (PS2)
+prompt-hint-keys = Shift+Enter nueva línea · Ctrl+Space completar
 
 # Autocompletado
 completion-empty = Sin sugerencias
+completion-hint-keys = Tab aceptar · ↑↓ navegar · Esc cerrar
 completion-kind-history = Historial
 completion-kind-spec = Comando
 completion-kind-flag = Opción

@@ -31,3 +31,11 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 2. **Empty buffer or unmodified recalled entry**: Pressing **Up** loads older commands ordered by recency (`last_used_at` DESC, deduplicated). Pressing **Down** steps toward newer entries and restores the empty buffer after stepping past the most recent command.
 3. **Manual typing or edited recall**: Once the user types manually or edits a recalled command, **Up/Down** stop navigating history — moving the cursor across lines in multiline input or acting as a no-op in single-line input.
 4. **Persistence & fallback**: Uses persistent SQLite recency queries when history is enabled (Phase 5) and automatically falls back to in-memory `SessionHistory` with identical semantics when persistent history is disabled.
+
+
+## Input Routing & Focus Guarantees
+
+- The active terminal pane acquires keyboard focus after the first frame and on tab/pane changes, clicks, and closing Settings. `render` never mutates focus.
+- The prompt editor forwards every unhandled key to GPUI's text/IME pipeline instead of dropping it, and `EntityInputHandler` implements selection-aware UTF-16 ranges and preedit commits.
+- Application shortcuts come from the configurable `keymap` in `config.toml`. Raw TUI mode only honors bindings marked `active_in_raw_mode`; standard single-modifier TUI keys (`Ctrl+C`, `Ctrl+D`, `Ctrl+Z`, etc.) are never captured.
+- Mouse, wheel, and selection events are routed only to the raw terminal grid; prompt/block surfaces never leak mouse events to the PTY.

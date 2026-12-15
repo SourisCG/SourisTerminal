@@ -18,7 +18,7 @@ use std::thread::{self, JoinHandle};
 use flume::{Receiver, Sender};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
-use crate::blocks::{CommandBlock, CommandBlockList};
+use crate::blocks::{BlockId, CommandBlock, CommandBlockList};
 use crate::engine::{GridSnapshot, RioAdapter, TerminalEngine};
 use crate::input::paste::chunk_pty_write;
 use crate::policy::clipboard::ClipboardPolicy;
@@ -79,6 +79,7 @@ struct SharedTerminalState {
     osc_tap: OscTap,
     prompt_sm: PromptStateMachine,
     blocks: CommandBlockList,
+    active_block_abs_start: Option<usize>,
     session_state: PtySessionState,
     executed_commands: Vec<String>,
 }
@@ -91,6 +92,7 @@ pub struct PtySession {
     write_tx: Sender<Vec<u8>>,
     dirty: Arc<AtomicBool>,
     shutdown: Arc<AtomicBool>,
+    wake: Option<WakeCallback>,
     reader_thread: Option<JoinHandle<()>>,
     writer_thread: Option<JoinHandle<()>>,
 }
@@ -162,13 +164,14 @@ impl PtySession {
             osc_tap: OscTap::new(),
             prompt_sm: PromptStateMachine::new(),
             blocks: CommandBlockList::new(config.max_blocks),
+            active_block_abs_start: None,
             session_state: PtySessionState::Running,
             executed_commands: Vec::new(),
         }));
 
         let master = Arc::new(Mutex::new(pair.master));
         let child = Arc::new(Mutex::new(child));
-        let dirty = Arc::new(AtomicBool::new(true));
+        let dirty = Arc::new(AtomicBool::new(false));
         let shutdown = Arc::new(AtomicBool::new(false));
         let (write_tx, write_rx) = flume::unbounded::<Vec<u8>>();
 
@@ -180,7 +183,7 @@ impl PtySession {
             write_tx.clone(),
             dirty.clone(),
             shutdown.clone(),
-            wake,
+            wake.clone(),
         );
 
         Ok(Self {
@@ -190,6 +193,7 @@ impl PtySession {
             write_tx,
             dirty,
             shutdown,
+            wake,
             reader_thread: Some(reader_thread),
             writer_thread: Some(writer_thread),
         })
@@ -223,7 +227,7 @@ impl PtySession {
             st.engine
                 .resize_with_pixels(cols, rows, width_px, height_px);
         }
-        self.dirty.store(true, Ordering::Release);
+        self.mark_dirty();
         let master = self.master.lock().expect("pty master lock poisoned");
         master
             .resize(PtySize {
@@ -245,7 +249,8 @@ impl PtySession {
     /// Respects DEC 2026 synchronized output: while a sync update is open and not
     /// expired, callers can skip intermediate frames to prevent tearing.
     pub fn take_snapshot(&self, force: bool) -> Option<GridSnapshot> {
-        if !force && !self.dirty.swap(false, Ordering::AcqRel) {
+        let was_dirty = self.dirty.swap(false, Ordering::AcqRel);
+        if !force && !was_dirty {
             return None;
         }
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
@@ -314,14 +319,16 @@ impl PtySession {
     pub fn begin_editor_submit(&self, command: String) {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
         st.prompt_sm.begin_submit(command);
-        self.dirty.store(true, Ordering::Release);
+        drop(st);
+        self.mark_dirty();
     }
 
     /// Cancels an active local editor prompt (Ctrl+C).
     pub fn cancel_editor_prompt(&self) {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
         st.prompt_sm.cancel_prompt();
-        self.dirty.store(true, Ordering::Release);
+        drop(st);
+        self.mark_dirty();
     }
 
     /// Drains newly executed commands (captured at `OSC 133;C`) for history recording.
@@ -355,6 +362,28 @@ impl PtySession {
             .to_vec()
     }
 
+    /// Toggles collapsed state for a specific command block.
+    pub fn toggle_block_collapsed(&self, id: BlockId) {
+        let mut st = self.shared.lock().expect("pty shared state lock poisoned");
+        st.blocks.toggle_collapsed(id);
+    }
+
+    /// Clears all recorded command blocks in this session.
+    pub fn clear_blocks(&self) {
+        let mut st = self.shared.lock().expect("pty shared state lock poisoned");
+        st.blocks.clear();
+    }
+
+    /// Returns the shell flavor reported by private `OSC 7337`, if any.
+    pub fn shell_flavor(&self) -> Option<String> {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .prompt_sm
+            .shell_flavor()
+            .map(ToOwned::to_owned)
+    }
+
     /// Returns the captured prompt rows for the current `PromptReady` prompt.
     pub fn captured_prompt_rows(&self) -> Vec<Vec<crate::engine::CellSnapshot>> {
         self.shared
@@ -378,21 +407,31 @@ impl PtySession {
     pub fn scroll_display(&self, delta: i32) {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
         st.engine.scroll_display(delta);
-        self.dirty.store(true, Ordering::Release);
+        drop(st);
+        self.mark_dirty();
     }
 
     /// Scrolls the terminal back to the live bottom row.
     pub fn scroll_to_bottom(&self) {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
         st.engine.scroll_to_bottom();
-        self.dirty.store(true, Ordering::Release);
+        drop(st);
+        self.mark_dirty();
     }
 
     /// Clears saved scrollback history.
     pub fn clear_history(&self) {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
         st.engine.clear_history();
+        drop(st);
+        self.mark_dirty();
+    }
+
+    fn mark_dirty(&self) {
         self.dirty.store(true, Ordering::Release);
+        if let Some(cb) = &self.wake {
+            cb();
+        }
     }
 
     /// Updates theme RGB colors used for OSC 10/11/12 dynamic color queries.
@@ -475,10 +514,8 @@ fn spawn_reader_thread(
                         for reply in replies {
                             let _ = write_tx.send(reply);
                         }
-                        // Coalesce wakeups: only notify UI if transitioning clean -> dirty.
-                        if !dirty.swap(true, Ordering::AcqRel)
-                            && let Some(cb) = &wake
-                        {
+                        dirty.store(true, Ordering::Release);
+                        if let Some(cb) = &wake {
                             cb();
                         }
                     }
@@ -542,12 +579,45 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     if !command_text.trim().is_empty() {
                         state_ref.executed_commands.push(command_text.clone());
                     }
+                    state_ref.active_block_abs_start = Some(state_ref.engine.absolute_cursor_row());
                     state_ref
                         .blocks
                         .start_block(&command_text, cwd, prompt_rows, output_start_row);
                 }
                 PromptTransition::CommandFinished { exit_code } => {
-                    state_ref.blocks.finish_active(exit_code, cursor_row);
+                    let (output_rows, truncated) =
+                        if let Some(start_abs) = state_ref.active_block_abs_start.take() {
+                            let (cursor_col, _) = state_ref.engine.cursor_position();
+                            let cur_abs = state_ref.engine.absolute_cursor_row();
+                            if cur_abs == start_abs && cursor_col == 0 {
+                                (Vec::new(), 0)
+                            } else {
+                                let end_abs = if cursor_col > 0 {
+                                    cur_abs
+                                } else {
+                                    cur_abs.saturating_sub(1)
+                                };
+                                state_ref
+                                    .engine
+                                    .capture_absolute_range(start_abs, end_abs, 2_000)
+                            }
+                        } else {
+                            (Vec::new(), 0)
+                        };
+                    state_ref.blocks.finish_active_with_output(
+                        exit_code,
+                        cursor_row,
+                        output_rows,
+                        truncated,
+                    );
+                    if exit_code == Some(0)
+                        && state_ref
+                            .blocks
+                            .latest()
+                            .is_some_and(|b| matches!(b.command.trim(), "clear" | "cls"))
+                    {
+                        state_ref.blocks.clear();
+                    }
                 }
                 PromptTransition::CwdChanged(cwd) => {
                     state_ref.engine.set_cwd(&cwd);

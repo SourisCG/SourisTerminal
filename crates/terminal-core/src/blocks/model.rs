@@ -25,6 +25,8 @@ pub struct CommandBlock {
     pub command: String,
     pub cwd: Option<String>,
     pub prompt_rows: Vec<Vec<CellSnapshot>>,
+    pub output_rows: Vec<Vec<CellSnapshot>>,
+    pub output_truncated_lines: usize,
     pub output_start_row: usize,
     pub output_end_row: Option<usize>,
     pub started_at: Instant,
@@ -48,6 +50,8 @@ impl CommandBlock {
             command: sanitize_cmdline(command),
             cwd,
             prompt_rows,
+            output_rows: Vec::new(),
+            output_truncated_lines: 0,
             output_start_row,
             output_end_row: None,
             started_at: Instant::now(),
@@ -56,6 +60,31 @@ impl CommandBlock {
             status: BlockStatus::Running,
             collapsed: false,
         }
+    }
+
+    /// Attaches captured styled output rows to this command block.
+    pub fn set_output(&mut self, rows: Vec<Vec<CellSnapshot>>, truncated_lines: usize) {
+        self.output_rows = rows;
+        self.output_truncated_lines = truncated_lines;
+    }
+
+    /// Extracts plain text from the captured output rows for clipboard copy.
+    pub fn output_plain_text(&self) -> String {
+        let mut lines = Vec::with_capacity(self.output_rows.len());
+        for row in &self.output_rows {
+            let mut s = String::with_capacity(row.len());
+            for cell in row {
+                if cell.wide_spacer {
+                    continue;
+                }
+                s.push(cell.ch);
+                for &zw in &cell.zerowidth {
+                    s.push(zw);
+                }
+            }
+            lines.push(s.trim_end().to_owned());
+        }
+        lines.join("\n")
     }
 
     /// Completes the block with an optional exit status and output end row.
@@ -114,13 +143,39 @@ impl CommandBlockList {
         exit_code: Option<i32>,
         output_end_row: usize,
     ) -> Option<BlockId> {
+        self.finish_active_with_output(exit_code, output_end_row, Vec::new(), 0)
+    }
+
+    /// Finishes the most recent running block and attaches captured ANSI output rows.
+    pub fn finish_active_with_output(
+        &mut self,
+        exit_code: Option<i32>,
+        output_end_row: usize,
+        output_rows: Vec<Vec<CellSnapshot>>,
+        truncated_lines: usize,
+    ) -> Option<BlockId> {
         let last = self.blocks.last_mut()?;
         if last.status == BlockStatus::Running {
+            last.set_output(output_rows, truncated_lines);
             last.finish(exit_code, output_end_row);
             Some(last.id)
         } else {
             None
         }
+    }
+
+    /// Toggles the collapsed state of the block with `id`.
+    pub fn toggle_collapsed(&mut self, id: BlockId) -> bool {
+        if let Some(block) = self.blocks.iter_mut().find(|b| b.id == id) {
+            block.collapsed = !block.collapsed;
+            return true;
+        }
+        false
+    }
+
+    /// Clears all stored blocks (e.g. after `clear`).
+    pub fn clear(&mut self) {
+        self.blocks.clear();
     }
 
     /// Returns all stored blocks in chronological order.

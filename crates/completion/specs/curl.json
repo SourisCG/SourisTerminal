@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "command": "curl",
+  "description": "Transfer a URL",
+  "flags": [
+    { "names": ["-X", "--request"], "arg": "choice", "description": "HTTP request method", "choices": [
+      { "value": "GET", "description": "HTTP GET" },
+      { "value": "POST", "description": "HTTP POST" },
+      { "value": "PUT", "description": "HTTP PUT" },
+      { "value": "DELETE", "description": "HTTP DELETE" },
+      { "value": "PATCH", "description": "HTTP PATCH" }
+    ]},
+    { "names": ["-H", "--header"], "arg": "string", "description": "Pass custom header to server" },
+    { "names": ["-d", "--data"], "arg": "string", "description": "HTTP POST data" },
+    { "names": ["-o", "--output"], "arg": "file", "description": "Write output to file" },
+    { "names": ["-O", "--remote-name"], "description": "Write output to a local file named like the remote file" },
+    { "names": ["-L", "--location"], "description": "Follow redirects" },
+    { "names": ["-s", "--silent"], "description": "Silent mode" },
+    { "names": ["-i", "--include"], "description": "Include protocol response headers in output" },
+    { "names": ["-v", "--verbose"], "description": "Make the operation more talkative" }
+  ],
+  "args": [{ "type": "string" }]
+}

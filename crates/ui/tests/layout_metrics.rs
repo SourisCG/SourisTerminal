@@ -1,5 +1,6 @@
 use souris_ui::terminal::layout::GridDimensions;
 use souris_ui::terminal::metrics::{CellMetrics, MAX_ZOOM, MIN_ZOOM};
+use souris_ui::terminal::text_cache::{resolve_monospace_font, resolve_ui_font};
 
 #[test]
 fn high_dpi_scale_factors_and_zoom_snap_cells_cleanly() {
@@ -31,4 +32,23 @@ fn grid_pixel_dimensions_match_metrics_and_clamp_to_minimum_1x1() {
     let normal = GridDimensions::from_viewport(900.0, 500.0, 8.0, 6.0, metrics);
     let (w_px, h_px) = normal.pixel_size(metrics);
     assert!(w_px > 0 && h_px > 0);
+}
+
+#[test]
+fn resolves_installed_monospace_and_ui_fonts_with_fallback() {
+    let fedora_fonts = vec![
+        "Adwaita Mono".to_owned(),
+        "Adwaita Sans".to_owned(),
+        "Inter".to_owned(),
+        "Noto Sans Mono".to_owned(),
+    ];
+    assert_eq!(
+        resolve_monospace_font("DejaVu Sans Mono", &fedora_fonts),
+        "Noto Sans Mono"
+    );
+    assert_eq!(
+        resolve_monospace_font("adwaita mono", &fedora_fonts),
+        "Adwaita Mono"
+    );
+    assert_eq!(resolve_ui_font(&fedora_fonts).as_deref(), Some("Inter"));
 }

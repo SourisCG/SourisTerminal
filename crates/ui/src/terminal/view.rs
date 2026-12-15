@@ -4,15 +4,17 @@
 //! and cancellable VSCode-style [`CompletionEngine`].
 
 use std::cell::RefCell;
+use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Bounds, ClipboardItem, Context, FocusHandle, Focusable, IntoElement, KeyDownEvent, KeyUpEvent,
-    MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render,
-    ScrollDelta, ScrollEvent, Window, div, prelude::*, px,
+    Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, Font, IntoElement,
+    KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle, SharedString,
+    UTF16Selection, Window, div, point, prelude::*, px, size,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::{CompletionEngine, DEFAULT_COMPLETION_LIMIT};
@@ -20,6 +22,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
+use souris_terminal_core::blocks::BlockId;
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
@@ -28,24 +31,28 @@ use souris_terminal_core::input::mouse::{
 use souris_terminal_core::input::paste::{
     ShellPasteStrategy, encode_command_submission, encode_paste,
 };
+use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
-use crate::blocks::header::render_block_header;
+use crate::blocks::header::{render_block_header, render_command_block_card};
 use crate::completion::ghost_text::compute_ghost_text;
-use crate::completion::popup::{CompletionPopupState, render_completion_popup};
+use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
 use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
 use crate::editor::view::render_prompt_composer;
+use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::ResizeCoalescer;
-use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement};
+use crate::terminal::grid_element::{
+    GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
+};
 use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
 };
 use crate::terminal::layout::GridDimensions;
 use crate::terminal::metrics::{CellMetrics, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP};
 use crate::terminal::selection::GridSelection;
-use crate::terminal::text_cache::GlyphRunCache;
+use crate::terminal::text_cache::{GlyphRunCache, resolve_monospace_font};
 use crate::theme::Theme;
 
 type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
@@ -76,9 +83,12 @@ pub struct TerminalView {
     history: Arc<HistoryStore>,
     completion: Arc<CompletionEngine>,
     completion_popup: CompletionPopupState,
+    keymap: Keymap,
     theme: Theme,
     i18n: I18n,
     font_family: String,
+    resolved_font_family: Option<String>,
+    measured_advance_ratio: f32,
     base_font_size: f32,
     metrics: CellMetrics,
     grid_dims: GridDimensions,
@@ -89,6 +99,8 @@ pub struct TerminalView {
     text_cache: Rc<RefCell<GlyphRunCache>>,
     last_bounds: ObservedBounds,
     resize_coalescer: ResizeCoalescer,
+    block_scroll_handle: ScrollHandle,
+    last_block_count: usize,
 }
 
 impl std::fmt::Debug for TerminalView {
@@ -110,6 +122,7 @@ impl TerminalView {
         session_config: PtySessionConfig,
         history: Arc<HistoryStore>,
         completion: Arc<CompletionEngine>,
+        keymap: Keymap,
         theme: Theme,
         i18n: I18n,
         font_family: String,
@@ -174,9 +187,12 @@ impl TerminalView {
             history,
             completion,
             completion_popup: CompletionPopupState::default(),
+            keymap,
             theme,
             i18n,
             font_family,
+            resolved_font_family: None,
+            measured_advance_ratio: 0.6,
             base_font_size,
             metrics,
             grid_dims,
@@ -187,6 +203,8 @@ impl TerminalView {
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
             last_bounds: Rc::new(RefCell::new(None)),
             resize_coalescer: ResizeCoalescer::new(Duration::from_millis(32)),
+            block_scroll_handle: ScrollHandle::new(),
+            last_block_count: 0,
         }
     }
 
@@ -208,7 +226,7 @@ impl TerminalView {
         }
         self.metrics = CellMetrics::compute(
             self.base_font_size,
-            0.6,
+            self.measured_advance_ratio,
             1.25,
             self.metrics.scale_factor,
             clamped,
@@ -239,6 +257,14 @@ impl TerminalView {
             && !self.snapshot.modes.alt_screen
     }
 
+    /// Returns `true` when the prompt composer/block surface owns keyboard and mouse input.
+    pub fn is_prompt_surface_active(&self) -> bool {
+        !self.snapshot.modes.alt_screen
+            && self.session.as_ref().is_some_and(|session| {
+                session.editor_active() || session.prompt_state() == PromptState::Submitting
+            })
+    }
+
     /// Returns current PTY lifecycle state.
     pub fn session_state(&self) -> PtySessionState {
         self.session
@@ -249,6 +275,19 @@ impl TerminalView {
     /// Returns current sanitized terminal title if available.
     pub fn title(&self) -> Option<String> {
         self.session.as_ref().and_then(PtySession::title)
+    }
+
+    /// Returns the detected shell flavor reported by shell integration (`bash`, `zsh`, etc.).
+    pub fn shell_flavor(&self) -> Option<String> {
+        self.session.as_ref().and_then(PtySession::shell_flavor)
+    }
+
+    /// Toggles collapsed state on a recorded Warp command block.
+    pub fn toggle_block_collapsed(&mut self, id: BlockId, cx: &mut Context<Self>) {
+        if let Some(session) = &self.session {
+            session.toggle_block_collapsed(id);
+            cx.notify();
+        }
     }
 
     /// Copies active grid selection (or editor selection) to the OS clipboard.
@@ -399,7 +438,8 @@ impl TerminalView {
         let fast = self
             .completion
             .query_in_memory(&text, cursor, DEFAULT_COMPLETION_LIMIT);
-        self.completion_popup.apply_response(fast, !text.is_empty());
+        let auto_open = explicit || should_auto_open(&text, &fast.candidates);
+        self.completion_popup.apply_response(fast, auto_open);
 
         // 2. Background cancellable query (adds filesystem paths + cached PATH executables).
         let cwd = self
@@ -410,7 +450,7 @@ impl TerminalView {
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
         let (generation, rx) =
             self.completion
-                .query_async(text, cursor, cwd, DEFAULT_COMPLETION_LIMIT);
+                .query_async(text.clone(), cursor, cwd, DEFAULT_COMPLETION_LIMIT);
         self.completion_popup.generation = generation;
 
         cx.spawn(async move |this, cx| {
@@ -419,7 +459,9 @@ impl TerminalView {
                     if view.is_editor_active()
                         && resp.generation == view.completion_popup.generation
                     {
-                        view.completion_popup.apply_response(resp, true);
+                        let open = view.completion_popup.explicit_open
+                            || should_auto_open(&text, &resp.candidates);
+                        view.completion_popup.apply_response(resp, open);
                         cx.notify();
                     }
                 });
@@ -437,14 +479,56 @@ impl TerminalView {
         }
     }
 
+    fn active_font_family(&self) -> &str {
+        self.resolved_font_family
+            .as_deref()
+            .unwrap_or(&self.font_family)
+    }
+
+    fn ensure_font_resolved(&mut self, window: &Window) {
+        if self.resolved_font_family.is_some() {
+            return;
+        }
+        let available = window.text_system().all_font_names();
+        let resolved = resolve_monospace_font(&self.font_family, &available);
+        let font = Font {
+            family: SharedString::from(resolved.clone()),
+            ..Default::default()
+        };
+        let font_id = window.text_system().resolve_font(&font);
+        if let Ok(adv) = window
+            .text_system()
+            .advance(font_id, px(self.base_font_size), '0')
+        {
+            let adv_px: f32 = adv.width.into();
+            if adv_px > 0.0 && self.base_font_size > 0.0 {
+                self.measured_advance_ratio = (adv_px / self.base_font_size).clamp(0.45, 0.85);
+                self.metrics = CellMetrics::compute(
+                    self.base_font_size,
+                    self.measured_advance_ratio,
+                    1.25,
+                    self.metrics.scale_factor,
+                    self.metrics.zoom,
+                );
+            }
+        }
+        self.resolved_font_family = Some(resolved);
+        self.text_cache.borrow_mut().clear();
+    }
+
     fn sync_resize_from_bounds(&mut self) {
         let bounds_opt = *self.last_bounds.borrow();
         let Some((bounds, scale)) = bounds_opt else {
             return;
         };
         if (scale - self.metrics.scale_factor).abs() > 0.001 {
-            self.metrics =
-                CellMetrics::compute(self.base_font_size, 0.6, 1.25, scale, self.metrics.zoom);
+            self.metrics = CellMetrics::compute(
+                self.base_font_size,
+                self.measured_advance_ratio,
+                1.25,
+                scale,
+                self.metrics.zoom,
+            );
             self.text_cache.borrow_mut().clear();
         }
         let width: f32 = bounds.size.width.into();
@@ -483,33 +567,40 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         let mods = event.keystroke.modifiers;
-        let key = event.keystroke.key.as_str();
-
-        if mods.control && mods.shift && !mods.alt {
-            match key {
-                "c" => {
+        let stroke =
+            KeyStrokeSpec::from_parts(mods.control, mods.shift, mods.alt, &event.keystroke.key);
+        let editor_active = self.is_editor_active();
+        if let Some(action) = self.keymap.resolve(&stroke, !editor_active) {
+            match action {
+                AppAction::Copy => {
                     self.copy_selection(cx);
+                    cx.stop_propagation();
                     return;
                 }
-                "v" => {
+                AppAction::Paste => {
                     self.paste_from_clipboard(cx);
+                    cx.stop_propagation();
                     return;
                 }
-                _ => {}
-            }
-        }
-        if mods.control && !mods.shift && !mods.alt {
-            match key {
-                "=" | "+" => {
+                AppAction::ZoomIn => {
                     self.set_zoom(self.metrics.zoom + ZOOM_STEP, cx);
+                    cx.stop_propagation();
                     return;
                 }
-                "-" => {
+                AppAction::ZoomOut => {
                     self.set_zoom(self.metrics.zoom - ZOOM_STEP, cx);
+                    cx.stop_propagation();
                     return;
                 }
-                "0" => {
+                AppAction::ZoomReset => {
                     self.set_zoom(1.0, cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                AppAction::TriggerCompletion if editor_active => {
+                    self.refresh_completions(true, cx);
+                    cx.notify();
+                    cx.stop_propagation();
                     return;
                 }
                 _ => {}
@@ -517,7 +608,10 @@ impl TerminalView {
         }
 
         // Strict TUI invariant: custom editor & completion popup ONLY active in PromptReady.
-        if self.is_editor_active() && self.handle_editor_key_down(event, cx) {
+        if editor_active {
+            if self.handle_editor_key_down(event, cx) {
+                cx.stop_propagation();
+            }
             return;
         }
 
@@ -534,20 +628,15 @@ impl TerminalView {
             && let Some(session) = &self.session
         {
             let _ = session.write_bytes(&bytes);
+            cx.stop_propagation();
         }
     }
 
     fn handle_editor_key_down(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) -> bool {
         let mods = event.keystroke.modifiers;
-        let key = event.keystroke.key.as_str();
+        let normalized_key = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+        let key = normalized_key.as_str();
         let shift = mods.shift;
-
-        // Ctrl+Space explicitly triggers completion popup.
-        if mods.control && !mods.alt && !mods.shift && key == "space" {
-            self.refresh_completions(true, cx);
-            cx.notify();
-            return true;
-        }
 
         // Escape dismisses open completion popup.
         if key == "escape" && self.completion_popup.is_open() {
@@ -556,13 +645,15 @@ impl TerminalView {
             return true;
         }
 
-        // Tab accepts selected popup item or top ghost suggestion.
+        // Tab accepts selected popup item or top ghost suggestion; if empty, triggers completion.
         if key == "tab" && !mods.control && !mods.alt {
             if !self.completion_popup.candidates.is_empty() {
                 let idx = self.completion_popup.selected;
                 self.accept_completion_at(idx, cx);
                 return true;
             }
+            self.refresh_completions(true, cx);
+            cx.notify();
             return true;
         }
 
@@ -657,8 +748,11 @@ impl TerminalView {
 
         match key {
             "enter" | "return" => {
+                // Only accept completion on Enter when the user explicitly navigated the popup;
+                // otherwise Enter always executes the command immediately.
                 if !shift
                     && self.completion_popup.is_open()
+                    && self.completion_popup.user_navigated
                     && !self.completion_popup.candidates.is_empty()
                 {
                     let idx = self.completion_popup.selected;
@@ -765,16 +859,34 @@ impl TerminalView {
                 true
             }
             _ => {
-                if !mods.control
-                    && !mods.alt
-                    && !mods.platform
-                    && let Some(text) = &event.keystroke.key_char
-                    && !text.is_empty()
-                {
-                    self.editor.insert_str(text);
-                    self.refresh_completions(false, cx);
-                    cx.notify();
-                    return true;
+                let allow_text =
+                    !mods.platform && ((!mods.control && !mods.alt) || (mods.control && mods.alt));
+                if allow_text {
+                    if let Some(text) = &event.keystroke.key_char
+                        && !text.is_empty()
+                    {
+                        self.editor.insert_str(text);
+                        self.refresh_completions(false, cx);
+                        cx.notify();
+                        return true;
+                    }
+                    if !mods.control && !mods.alt {
+                        let mut chars = key.chars();
+                        if let (Some(ch), None) = (chars.next(), chars.next())
+                            && !ch.is_control()
+                        {
+                            let inserted = if mods.shift && ch.is_ascii_alphabetic() {
+                                ch.to_ascii_uppercase()
+                            } else {
+                                ch
+                            };
+                            let mut buf = [0u8; 4];
+                            self.editor.insert_str(inserted.encode_utf8(&mut buf));
+                            self.refresh_completions(false, cx);
+                            cx.notify();
+                            return true;
+                        }
+                    }
                 }
                 false
             }
@@ -816,6 +928,10 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus_handle, cx);
+        if self.is_prompt_surface_active() {
+            self.selecting = false;
+            return;
+        }
         let (col, row) = self.pointer_to_cell(event.position);
         let modes = self.snapshot.modes;
 
@@ -861,6 +977,9 @@ impl TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.is_prompt_surface_active() {
+            return;
+        }
         let (col, row) = self.pointer_to_cell(event.position);
         let modes = self.snapshot.modes;
 
@@ -899,6 +1018,10 @@ impl TerminalView {
         _window: &mut Window,
         _cx: &mut Context<Self>,
     ) {
+        if self.is_prompt_surface_active() {
+            self.selecting = false;
+            return;
+        }
         let (col, row) = self.pointer_to_cell(event.position);
         let modes = self.snapshot.modes;
 
@@ -928,6 +1051,9 @@ impl TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.is_editor_active() || self.is_prompt_surface_active() {
+            return;
+        }
         let delta_y: f32 = match event.delta {
             ScrollDelta::Lines(lines) => lines.y,
             ScrollDelta::Pixels(pixels) => {
@@ -997,8 +1123,161 @@ impl Focusable for TerminalView {
     }
 }
 
+impl EntityInputHandler for TerminalView {
+    fn text_for_range(
+        &mut self,
+        range_utf16: Range<usize>,
+        adjusted_range: &mut Option<Range<usize>>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<String> {
+        if !self.is_editor_active() {
+            return None;
+        }
+        let text = self.editor.text();
+        let start = utf16_to_utf8_offset(text, range_utf16.start);
+        let end = utf16_to_utf8_offset(text, range_utf16.end).max(start);
+        *adjusted_range = Some(utf8_to_utf16_offset(text, start)..utf8_to_utf16_offset(text, end));
+        Some(text[start..end].to_owned())
+    }
+
+    fn selected_text_range(
+        &mut self,
+        _ignore_disabled_input: bool,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<UTF16Selection> {
+        if !self.is_editor_active() {
+            return Some(UTF16Selection {
+                range: 0..0,
+                reversed: false,
+            });
+        }
+        let text = self.editor.text();
+        if let Some(selection) = self.editor.selection().filter(|sel| !sel.is_empty()) {
+            let (start, end) = selection.range();
+            return Some(UTF16Selection {
+                range: utf8_to_utf16_offset(text, start)..utf8_to_utf16_offset(text, end),
+                reversed: selection.head < selection.anchor,
+            });
+        }
+        let cursor = utf8_to_utf16_offset(text, self.editor.cursor_offset());
+        Some(UTF16Selection {
+            range: cursor..cursor,
+            reversed: false,
+        })
+    }
+
+    fn marked_text_range(
+        &self,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<Range<usize>> {
+        if !self.is_editor_active() {
+            return None;
+        }
+        let preedit = self.editor.preedit()?;
+        let start = utf8_to_utf16_offset(self.editor.text(), self.editor.cursor_offset());
+        let len_utf16: usize = preedit.encode_utf16().count();
+        Some(start..(start + len_utf16))
+    }
+
+    fn unmark_text(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        self.editor.clear_preedit();
+        cx.notify();
+    }
+
+    fn replace_text_in_range(
+        &mut self,
+        range_utf16: Option<Range<usize>>,
+        text: &str,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.is_editor_active() {
+            if self.editor.preedit().is_some() {
+                if text.is_empty() {
+                    self.editor.clear_preedit();
+                } else {
+                    self.editor.commit_ime(text);
+                }
+            } else if let Some(range) = range_utf16 {
+                let buffer = self.editor.text();
+                let start = utf16_to_utf8_offset(buffer, range.start);
+                let end = utf16_to_utf8_offset(buffer, range.end).max(start);
+                if start != end || !text.is_empty() {
+                    self.editor.replace_range(start, end, text);
+                }
+            } else if !text.is_empty() {
+                self.editor.commit_ime(text);
+            }
+            self.refresh_completions(false, cx);
+            cx.notify();
+        } else if !text.is_empty()
+            && let Some(session) = &self.session
+        {
+            if self.snapshot.display_offset > 0 {
+                session.scroll_to_bottom();
+            }
+            self.selection = None;
+            let _ = session.write_bytes(text.as_bytes());
+        }
+    }
+
+    fn replace_and_mark_text_in_range(
+        &mut self,
+        _range_utf16: Option<Range<usize>>,
+        new_text: &str,
+        _new_selected_range: Option<Range<usize>>,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.is_editor_active() {
+            if new_text.is_empty() {
+                self.editor.clear_preedit();
+            } else {
+                self.editor.set_preedit(new_text.to_owned());
+            }
+            cx.notify();
+        }
+    }
+
+    fn bounds_for_range(
+        &mut self,
+        _range_utf16: Range<usize>,
+        element_bounds: Bounds<Pixels>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<Bounds<Pixels>> {
+        let (row, col) = self.editor.visual_cursor(self.grid_dims.cols.max(16), 0);
+        let x = f32::from(element_bounds.origin.x)
+            + GRID_PADDING_X
+            + col as f32 * self.metrics.cell_width;
+        let y = f32::from(element_bounds.origin.y)
+            + GRID_PADDING_Y
+            + row as f32 * self.metrics.cell_height;
+        Some(Bounds::new(
+            point(px(x), px(y)),
+            size(px(self.metrics.cell_width), px(self.metrics.cell_height)),
+        ))
+    }
+
+    fn character_index_for_point(
+        &mut self,
+        _point: Point<Pixels>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> Option<usize> {
+        Some(utf8_to_utf16_offset(
+            self.editor.text(),
+            self.editor.cursor_offset(),
+        ))
+    }
+}
+
 impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.ensure_font_resolved(window);
         self.sync_resize_from_bounds();
         self.update_focus_state(self.focus_handle.is_focused(window));
 
@@ -1030,21 +1309,12 @@ impl Render for TerminalView {
         }
 
         let bounds_slot = Rc::clone(&self.last_bounds);
-        let grid = TerminalGridElement::new(
-            Arc::clone(&self.snapshot),
-            self.theme.clone(),
-            self.font_family.clone(),
-            self.metrics,
-            self.selection,
-            self.focused,
-            Rc::clone(&self.text_cache),
-            Some(Rc::new(move |bounds, scale| {
-                *bounds_slot.borrow_mut() = Some((bounds, scale));
-            })),
-        );
+        let active_font = self.active_font_family().to_owned();
+        let use_block_feed = self.is_prompt_surface_active();
 
         let mut root = div()
             .id("terminal-viewport")
+            .relative()
             .track_focus(&self.focus_handle)
             .flex()
             .flex_col()
@@ -1064,53 +1334,86 @@ impl Render for TerminalView {
             .on_mouse_up(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_up))
             .on_scroll(cx.listener(Self::handle_scroll_wheel));
 
-        if !self.snapshot.modes.alt_screen
-            && let Some(session) = &self.session
-            && let Some(latest_block) = session.blocks().last()
-        {
-            let header = render_block_header(
-                latest_block,
-                &self.theme,
-                &self.i18n,
-                self.grid_dims.cols.saturating_sub(24).max(16),
-                cx,
-            );
-            root = root.child(header);
-        }
-
-        let sb_geom = compute_scrollbar_geometry(
-            self.snapshot.rows,
-            self.snapshot.history_size,
-            self.snapshot.display_offset,
-        );
-        let track_h = self
-            .last_bounds
-            .borrow()
-            .map_or(320.0, |(b, _)| b.size.height.into());
-        root = root.child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_1()
-                .size_full()
-                .child(div().flex_1().size_full().child(grid))
-                .child(render_scrollbar(sb_geom, track_h, &self.theme)),
-        );
-
-        // Render VSCode-style completion popup and prompt composer ONLY in PromptReady.
-        if self.is_editor_active()
-            && let Some(session) = &self.session
-        {
-            if self.completion_popup.is_open() {
-                let popup = render_completion_popup(
-                    &self.completion_popup,
-                    &self.theme,
-                    &self.i18n,
-                    cx,
-                    Self::accept_completion_at,
-                );
-                root = root.child(popup);
+        if use_block_feed && let Some(session) = &self.session {
+            let blocks = session.blocks();
+            if blocks.len() != self.last_block_count {
+                self.last_block_count = blocks.len();
+                self.block_scroll_handle.scroll_to_bottom();
             }
+
+            let observer = ViewportInputObserver::new(
+                Some(Rc::new(move |bounds, scale| {
+                    *bounds_slot.borrow_mut() = Some((bounds, scale));
+                })),
+                Some((self.focus_handle.clone(), cx.entity())),
+            );
+
+            let mut feed = div()
+                .id("warp-block-feed")
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .overflow_y_scroll()
+                .track_scroll(&self.block_scroll_handle)
+                .p(px(12.0))
+                .gap(px(10.0));
+
+            if blocks.is_empty() {
+                let welcome = self.i18n.t(MessageId::EmptyBlockWelcome);
+                let hint = self.i18n.t(MessageId::EmptyBlockHint);
+                feed = feed.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .items_center()
+                        .justify_center()
+                        .gap(px(6.0))
+                        .py(px(48.0))
+                        .child(
+                            div()
+                                .text_size(px(15.0))
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .text_color(self.theme.foreground)
+                                .child(welcome),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(12.5))
+                                .text_color(self.theme.foreground_muted)
+                                .child(hint),
+                        ),
+                );
+            } else {
+                let max_cmd_chars = self.grid_dims.cols.saturating_sub(28).max(20);
+                for block in &blocks {
+                    feed = feed.child(render_command_block_card(
+                        block,
+                        &active_font,
+                        self.metrics.font_size,
+                        &self.theme,
+                        &self.i18n,
+                        max_cmd_chars,
+                        cx,
+                        Self::toggle_block_collapsed,
+                    ));
+                }
+            }
+
+            root = root.child(
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .w_full()
+                    .overflow_hidden()
+                    .child(div().absolute().inset_0().child(observer))
+                    .child(feed),
+            );
 
             let ghost = compute_ghost_text(
                 self.editor.text(),
@@ -1127,10 +1430,88 @@ impl Render for TerminalView {
                 is_cont,
                 ghost.as_deref(),
                 self.grid_dims.cols,
+                &active_font,
+                self.focused,
                 &self.theme,
                 &self.i18n,
             );
             root = root.child(composer);
+
+            // Floating VSCode-style completion popover anchored above the composer.
+            if self.completion_popup.is_open() {
+                let vp_w = self
+                    .last_bounds
+                    .borrow()
+                    .map_or(720.0_f32, |(b, _)| b.size.width.into());
+                let popup_w = (vp_w - 28.0).clamp(260.0, 540.0);
+                let cursor_col = self.editor.text()[..self.editor.cursor_offset()]
+                    .chars()
+                    .count();
+                let desired_left = 28.0 + (cursor_col as f32 * self.metrics.cell_width);
+                let max_left = (vp_w - popup_w - 14.0).max(12.0);
+                let popup_left = desired_left.clamp(12.0, max_left);
+                let wrapped_lines = self.editor.wrap_lines(self.grid_dims.cols.max(16), 0).len();
+                let composer_height_est = 74.0_f32 + (wrapped_lines.max(1) as f32 * 22.0);
+                let popup = render_completion_popup(
+                    &self.completion_popup,
+                    &active_font,
+                    popup_left,
+                    composer_height_est,
+                    popup_w,
+                    &self.theme,
+                    &self.i18n,
+                    cx,
+                    Self::accept_completion_at,
+                );
+                root = root.child(popup);
+            }
+        } else {
+            let grid = TerminalGridElement::new(
+                Arc::clone(&self.snapshot),
+                self.theme.clone(),
+                active_font,
+                self.metrics,
+                self.selection,
+                self.focused,
+                Rc::clone(&self.text_cache),
+                Some(Rc::new(move |bounds, scale| {
+                    *bounds_slot.borrow_mut() = Some((bounds, scale));
+                })),
+                Some((self.focus_handle.clone(), cx.entity())),
+            );
+
+            if !self.snapshot.modes.alt_screen
+                && let Some(session) = &self.session
+                && let Some(latest_block) = session.blocks().last()
+            {
+                let header = render_block_header(
+                    latest_block,
+                    &self.theme,
+                    &self.i18n,
+                    self.grid_dims.cols.saturating_sub(24).max(16),
+                    cx,
+                );
+                root = root.child(header);
+            }
+
+            let sb_geom = compute_scrollbar_geometry(
+                self.snapshot.rows,
+                self.snapshot.history_size,
+                self.snapshot.display_offset,
+            );
+            let track_h = self
+                .last_bounds
+                .borrow()
+                .map_or(320.0, |(b, _)| b.size.height.into());
+            root = root.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_1()
+                    .size_full()
+                    .child(div().flex_1().size_full().child(grid))
+                    .child(render_scrollbar(sb_geom, track_h, &self.theme)),
+            );
         }
 
         if self.osc52_denied_banner {
@@ -1231,4 +1612,24 @@ fn empty_snapshot(cols: usize, rows: usize) -> GridSnapshot {
         modes: Default::default(),
         lines: Vec::new(),
     }
+}
+
+fn utf16_to_utf8_offset(s: &str, utf16_offset: usize) -> usize {
+    let mut utf16_count = 0usize;
+    for (byte_idx, ch) in s.char_indices() {
+        if utf16_count >= utf16_offset {
+            return byte_idx;
+        }
+        utf16_count += ch.len_utf16();
+    }
+    s.len()
+}
+
+fn utf8_to_utf16_offset(s: &str, byte_offset: usize) -> usize {
+    let clamped = byte_offset.min(s.len());
+    let mut safe_end = clamped;
+    while safe_end > 0 && !s.is_char_boundary(safe_end) {
+        safe_end -= 1;
+    }
+    s[..safe_end].encode_utf16().count()
 }

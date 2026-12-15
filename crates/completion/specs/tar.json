@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "command": "tar",
+  "description": "An archiving utility",
+  "flags": [
+    { "names": ["-c", "--create"], "description": "Create a new archive" },
+    { "names": ["-x", "--extract"], "description": "Extract files from an archive" },
+    { "names": ["-t", "--list"], "description": "List the contents of an archive" },
+    { "names": ["-v", "--verbose"], "description": "Verbosely list files processed" },
+    { "names": ["-f", "--file"], "arg": "file", "description": "Use archive file" },
+    { "names": ["-z", "--gzip"], "description": "Filter the archive through gzip" },
+    { "names": ["-J", "--xz"], "description": "Filter the archive through xz" },
+    { "names": ["-C", "--directory"], "arg": "directory", "description": "Change to directory before performing operations" }
+  ],
+  "args": [{ "type": "file" }]
+}

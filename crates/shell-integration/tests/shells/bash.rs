@@ -93,3 +93,61 @@ fn live_bash_emits_osc_133_blocks_cwd_exit_codes_and_multiline_submission() {
         )
     }));
 }
+
+#[test]
+fn bash_integration_preserves_osc_133_when_prompt_command_overwrites_ps1() {
+    if !Path::new("/bin/bash").exists() {
+        return;
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let opts = LaunchOptions {
+        base_dir: Some(tmp.path().to_path_buf()),
+        cwd: Some(tmp.path().to_path_buf()),
+        skip_user_rc: true,
+        cols: 100,
+        rows: 30,
+        ..LaunchOptions::default()
+    };
+    let (spec, _guard) = IntegrationInstall::prepare_command("/bin/bash", &opts).unwrap();
+    let session = PtySession::spawn(spec, PtySessionConfig::default(), None)
+        .expect("bash PTY session should spawn");
+
+    assert!(wait_until(Duration::from_secs(5), || {
+        session.editor_active()
+    }));
+
+    // Simulate a dynamic prompt engine (like oh-my-posh or starship) overwriting PS1 on every prompt.
+    let inject = r#"__sim_omp() { PS1='custom-omp> '; }; PROMPT_COMMAND=(__souris_precmd __sim_omp __souris_wrap_ps1)"#;
+    session.begin_editor_submit(inject.to_owned());
+    session
+        .write_bytes(format!("{inject}\r").as_bytes())
+        .unwrap();
+
+    assert!(wait_until(Duration::from_secs(5), || {
+        session.editor_active() && session.blocks().len() == 1
+    }));
+
+    // Next command must STILL produce a clean succeeded block with OSC 133;A/B/C/D!
+    session.begin_editor_submit("echo OMP_OK".to_owned());
+    session.write_bytes(b"echo OMP_OK\r").unwrap();
+
+    assert!(
+        wait_until(Duration::from_secs(5), || {
+            session.editor_active()
+                && session.blocks().iter().any(|b| {
+                    b.command.contains("echo OMP_OK") && b.status == BlockStatus::Succeeded
+                })
+        }),
+        "dynamic PS1 overwrite must still re-wrap 133;A/B/C/D; blocks={:?}",
+        session.blocks()
+    );
+
+    session.write_bytes(b"exit 0\r").unwrap();
+    let _ = wait_until(Duration::from_secs(5), || {
+        matches!(
+            session.state(),
+            souris_terminal_core::pty::session::PtySessionState::Exited(0)
+        )
+    });
+}

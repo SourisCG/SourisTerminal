@@ -18,6 +18,16 @@ const BUNDLED_SPECS: &[(&str, &str)] = &[
     ("kubectl.json", include_str!("../../specs/kubectl.json")),
     ("npm.json", include_str!("../../specs/npm.json")),
     ("systemctl.json", include_str!("../../specs/systemctl.json")),
+    ("ls.json", include_str!("../../specs/ls.json")),
+    ("cd.json", include_str!("../../specs/cd.json")),
+    ("grep.json", include_str!("../../specs/grep.json")),
+    ("rg.json", include_str!("../../specs/rg.json")),
+    ("find.json", include_str!("../../specs/find.json")),
+    ("curl.json", include_str!("../../specs/curl.json")),
+    ("ssh.json", include_str!("../../specs/ssh.json")),
+    ("tar.json", include_str!("../../specs/tar.json")),
+    ("gh.json", include_str!("../../specs/gh.json")),
+    ("tmux.json", include_str!("../../specs/tmux.json")),
 ];
 
 /// Maximum number of user `.json` files scanned in one completions directory.

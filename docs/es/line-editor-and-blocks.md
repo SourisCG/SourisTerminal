@@ -31,3 +31,11 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 2. **Buffer vacío o entrada recuperada sin editar**: **↑** carga comandos anteriores por recencia (`last_used_at` DESC, deduplicado). **↓** avanza hacia entradas más recientes y al pasar la más reciente restaura el buffer vacío.
 3. **Texto manual o entrada editada**: En cuanto el usuario escribe manualmente o modifica una entrada recuperada, **↑/↓** dejan de navegar el historial (mueven el cursor entre líneas en multilínea o no hacen nada en línea simple).
 4. **Persistencia y fallback**: Usa consultas de recientes del historial SQLite cuando está habilitado (Fase 5) y recurre automáticamente a `SessionHistory` en memoria con la misma semántica cuando el historial persistente está desactivado.
+
+
+## Enrutado de entrada y garantías de foco
+
+- El panel de terminal activo adquiere el foco de teclado tras el primer frame y en cambios de pestaña/panel, clics y al cerrar Ajustes. `render` nunca modifica el foco.
+- El editor del prompt reenvía toda tecla no gestionada al pipeline de texto/IME de GPUI en lugar de descartarla, y `EntityInputHandler` implementa rangos UTF-16 con selección y commits de preedit.
+- Los atajos de la aplicación provienen del `keymap` configurable en `config.toml`. El modo TUI raw solo respeta bindings marcados `active_in_raw_mode`; las teclas estándar de TUI con un solo modificador (`Ctrl+C`, `Ctrl+D`, `Ctrl+Z`, etc.) nunca se capturan.
+- Los eventos de ratón, rueda y selección se enrutan solo al grid raw del terminal; las superficies de prompt/bloques nunca filtran eventos de ratón al PTY.

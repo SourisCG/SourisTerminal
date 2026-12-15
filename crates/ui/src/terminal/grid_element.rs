@@ -13,8 +13,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    App, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels,
-    Point, Rgba, Size, Style, TextAlign, Window, fill, outline, point, px, size,
+    App, Bounds, Element, ElementId, ElementInputHandler, Entity, FocusHandle, GlobalElementId,
+    Hsla, InspectorElementId, LayoutId, Pixels, Point, Rgba, Size, Style, TextAlign, Window, fill,
+    outline, point, px, size,
 };
 use souris_terminal_core::engine::rio_adapter::xterm_256_palette_rgb;
 use souris_terminal_core::engine::{
@@ -24,6 +25,7 @@ use souris_terminal_core::engine::{
 use crate::terminal::metrics::CellMetrics;
 use crate::terminal::selection::GridSelection;
 use crate::terminal::text_cache::{GlyphRunCache, ShapedRunKey, hsla_to_rgba_u32};
+use crate::terminal::view::TerminalView;
 use crate::theme::Theme;
 
 /// Padding inside the terminal grid viewport (logical pixels).
@@ -43,6 +45,7 @@ pub struct TerminalGridElement {
     focused: bool,
     text_cache: Rc<RefCell<GlyphRunCache>>,
     on_bounds: Option<BoundsObserver>,
+    input_target: Option<(FocusHandle, Entity<TerminalView>)>,
 }
 
 impl std::fmt::Debug for TerminalGridElement {
@@ -66,6 +69,7 @@ impl TerminalGridElement {
         focused: bool,
         text_cache: Rc<RefCell<GlyphRunCache>>,
         on_bounds: Option<BoundsObserver>,
+        input_target: Option<(FocusHandle, Entity<TerminalView>)>,
     ) -> Self {
         Self {
             snapshot,
@@ -76,6 +80,7 @@ impl TerminalGridElement {
             focused,
             text_cache,
             on_bounds,
+            input_target,
         }
     }
 }
@@ -129,6 +134,14 @@ impl Element for TerminalGridElement {
         window: &mut Window,
         cx: &mut App,
     ) {
+        if let Some((focus_handle, entity)) = &self.input_target {
+            window.handle_input(
+                focus_handle,
+                ElementInputHandler::new(bounds, entity.clone()),
+                cx,
+            );
+        }
+
         // Fill full viewport background first.
         window.paint_quad(fill(bounds, self.theme.background));
 
@@ -437,13 +450,13 @@ fn paint_text_run(
     let _ = shaped.paint(origin, line_height, TextAlign::Left, None, window, cx);
 }
 
-fn resolve_cell_colors(style: CellStyleSnapshot, theme: &Theme) -> (Hsla, Hsla) {
+pub(crate) fn resolve_cell_colors(style: CellStyleSnapshot, theme: &Theme) -> (Hsla, Hsla) {
     let fg = resolve_color_spec(style.fg, true, theme);
     let bg = resolve_color_spec(style.bg, false, theme);
     if style.inverse { (bg, fg) } else { (fg, bg) }
 }
 
-fn resolve_color_spec(spec: ColorSpec, is_fg: bool, theme: &Theme) -> Hsla {
+pub(crate) fn resolve_color_spec(spec: ColorSpec, is_fg: bool, theme: &Theme) -> Hsla {
     match spec {
         ColorSpec::DefaultForeground => theme.foreground,
         ColorSpec::DefaultBackground => theme.background,
@@ -476,5 +489,92 @@ trait TapFgFlag {
 impl TapFgFlag for Hsla {
     fn tap_fg_flag(self, _is_fg: bool) -> Self {
         self
+    }
+}
+
+/// Lightweight invisible GPUI element used in Warp Block Feed mode to observe
+/// viewport bounds (for `(cols, rows)` PTY resize) and keep `window.handle_input`
+/// (IME / text composition) registered without painting over block cards.
+pub struct ViewportInputObserver {
+    on_bounds: Option<BoundsObserver>,
+    input_target: Option<(FocusHandle, Entity<TerminalView>)>,
+}
+
+impl std::fmt::Debug for ViewportInputObserver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ViewportInputObserver")
+            .finish_non_exhaustive()
+    }
+}
+
+impl ViewportInputObserver {
+    /// Creates a new invisible viewport bounds + IME input observer.
+    pub fn new(
+        on_bounds: Option<BoundsObserver>,
+        input_target: Option<(FocusHandle, Entity<TerminalView>)>,
+    ) -> Self {
+        Self {
+            on_bounds,
+            input_target,
+        }
+    }
+}
+
+impl Element for ViewportInputObserver {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let mut style = Style::default();
+        style.size.width = gpui::relative(1.0).into();
+        style.size.height = gpui::relative(1.0).into();
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _request_layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        _cx: &mut App,
+    ) -> Self::PrepaintState {
+        if let Some(observer) = &self.on_bounds {
+            observer(bounds, window.scale_factor());
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _request_layout: &mut Self::RequestLayoutState,
+        _prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some((focus_handle, entity)) = &self.input_target {
+            window.handle_input(
+                focus_handle,
+                ElementInputHandler::new(bounds, entity.clone()),
+                cx,
+            );
+        }
     }
 }

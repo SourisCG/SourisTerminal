@@ -1,4 +1,5 @@
 use souris_terminal_core::blocks::{BlockStatus, CommandBlockList};
+use souris_terminal_core::engine::{RioAdapter, TerminalEngine};
 
 #[test]
 fn tracks_block_lifecycle_and_enforces_capacity() {
@@ -18,4 +19,31 @@ fn tracks_block_lifecycle_and_enforces_capacity() {
     assert_eq!(list.blocks().len(), 2);
     assert_eq!(list.blocks()[0].id, b2);
     assert_eq!(list.blocks()[1].id, b3);
+}
+
+#[test]
+fn captures_styled_output_rows_across_scrollback_and_toggles_collapse() {
+    let mut engine = RioAdapter::new(80, 6, 100);
+    let start_abs = engine.absolute_cursor_row();
+    engine.advance(
+        b"\x1b[32mhello\x1b[0m world\r\nline2\r\nline3\r\nline4\r\nline5\r\nline6\r\nline7\r\n",
+    );
+    let end_abs = engine.absolute_cursor_row().saturating_sub(1);
+
+    let (rows, truncated) = engine.capture_absolute_range(start_abs, end_abs, 2_000);
+    assert_eq!(truncated, 0);
+    assert_eq!(rows.len(), 7);
+
+    let mut list = CommandBlockList::new(10);
+    let id = list.start_block("printf test", Some("/home/user".to_owned()), Vec::new(), 0);
+    list.finish_active_with_output(Some(0), end_abs, rows, truncated);
+
+    let block = list.latest().unwrap();
+    let plain = block.output_plain_text();
+    assert!(plain.starts_with("hello world\nline2"));
+    assert!(plain.ends_with("line7"));
+    assert!(!block.collapsed);
+
+    assert!(list.toggle_collapsed(id));
+    assert!(list.latest().unwrap().collapsed);
 }

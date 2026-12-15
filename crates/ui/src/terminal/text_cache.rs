@@ -170,3 +170,63 @@ pub fn hsla_to_rgba_u32(color: Hsla) -> u32 {
     let a = (rgba.a.clamp(0.0, 1.0) * 255.0).round() as u32;
     (r << 24) | (g << 16) | (b << 8) | a
 }
+
+/// Resolves the preferred monospace font family against the system's installed font list,
+/// falling back across common Linux and Windows monospace fonts when the preferred one
+/// is absent.
+pub fn resolve_monospace_font(preferred: &str, available: &[String]) -> String {
+    if available.is_empty() {
+        return preferred.to_owned();
+    }
+    if let Some(found) = find_font_case_insensitive(preferred, available) {
+        return found;
+    }
+    const MONOSPACE_FALLBACKS: &[&str] = &[
+        "JetBrains Mono",
+        "Noto Sans Mono",
+        "Adwaita Mono",
+        "DejaVu Sans Mono",
+        "Liberation Mono",
+        "Fira Code",
+        "Cascadia Mono",
+        "Consolas",
+        "Ubuntu Mono",
+        "Courier 10 Pitch",
+        "Courier New",
+        "monospace",
+    ];
+    for candidate in MONOSPACE_FALLBACKS {
+        if let Some(found) = find_font_case_insensitive(candidate, available) {
+            return found;
+        }
+    }
+    preferred.to_owned()
+}
+
+/// Resolves a clean proportional UI font family from the system's installed fonts.
+pub fn resolve_ui_font(available: &[String]) -> Option<String> {
+    const UI_FALLBACKS: &[&str] = &[
+        "Inter",
+        "Adwaita Sans",
+        "Noto Sans",
+        "Cantarell",
+        "Segoe UI",
+        "Ubuntu",
+        "DejaVu Sans",
+        "Liberation Sans",
+        "Arial",
+    ];
+    for candidate in UI_FALLBACKS {
+        if let Some(found) = find_font_case_insensitive(candidate, available) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn find_font_case_insensitive(target: &str, available: &[String]) -> Option<String> {
+    available
+        .iter()
+        .find(|name| name.eq_ignore_ascii_case(target))
+        .cloned()
+}

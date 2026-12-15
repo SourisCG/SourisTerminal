@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "command": "tmux",
+  "description": "Terminal multiplexer",
+  "flags": [
+    { "names": ["-u"], "description": "Force UTF-8 mode" },
+    { "names": ["-f"], "arg": "file", "description": "Specify an alternative configuration file" }
+  ],
+  "subcommands": {
+    "new-session": {
+      "description": "Create a new session",
+      "flags": [
+        { "names": ["-s"], "arg": "string", "description": "Session name" },
+        { "names": ["-d"], "description": "Do not attach to the new session" }
+      ]
+    },
+    "attach-session": {
+      "description": "Attach to an existing session",
+      "flags": [{ "names": ["-t"], "arg": "string", "description": "Target session" }]
+    },
+    "list-sessions": { "description": "List all active sessions" },
+    "kill-session": {
+      "description": "Destroy a session",
+      "flags": [{ "names": ["-t"], "arg": "string", "description": "Target session" }]
+    }
+  }
+}

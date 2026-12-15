@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "command": "find",
+  "description": "Search for files in a directory hierarchy",
+  "flags": [
+    { "names": ["-name"], "arg": "string", "description": "Base of file name matches shell pattern" },
+    { "names": ["-iname"], "arg": "string", "description": "Case-insensitive -name" },
+    { "names": ["-type"], "arg": "choice", "description": "File type", "choices": [
+      { "value": "f", "description": "Regular file" },
+      { "value": "d", "description": "Directory" },
+      { "value": "l", "description": "Symbolic link" }
+    ]},
+    { "names": ["-maxdepth"], "arg": "string", "description": "Descend at most levels of directories" },
+    { "names": ["-exec"], "arg": "executable", "description": "Execute command on each match" }
+  ],
+  "args": [{ "type": "directory" }]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "command": "cd",
+  "description": "Change the shell working directory",
+  "flags": [
+    { "names": ["-L"], "description": "Follow symbolic links" },
+    { "names": ["-P"], "description": "Use the physical directory structure" }
+  ],
+  "args": [{ "type": "directory" }]
+}

@@ -20,6 +20,12 @@ __souris_precmd() {
         builtin print -n -- $'\e]133;D;'"${exit_code}"$'\a'
         __souris_in_command=0
     fi
+    if [[ "$PROMPT" != *']133;A'* ]]; then
+        PROMPT=$'%{\e]133;A\a%}'"${PROMPT}"$'%{\e]133;B\a%}'
+    fi
+    if [[ "$PROMPT2" != *']133;A'* ]]; then
+        PROMPT2=$'%{\e]7337;ps2=1\a\e]133;A\a%}'"${PROMPT2}"$'%{\e]133;B\a%}'
+    fi
     builtin print -n -- $'\e]7337;shell=zsh\a'
     builtin print -n -- $'\e]7337;ps2=0\a'
     __souris_osc_cwd

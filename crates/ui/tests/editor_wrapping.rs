@@ -44,15 +44,15 @@ fn long_multiline_prompt_wraps_and_tracks_offsets() {
 
 #[test]
 fn composer_wrap_cols_respects_field_padding_and_prefix() {
-    use souris_ui::editor::view::{INPUT_HORIZONTAL_CHROME_PX, composer_wrap_cols};
-    for box_width in [420.0_f32, 760.0, 1200.0] {
+    use souris_ui::editor::view::composer_wrap_cols;
+    for content_width in [360.0_f32, 700.0, 1140.0] {
         let advance = 8.4_f32;
         let prefix = 2.0 * advance + 6.0;
-        let cols = composer_wrap_cols(box_width, advance, prefix);
-        let used = cols as f32 * advance + INPUT_HORIZONTAL_CHROME_PX + prefix + 2.0 * advance;
+        let cols = composer_wrap_cols(content_width, advance, prefix);
+        let used = cols as f32 * advance + prefix + 2.5 * advance;
         assert!(
-            used <= box_width + 0.001,
-            "cols={cols} used={used} width={box_width}"
+            used <= content_width + 0.001,
+            "cols={cols} used={used} width={content_width}"
         );
         assert!(cols >= 8);
     }

@@ -105,16 +105,12 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
     }
 }
 
-/// Horizontal chrome inside the prompt input box: 10px padding * 2 + 1px border * 2.
-pub const INPUT_HORIZONTAL_CHROME_PX: f32 = 22.0;
-
-/// Computes how many monospace columns fit inside the actual prompt input box.
-pub fn composer_wrap_cols(input_box_width: f32, char_advance: f32, prefix_width: f32) -> usize {
+/// Computes how many monospace columns fit inside the measured prompt text area.
+pub fn composer_wrap_cols(content_width: f32, char_advance: f32, prefix_width: f32) -> usize {
     if char_advance <= 0.0 {
         return 16;
     }
-    let usable = (input_box_width - INPUT_HORIZONTAL_CHROME_PX - prefix_width - char_advance * 2.0)
-        .max(char_advance * 8.0);
+    let usable = (content_width - prefix_width - char_advance * 2.5).max(char_advance * 8.0);
     ((usable / char_advance).floor() as usize).max(8)
 }
 
@@ -307,9 +303,10 @@ pub fn render_prompt_composer(
         .font_family(font_family.to_owned())
         .text_size(px(font_px));
 
+    let mut content = div().relative().flex().flex_col().gap(px(2.0)).w_full();
     if let Some(callback) = on_input_bounds {
         let observer = ViewportInputObserver::new(Some(callback), None);
-        input_box = input_box.child(div().absolute().inset_0().child(observer));
+        content = content.child(div().absolute().inset_0().child(observer));
     }
 
     let caret_color = if focused && caret_visible {
@@ -343,7 +340,7 @@ pub fn render_prompt_composer(
             empty_row = empty_row.child(caret());
         }
         empty_row = empty_row.child(div().text_color(theme.foreground_muted).child(placeholder));
-        input_box = input_box.child(empty_row);
+        content = content.child(empty_row);
     } else {
         let last_idx = wrapped.len().saturating_sub(1);
         let has_preedit = preedit_text.is_some();
@@ -468,10 +465,11 @@ pub fn render_prompt_composer(
                         .child(ghost.to_owned()),
                 );
             }
-            input_box = input_box.child(line_div);
+            content = content.child(line_div);
         }
     }
 
+    input_box = input_box.child(content);
     container = container.child(input_box);
     container.into_any_element()
 }

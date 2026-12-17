@@ -1982,8 +1982,18 @@ impl Render for TerminalView {
                     .map_or(720.0, |(b, _)| f32::from(b.size.width));
                 let input_box_width = self.composer_width.borrow().unwrap_or(panel_width);
                 let font_px = self.metrics.font_size.clamp(10.0, 28.0);
-                let char_advance =
-                    self.metrics.cell_width * (font_px / self.metrics.font_size.max(1.0));
+                let font = Font {
+                    family: SharedString::from(active_font.clone()),
+                    ..Default::default()
+                };
+                let font_id = window.text_system().resolve_font(&font);
+                let measured =
+                    f32::from(window.text_system().layout_width(font_id, px(font_px), 'M'));
+                let char_advance = if measured > 0.5 {
+                    measured
+                } else {
+                    self.metrics.cell_width * (font_px / self.metrics.font_size.max(1.0))
+                };
                 let symbol_chars =
                     self.prompt_config.display_symbol().chars().count().max(1) as f32;
                 let prefix_width = (symbol_chars * char_advance + 6.0).max(14.0);

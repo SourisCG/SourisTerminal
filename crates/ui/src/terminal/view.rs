@@ -46,6 +46,7 @@ use crate::editor::view::{render_password_composer, render_prompt_composer, rend
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::ResizeCoalescer;
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
+use crate::prompt::PromptConfig;
 use crate::terminal::grid_element::{
     GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
 };
@@ -89,6 +90,7 @@ pub struct TerminalView {
     completion: Arc<CompletionEngine>,
     completion_popup: CompletionPopupState,
     keymap: Keymap,
+    prompt_config: PromptConfig,
     theme: Theme,
     i18n: I18n,
     font_family: String,
@@ -129,6 +131,7 @@ impl TerminalView {
         history: Arc<HistoryStore>,
         completion: Arc<CompletionEngine>,
         keymap: Keymap,
+        prompt_config: PromptConfig,
         theme: Theme,
         i18n: I18n,
         font_family: String,
@@ -196,6 +199,7 @@ impl TerminalView {
             completion,
             completion_popup: CompletionPopupState::default(),
             keymap,
+            prompt_config,
             theme,
             i18n,
             font_family,
@@ -224,6 +228,12 @@ impl TerminalView {
         }
         self.theme = theme;
         self.text_cache.borrow_mut().clear();
+        cx.notify();
+    }
+
+    /// Updates the SourisTerminal prompt identity used by the dock and blocks.
+    pub fn set_prompt_config(&mut self, config: PromptConfig, cx: &mut Context<Self>) {
+        self.prompt_config = config.sanitized();
         cx.notify();
     }
 
@@ -1724,6 +1734,7 @@ impl Render for TerminalView {
                 for block in &blocks {
                     stream = stream.child(render_command_block_card(
                         block,
+                        &self.prompt_config,
                         &active_font,
                         self.metrics.font_size,
                         &self.theme,
@@ -1817,6 +1828,7 @@ impl Render for TerminalView {
                 let composer = render_password_composer(
                     password_chars,
                     &prompt_text,
+                    &self.prompt_config,
                     session_cwd.as_deref(),
                     session_branch.as_deref(),
                     &active_font,
@@ -1832,11 +1844,6 @@ impl Render for TerminalView {
                     self.editor.cursor_offset(),
                     self.completion_popup.selected_candidate(),
                 );
-                let prompt_rows = self
-                    .session
-                    .as_ref()
-                    .map(PtySession::captured_prompt_rows)
-                    .unwrap_or_default();
                 let is_cont = self
                     .session
                     .as_ref()
@@ -1844,7 +1851,7 @@ impl Render for TerminalView {
                 let composer_cols = self.grid_dims.cols.saturating_sub(2).max(16);
                 let composer = render_prompt_composer(
                     &self.editor,
-                    &prompt_rows,
+                    &self.prompt_config,
                     session_cwd.as_deref(),
                     session_branch.as_deref(),
                     is_cont,
@@ -1904,6 +1911,7 @@ impl Render for TerminalView {
                     _ => self.i18n.t(MessageId::StatusShellNative),
                 };
                 let dock = render_running_dock(
+                    &self.prompt_config,
                     session_cwd.as_deref(),
                     session_branch.as_deref(),
                     &status,

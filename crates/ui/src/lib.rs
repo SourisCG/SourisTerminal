@@ -12,6 +12,7 @@ pub mod editor;
 pub mod keybindings;
 pub mod layout;
 pub mod panes;
+pub mod prompt;
 pub mod terminal;
 pub mod theme;
 
@@ -30,6 +31,8 @@ use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
+use crate::prompt::{PromptConfig, SettingsPersister, normalize_hex_color};
+
 use crate::blocks::header::truncate_header_text;
 use crate::components::button::{ghost_icon_button, toolbar_button};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
@@ -40,6 +43,23 @@ use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
 use crate::terminal::view::TerminalView;
 use crate::theme::{Theme, ThemePreset};
+
+/// Sections shown in the Warp-style Settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SettingsSection {
+    Prompt,
+    Appearance,
+    Keybindings,
+    About,
+}
+
+/// Editable prompt fields in the Settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SettingsField {
+    Name,
+    Color,
+    Symbol,
+}
 
 /// Initial launch options passed from `souris-terminal` (`app`) into [`SourisRootView`].
 #[derive(Debug, Clone)]
@@ -52,6 +72,8 @@ pub struct RootViewOptions {
     pub history: Arc<HistoryStore>,
     pub completion: Arc<CompletionEngine>,
     pub keymap: Keymap,
+    pub prompt: PromptConfig,
+    pub settings_persister: Option<SettingsPersister>,
 }
 
 /// Root GPUI view for a SourisTerminal window hosting adaptive tabs, recursive
@@ -64,10 +86,18 @@ pub struct SourisRootView {
     tabs: TabManager,
     panes: HashMap<PaneId, Entity<TerminalView>>,
     settings_open: bool,
+    settings_active: bool,
+    settings_section: SettingsSection,
+    settings_field: Option<SettingsField>,
+    settings_focus_handle: FocusHandle,
+    settings_name_draft: String,
+    settings_color_draft: String,
+    settings_symbol_draft: String,
     spec_warnings_dismissed: bool,
     resolved_ui_font: Option<String>,
     zoom: f32,
     keymap: Keymap,
+    prompt: PromptConfig,
 }
 
 impl std::fmt::Debug for SourisRootView {
@@ -98,6 +128,11 @@ impl SourisRootView {
         let mut panes = HashMap::new();
         panes.insert(initial_pane, pane_entity);
         let keymap = options.keymap.clone();
+        let prompt = options.prompt.clone().sanitized();
+        let settings_focus_handle = cx.focus_handle();
+        let settings_name_draft = prompt.name.clone();
+        let settings_color_draft = prompt.color.clone();
+        let settings_symbol_draft = prompt.symbol.clone();
 
         window.focus(&initial_focus, cx);
         window.activate_window();
@@ -113,15 +148,27 @@ impl SourisRootView {
             tabs,
             panes,
             settings_open: false,
+            settings_active: false,
+            settings_section: SettingsSection::Prompt,
+            settings_field: None,
+            settings_focus_handle,
+            settings_name_draft,
+            settings_color_draft,
+            settings_symbol_draft,
             spec_warnings_dismissed: false,
             resolved_ui_font: resolve_ui_font(&window.text_system().all_font_names()),
             zoom: 1.0,
             keymap,
+            prompt,
         }
     }
 
-    /// Focuses the currently active terminal pane in `window`.
+    /// Focuses the currently active terminal pane (or Settings tab) in `window`.
     pub fn focus_active_pane(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_active {
+            window.focus(&self.settings_focus_handle, cx);
+            return;
+        }
         let active_id = self.tabs.active_tab().active_pane;
         if let Some(pane) = self.panes.get(&active_id) {
             let handle = pane.read(cx).focus_handle(cx);
@@ -154,6 +201,7 @@ impl SourisRootView {
         let history = Arc::clone(&options.history);
         let completion = Arc::clone(&options.completion);
         let keymap = options.keymap.clone();
+        let prompt = options.prompt.clone();
 
         cx.new(|cx| {
             TerminalView::new(
@@ -163,6 +211,7 @@ impl SourisRootView {
                 history,
                 completion,
                 keymap,
+                prompt,
                 term_theme,
                 term_i18n,
                 font_family,
@@ -170,6 +219,141 @@ impl SourisRootView {
                 cx,
             )
         })
+    }
+
+    fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.settings_open = true;
+        self.settings_active = true;
+        self.settings_field = None;
+        window.focus(&self.settings_focus_handle, cx);
+        cx.notify();
+    }
+
+    fn close_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.settings_open = false;
+        self.settings_active = false;
+        self.settings_field = None;
+        self.focus_active_pane(window, cx);
+        cx.notify();
+    }
+
+    fn select_settings_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.settings_open {
+            self.settings_open = true;
+        }
+        self.settings_active = true;
+        window.focus(&self.settings_focus_handle, cx);
+        cx.notify();
+    }
+
+    fn apply_prompt_change(&mut self, prompt: PromptConfig, cx: &mut Context<Self>) {
+        let sanitized = prompt.sanitized();
+        if sanitized == self.prompt {
+            return;
+        }
+        self.prompt = sanitized.clone();
+        self.options.prompt = sanitized.clone();
+        for pane in self.panes.values() {
+            pane.update(cx, |term, cx| {
+                term.set_prompt_config(sanitized.clone(), cx);
+            });
+        }
+        if let Some(persister) = &self.options.settings_persister {
+            persister.persist(&sanitized);
+        }
+        cx.notify();
+    }
+
+    fn apply_prompt_drafts(&mut self, cx: &mut Context<Self>) {
+        let color = normalize_hex_color(&self.settings_color_draft)
+            .unwrap_or_else(|| self.prompt.color.clone());
+        let next = PromptConfig {
+            name: self.settings_name_draft.clone(),
+            color,
+            symbol: self.settings_symbol_draft.clone(),
+            show_cwd: self.prompt.show_cwd,
+            show_branch: self.prompt.show_branch,
+        };
+        self.apply_prompt_change(next, cx);
+    }
+
+    fn reset_prompt_drafts(&mut self, cx: &mut Context<Self>) {
+        let defaults = PromptConfig::default();
+        self.settings_name_draft = defaults.name.clone();
+        self.settings_color_draft = defaults.color.clone();
+        self.settings_symbol_draft = defaults.symbol.clone();
+        self.apply_prompt_change(defaults, cx);
+    }
+
+    fn handle_settings_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(field) = self.settings_field else {
+            return;
+        };
+        let mods = event.keystroke.modifiers;
+        let normalized = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+        match normalized.as_str() {
+            "escape" | "enter" | "return" => {
+                self.settings_field = None;
+                cx.notify();
+                cx.stop_propagation();
+            }
+            "backspace" => {
+                let draft = match field {
+                    SettingsField::Name => &mut self.settings_name_draft,
+                    SettingsField::Color => &mut self.settings_color_draft,
+                    SettingsField::Symbol => &mut self.settings_symbol_draft,
+                };
+                draft.pop();
+                self.apply_prompt_drafts(cx);
+                cx.stop_propagation();
+            }
+            _ => {
+                if mods.control || mods.alt || mods.platform {
+                    return;
+                }
+                let text = event
+                    .keystroke
+                    .key_char
+                    .clone()
+                    .or_else(|| {
+                        let mut chars = event.keystroke.key.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(ch), None) if !ch.is_control() => Some(ch.to_string()),
+                            _ => None,
+                        }
+                    })
+                    .filter(|t| !t.chars().any(char::is_control));
+                let Some(text) = text else {
+                    return;
+                };
+                match field {
+                    SettingsField::Name => {
+                        if self.settings_name_draft.chars().count() < 32 {
+                            self.settings_name_draft.push_str(&text);
+                        }
+                    }
+                    SettingsField::Symbol => {
+                        if self.settings_symbol_draft.chars().count() < 4 {
+                            self.settings_symbol_draft.push_str(&text);
+                        }
+                    }
+                    SettingsField::Color => {
+                        if self.settings_color_draft.chars().count() < 9
+                            && text.chars().all(|c| c.is_ascii_hexdigit() || c == '#')
+                        {
+                            self.settings_color_draft.push_str(&text);
+                        }
+                    }
+                }
+                self.apply_prompt_drafts(cx);
+                cx.stop_propagation();
+            }
+        }
     }
 
     /// Switches the active UI locale in place without recreating the window or PTYs.
@@ -206,6 +390,7 @@ impl SourisRootView {
         let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cx);
         entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
         self.panes.insert(pane_id, entity);
+        self.settings_active = false;
         self.focus_active_pane(window, cx);
         cx.notify();
     }
@@ -221,6 +406,7 @@ impl SourisRootView {
             let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cx);
             entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
             self.panes.insert(new_pane, entity);
+            self.settings_active = false;
             self.focus_active_pane(window, cx);
             cx.notify();
         }
@@ -308,9 +494,7 @@ impl SourisRootView {
                 cx.stop_propagation();
             }
             AppAction::OpenSettings => {
-                self.settings_open = !self.settings_open;
-                self.focus_active_pane(window, cx);
-                cx.notify();
+                self.open_settings(window, cx);
                 cx.stop_propagation();
             }
             _ => {}
@@ -343,6 +527,7 @@ impl SourisRootView {
                     .on_mouse_down(
                         gpui::MouseButton::Left,
                         cx.listener(move |view, _ev, window, cx| {
+                            view.settings_active = false;
                             view.tabs.active_tab_mut().active_pane = pid;
                             view.focus_active_pane(window, cx);
                             cx.notify();
@@ -411,9 +596,304 @@ impl SourisRootView {
         }
     }
 
-    fn render_settings_panel(&self, cx: &mut Context<Self>) -> AnyElement {
-        let title = self.i18n.t(MessageId::SettingsTitle);
-        let close_label = self.i18n.t(MessageId::SettingsClose);
+    #[allow(clippy::too_many_arguments)]
+    fn settings_text_field(
+        &self,
+        id: &'static str,
+        field: SettingsField,
+        label: String,
+        value: &str,
+        placeholder: &str,
+        invalid: bool,
+        show_swatch: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let focused = self.settings_field == Some(field);
+        let handle = self.settings_focus_handle.clone();
+        let mut row = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.0))
+            .min_h(px(30.0))
+            .px(px(9.0))
+            .py(px(5.0))
+            .rounded(px(4.0))
+            .bg(self.theme.background)
+            .border_1()
+            .border_color(if invalid {
+                self.theme.error
+            } else if focused {
+                self.theme.accent
+            } else {
+                self.theme.border
+            })
+            .cursor_text()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |view, _ev, window, cx| {
+                    view.settings_field = Some(field);
+                    window.focus(&handle, cx);
+                    cx.notify();
+                }),
+            );
+        if show_swatch {
+            row = row.child(
+                div()
+                    .w(px(14.0))
+                    .h(px(14.0))
+                    .rounded(px(3.0))
+                    .bg(self.prompt.resolved_color(&self.theme)),
+            );
+        }
+        if value.is_empty() {
+            row = row.child(
+                div()
+                    .text_color(self.theme.foreground_muted)
+                    .child(placeholder.to_owned()),
+            );
+        } else {
+            row = row.child(
+                div()
+                    .text_color(self.theme.foreground)
+                    .child(value.to_owned()),
+            );
+        }
+        if focused {
+            row = row.child(
+                div()
+                    .w(px(2.0))
+                    .h(px(16.0))
+                    .rounded(px(1.0))
+                    .bg(self.theme.cursor),
+            );
+        }
+        div()
+            .id(id)
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .w_full()
+            .child(
+                div()
+                    .text_size(px(11.5))
+                    .text_color(self.theme.foreground_muted)
+                    .child(label),
+            )
+            .child(row)
+            .into_any_element()
+    }
+
+    fn render_prompt_settings(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let color_valid = normalize_hex_color(&self.settings_color_draft).is_some();
+        let color_invalid_label = self.i18n.t(MessageId::SettingsColorInvalid);
+        let name_label = self.i18n.t(MessageId::SettingsPromptName);
+        let color_label = self.i18n.t(MessageId::SettingsPromptColor);
+        let symbol_label = self.i18n.t(MessageId::SettingsPromptSymbol);
+        let show_cwd_label = self.i18n.t(MessageId::SettingsPromptShowCwd);
+        let show_branch_label = self.i18n.t(MessageId::SettingsPromptShowBranch);
+        let preview_label = self.i18n.t(MessageId::SettingsPromptPreview);
+        let reset_label = self.i18n.t(MessageId::SettingsPromptReset);
+        let on_label = self.i18n.t(MessageId::SettingsEnabled);
+        let off_label = self.i18n.t(MessageId::SettingsDisabled);
+        let placeholder = self.i18n.t(MessageId::PromptRunCommands);
+
+        let name_field = self.settings_text_field(
+            "settings-prompt-name-field",
+            SettingsField::Name,
+            name_label,
+            &self.settings_name_draft,
+            "Souris",
+            false,
+            false,
+            cx,
+        );
+        let color_field = self.settings_text_field(
+            "settings-prompt-color-field",
+            SettingsField::Color,
+            color_label,
+            &self.settings_color_draft,
+            "#89b4fa",
+            !color_valid,
+            true,
+            cx,
+        );
+        let symbol_field = self.settings_text_field(
+            "settings-prompt-symbol-field",
+            SettingsField::Symbol,
+            symbol_label,
+            &self.settings_symbol_draft,
+            "❯",
+            false,
+            false,
+            cx,
+        );
+
+        let swatch_colors = [
+            "#89b4fa", "#a6e3a1", "#f9e2af", "#f38ba8", "#cba6f7", "#94e2d5", "#fab387", "#cdd6f4",
+        ];
+        let mut swatches = div().flex().flex_row().items_center().gap(px(6.0));
+        for (swatch_idx, hex) in swatch_colors.into_iter().enumerate() {
+            let handle = self.settings_focus_handle.clone();
+            swatches = swatches.child(
+                div()
+                    .id(("prompt-swatch", swatch_idx))
+                    .w(px(20.0))
+                    .h(px(20.0))
+                    .rounded(px(4.0))
+                    .bg(crate::theme::parse_hex_color(hex))
+                    .border_1()
+                    .border_color(self.theme.border)
+                    .cursor_pointer()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |view, _ev, window, cx| {
+                            view.settings_color_draft = hex.to_owned();
+                            view.settings_field = Some(SettingsField::Color);
+                            view.apply_prompt_drafts(cx);
+                            window.focus(&handle, cx);
+                            cx.notify();
+                        }),
+                    ),
+            );
+        }
+
+        let cwd_enabled = self.prompt.show_cwd;
+        let branch_enabled = self.prompt.show_branch;
+        let mut toggles = div().flex().flex_row().items_center().gap(px(8.0));
+        toggles = toggles
+            .child(toolbar_button(
+                "settings-toggle-cwd",
+                format!(
+                    "{show_cwd_label}: {}",
+                    if cwd_enabled { &on_label } else { &off_label }
+                ),
+                cwd_enabled,
+                &self.theme,
+                cx,
+                |view, _ev, _win, cx| {
+                    let mut next = view.prompt.clone();
+                    next.show_cwd = !next.show_cwd;
+                    view.apply_prompt_change(next, cx);
+                },
+            ))
+            .child(toolbar_button(
+                "settings-toggle-branch",
+                format!(
+                    "{show_branch_label}: {}",
+                    if branch_enabled {
+                        &on_label
+                    } else {
+                        &off_label
+                    }
+                ),
+                branch_enabled,
+                &self.theme,
+                cx,
+                |view, _ev, _win, cx| {
+                    let mut next = view.prompt.clone();
+                    next.show_branch = !next.show_branch;
+                    view.apply_prompt_change(next, cx);
+                },
+            ));
+
+        let prompt_color = self.prompt.resolved_color(&self.theme);
+        let preview = div()
+            .flex()
+            .flex_col()
+            .gap(px(5.0))
+            .w_full()
+            .px(px(10.0))
+            .py(px(8.0))
+            .rounded(px(5.0))
+            .bg(self.theme.surface)
+            .border_1()
+            .border_color(self.theme.border)
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(8.0))
+                    .text_size(px(11.0))
+                    .child(
+                        div()
+                            .text_color(prompt_color)
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child(self.prompt.display_name().to_owned()),
+                    )
+                    .child(
+                        div()
+                            .text_color(self.theme.foreground_muted)
+                            .child(if self.prompt.show_cwd { "▸ ~" } else { "" }),
+                    )
+                    .child(div().text_color(self.theme.success).child(
+                        if self.prompt.show_branch {
+                            "⎇ main"
+                        } else {
+                            ""
+                        },
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(6.0))
+                    .text_color(self.theme.foreground)
+                    .child(
+                        div()
+                            .text_color(prompt_color)
+                            .font_weight(gpui::FontWeight::BOLD)
+                            .child(self.prompt.display_symbol().to_owned()),
+                    )
+                    .child(
+                        div()
+                            .text_color(self.theme.foreground_muted)
+                            .child(placeholder),
+                    ),
+            );
+
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .w_full()
+            .max_w(px(620.0))
+            .child(name_field)
+            .child(color_field);
+        if !color_valid {
+            col = col.child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.error)
+                    .child(color_invalid_label),
+            );
+        }
+        col.child(swatches)
+            .child(symbol_field)
+            .child(toggles)
+            .child(
+                div()
+                    .text_size(px(11.5))
+                    .text_color(self.theme.foreground_muted)
+                    .mt(px(4.0))
+                    .child(preview_label),
+            )
+            .child(preview)
+            .child(toolbar_button(
+                "settings-prompt-reset",
+                reset_label,
+                false,
+                &self.theme,
+                cx,
+                |view, _ev, _win, cx| view.reset_prompt_drafts(cx),
+            ))
+            .into_any_element()
+    }
+
+    fn render_appearance_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let lang_header = self.i18n.t(MessageId::MenuLanguage);
         let theme_header = self.i18n.t(MessageId::MenuTheme);
         let zoom_header = self.i18n.t(MessageId::SettingsZoom);
@@ -428,140 +908,328 @@ impl SourisRootView {
         let current_preset = self.theme.preset;
         let next_zoom_in = self.zoom + ZOOM_STEP;
         let next_zoom_out = self.zoom - ZOOM_STEP;
-
         div()
             .flex()
             .flex_col()
-            .gap(px(10.0))
-            .px(px(14.0))
-            .py(px(10.0))
-            .bg(self.theme.surface)
-            .border_b_1()
-            .border_color(self.theme.accent)
-            .child(
+            .gap(px(14.0))
+            .child(setting_group(
+                lang_header,
+                div()
+                    .flex()
+                    .flex_row()
+                    .gap(px(6.0))
+                    .child(toolbar_button(
+                        "settings-locale-en",
+                        en_label,
+                        current_locale == Locale::En,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.set_locale(Locale::En, cx),
+                    ))
+                    .child(toolbar_button(
+                        "settings-locale-es",
+                        es_label,
+                        current_locale == Locale::Es,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.set_locale(Locale::Es, cx),
+                    )),
+                &self.theme,
+            ))
+            .child(setting_group(
+                theme_header,
+                div()
+                    .flex()
+                    .flex_row()
+                    .gap(px(6.0))
+                    .child(toolbar_button(
+                        "settings-theme-dark",
+                        dark_label,
+                        current_preset == ThemePreset::Dark,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.set_theme_preset(ThemePreset::Dark, cx),
+                    ))
+                    .child(toolbar_button(
+                        "settings-theme-light",
+                        light_label,
+                        current_preset == ThemePreset::Light,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.set_theme_preset(ThemePreset::Light, cx),
+                    )),
+                &self.theme,
+            ))
+            .child(setting_group(
+                zoom_header,
+                div()
+                    .flex()
+                    .flex_row()
+                    .gap(px(6.0))
+                    .child(toolbar_button(
+                        "settings-zoom-out",
+                        zoom_out,
+                        false,
+                        &self.theme,
+                        cx,
+                        move |view, _ev, _win, cx| view.set_zoom(next_zoom_out, cx),
+                    ))
+                    .child(toolbar_button(
+                        "settings-zoom-reset",
+                        zoom_reset,
+                        false,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.set_zoom(1.0, cx),
+                    ))
+                    .child(toolbar_button(
+                        "settings-zoom-in",
+                        zoom_in,
+                        false,
+                        &self.theme,
+                        cx,
+                        move |view, _ev, _win, cx| view.set_zoom(next_zoom_in, cx),
+                    )),
+                &self.theme,
+            ))
+            .into_any_element()
+    }
+
+    fn render_keybindings_settings(&self) -> AnyElement {
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .w_full()
+            .max_w(px(620.0));
+        for binding in &self.keymap.bindings {
+            let action = self.i18n.t(action_message_id(binding.action));
+            let stroke = format_key_stroke(&binding.stroke);
+            col = col.child(
                 div()
                     .flex()
                     .flex_row()
                     .items_center()
                     .justify_between()
-                    .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(title))
-                    .child(toolbar_button(
-                        "settings-close-btn",
-                        close_label,
-                        false,
-                        &self.theme,
-                        cx,
-                        |view, _ev, window, cx| {
-                            view.settings_open = false;
-                            view.focus_active_pane(window, cx);
-                            cx.notify();
-                        },
-                    )),
-            )
+                    .gap(px(12.0))
+                    .w_full()
+                    .px(px(8.0))
+                    .py(px(5.0))
+                    .bg(self.theme.surface)
+                    .border_b_1()
+                    .border_color(self.theme.border)
+                    .child(div().text_size(px(12.0)).child(action))
+                    .child(
+                        div()
+                            .px(px(6.0))
+                            .py(px(1.0))
+                            .rounded(px(3.0))
+                            .bg(self.theme.surface_elevated)
+                            .text_size(px(11.0))
+                            .text_color(self.theme.accent)
+                            .child(stroke),
+                    ),
+            );
+        }
+        col.into_any_element()
+    }
+
+    fn render_about_settings(&self) -> AnyElement {
+        let title = self.i18n.t(MessageId::AppTitle);
+        let tagline = self.i18n.t(MessageId::AppTagline);
+        let version = self.i18n.t_args(
+            MessageId::SettingsVersion,
+            &[("version", env!("CARGO_PKG_VERSION").to_owned())],
+        );
+        let license_label = self.i18n.t(MessageId::SettingsLicense);
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .max_w(px(620.0))
             .child(
                 div()
-                    .flex()
-                    .flex_row()
-                    .flex_wrap()
-                    .gap(px(16.0))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .gap(px(6.0))
-                            .child(
-                                div()
-                                    .text_size(px(12.0))
-                                    .text_color(self.theme.foreground_muted)
-                                    .child(lang_header),
-                            )
-                            .child(toolbar_button(
-                                "settings-locale-en",
-                                en_label,
-                                current_locale == Locale::En,
-                                &self.theme,
-                                cx,
-                                |view, _ev, _win, cx| view.set_locale(Locale::En, cx),
-                            ))
-                            .child(toolbar_button(
-                                "settings-locale-es",
-                                es_label,
-                                current_locale == Locale::Es,
-                                &self.theme,
-                                cx,
-                                |view, _ev, _win, cx| view.set_locale(Locale::Es, cx),
-                            )),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .gap(px(6.0))
-                            .child(
-                                div()
-                                    .text_size(px(12.0))
-                                    .text_color(self.theme.foreground_muted)
-                                    .child(theme_header),
-                            )
-                            .child(toolbar_button(
-                                "settings-theme-dark",
-                                dark_label,
-                                current_preset == ThemePreset::Dark,
-                                &self.theme,
-                                cx,
-                                |view, _ev, _win, cx| view.set_theme_preset(ThemePreset::Dark, cx),
-                            ))
-                            .child(toolbar_button(
-                                "settings-theme-light",
-                                light_label,
-                                current_preset == ThemePreset::Light,
-                                &self.theme,
-                                cx,
-                                |view, _ev, _win, cx| view.set_theme_preset(ThemePreset::Light, cx),
-                            )),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .gap(px(6.0))
-                            .child(
-                                div()
-                                    .text_size(px(12.0))
-                                    .text_color(self.theme.foreground_muted)
-                                    .child(zoom_header),
-                            )
-                            .child(toolbar_button(
-                                "settings-zoom-out",
-                                zoom_out,
-                                false,
-                                &self.theme,
-                                cx,
-                                move |view, _ev, _win, cx| view.set_zoom(next_zoom_out, cx),
-                            ))
-                            .child(toolbar_button(
-                                "settings-zoom-reset",
-                                zoom_reset,
-                                false,
-                                &self.theme,
-                                cx,
-                                |view, _ev, _win, cx| view.set_zoom(1.0, cx),
-                            ))
-                            .child(toolbar_button(
-                                "settings-zoom-in",
-                                zoom_in,
-                                false,
-                                &self.theme,
-                                cx,
-                                move |view, _ev, _win, cx| view.set_zoom(next_zoom_in, cx),
-                            )),
-                    ),
+                    .text_size(px(18.0))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(title),
+            )
+            .child(div().text_color(self.theme.foreground_muted).child(tagline))
+            .child(div().text_size(px(12.0)).child(version))
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .child(format!("{license_label}: Apache-2.0")),
             )
             .into_any_element()
     }
+
+    fn render_settings_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let sections = [
+            (SettingsSection::Prompt, "prompt", MessageId::SettingsPrompt),
+            (
+                SettingsSection::Appearance,
+                "appearance",
+                MessageId::SettingsAppearance,
+            ),
+            (
+                SettingsSection::Keybindings,
+                "keybindings",
+                MessageId::SettingsKeybindings,
+            ),
+            (SettingsSection::About, "about", MessageId::SettingsAbout),
+        ];
+        let mut sidebar = div()
+            .flex()
+            .flex_col()
+            .w(px(200.0))
+            .h_full()
+            .px(px(12.0))
+            .py(px(14.0))
+            .gap(px(4.0))
+            .bg(self.theme.surface)
+            .border_r_1()
+            .border_color(self.theme.border)
+            .child(
+                div()
+                    .text_size(px(16.0))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .pb(px(8.0))
+                    .child(self.i18n.t(MessageId::SettingsTitle)),
+            );
+        for (section, id, label_key) in sections {
+            let active = self.settings_section == section;
+            let section_id = match id {
+                "prompt" => "settings-section-prompt",
+                "appearance" => "settings-section-appearance",
+                "keybindings" => "settings-section-keybindings",
+                _ => "settings-section-about",
+            };
+            sidebar = sidebar.child(
+                div()
+                    .id(section_id)
+                    .px(px(8.0))
+                    .py(px(6.0))
+                    .rounded(px(4.0))
+                    .cursor_pointer()
+                    .bg(if active {
+                        self.theme.surface_elevated
+                    } else {
+                        self.theme.surface
+                    })
+                    .text_color(if active {
+                        self.theme.accent
+                    } else {
+                        self.theme.foreground
+                    })
+                    .hover(|s| s.bg(self.theme.surface_elevated))
+                    .on_click(cx.listener(move |view, _ev, _win, cx| {
+                        view.settings_section = section;
+                        view.settings_field = None;
+                        cx.notify();
+                    }))
+                    .child(self.i18n.t(label_key)),
+            );
+        }
+
+        let (header_key, content) = match self.settings_section {
+            SettingsSection::Prompt => (MessageId::SettingsPrompt, self.render_prompt_settings(cx)),
+            SettingsSection::Appearance => (
+                MessageId::SettingsAppearance,
+                self.render_appearance_settings(cx),
+            ),
+            SettingsSection::Keybindings => (
+                MessageId::SettingsKeybindings,
+                self.render_keybindings_settings(),
+            ),
+            SettingsSection::About => (MessageId::SettingsAbout, self.render_about_settings()),
+        };
+
+        div()
+            .id("settings-page")
+            .track_focus(&self.settings_focus_handle)
+            .on_key_down(cx.listener(Self::handle_settings_key_down))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|view, _ev, window, cx| {
+                    window.focus(&view.settings_focus_handle, cx);
+                }),
+            )
+            .flex()
+            .flex_row()
+            .flex_1()
+            .min_h(px(0.0))
+            .w_full()
+            .bg(self.theme.background)
+            .child(sidebar)
+            .child(
+                div()
+                    .id("settings-content-scroll")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .h_full()
+                    .overflow_y_scroll()
+                    .px(px(24.0))
+                    .py(px(18.0))
+                    .gap(px(14.0))
+                    .child(
+                        div()
+                            .text_size(px(18.0))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child(self.i18n.t(header_key)),
+                    )
+                    .child(content),
+            )
+            .into_any_element()
+    }
+}
+
+fn setting_group(label: String, child: gpui::Div, theme: &Theme) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(5.0))
+        .child(
+            div()
+                .text_size(px(11.5))
+                .text_color(theme.foreground_muted)
+                .child(label),
+        )
+        .child(child)
+        .into_any_element()
+}
+
+fn action_message_id(action: AppAction) -> MessageId {
+    match action {
+        AppAction::Copy => MessageId::MenuCopy,
+        AppAction::Paste => MessageId::MenuPaste,
+        AppAction::NewTab => MessageId::TabNew,
+        AppAction::ClosePane => MessageId::PaneClose,
+        AppAction::SplitRight => MessageId::PaneSplitRight,
+        AppAction::SplitDown => MessageId::PaneSplitDown,
+        AppAction::ZoomIn => MessageId::MenuZoomIn,
+        AppAction::ZoomOut => MessageId::MenuZoomOut,
+        AppAction::ZoomReset => MessageId::MenuZoomReset,
+        AppAction::TriggerCompletion => MessageId::SettingsActionCompletion,
+        AppAction::OpenSettings => MessageId::MenuSettings,
+        AppAction::CycleLocale => MessageId::SettingsActionCycleLocale,
+    }
+}
+
+fn format_key_stroke(stroke: &KeyStrokeSpec) -> String {
+    let mut parts = Vec::new();
+    if stroke.ctrl {
+        parts.push("Ctrl".to_owned());
+    }
+    if stroke.shift {
+        parts.push("Shift".to_owned());
+    }
+    if stroke.alt {
+        parts.push("Alt".to_owned());
+    }
+    parts.push(stroke.key.to_ascii_uppercase());
+    parts.join("+")
 }
 
 impl Render for SourisRootView {
@@ -569,7 +1237,8 @@ impl Render for SourisRootView {
         let viewport_w: f32 = window.viewport_size().width.into();
         let breakpoint = classify_breakpoint(viewport_w);
         let tab_bar_budget = (viewport_w - 280.0).max(160.0);
-        let tab_layout = compute_tab_bar_layout(tab_bar_budget, self.tabs.tabs().len());
+        let total_view_tabs = self.tabs.tabs().len() + usize::from(self.settings_open);
+        let tab_layout = compute_tab_bar_layout(tab_bar_budget, total_view_tabs);
 
         let active_pane_id = self.tabs.active_pane();
         let (grid_dims, zoom_pct, alt_screen, session_state, shell_flavor, prompt_state) =
@@ -627,7 +1296,6 @@ impl Render for SourisRootView {
         let zoom_label = self
             .i18n
             .t_args(MessageId::StatusZoom, &[("percent", zoom_pct.to_string())]);
-        let untitled_tab = self.i18n.t(MessageId::TabUntitled);
 
         // Adaptive tab strip honoring computed visible/overflow count.
         let mut tab_strip = div().flex().flex_row().items_center().gap(px(4.0));
@@ -657,16 +1325,11 @@ impl Render for SourisRootView {
             .skip(start_tab)
             .take(visible_tabs)
         {
-            let is_active = idx == active_idx;
+            let is_active = !self.settings_active && idx == active_idx;
             let raw_title = tab
                 .custom_title
                 .clone()
-                .or_else(|| {
-                    self.panes
-                        .get(&tab.active_pane)
-                        .and_then(|p| p.read(cx).title())
-                })
-                .unwrap_or_else(|| format!("{untitled_tab} {}", idx + 1));
+                .unwrap_or_else(|| self.prompt.display_name().to_owned());
             let label = truncate_header_text(
                 &raw_title,
                 if breakpoint == ViewportBreakpoint::Compact {
@@ -704,6 +1367,7 @@ impl Render for SourisRootView {
                 .cursor_pointer()
                 .hover(|s| s.bg(self.theme.surface_elevated))
                 .on_click(cx.listener(move |view, _ev, window, cx| {
+                    view.settings_active = false;
                     view.tabs.select_tab(idx);
                     view.focus_active_pane(window, cx);
                     cx.notify();
@@ -727,6 +1391,57 @@ impl Render for SourisRootView {
                 );
             }
             tab_strip = tab_strip.child(tab_pill);
+        }
+        if self.settings_open {
+            let is_active = self.settings_active;
+            let label = self.i18n.t(MessageId::SettingsTitle);
+            let settings_pill = div()
+                .id("tab-settings")
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .px(px(10.0))
+                .py(px(4.0))
+                .rounded(px(6.0))
+                .bg(if is_active {
+                    self.theme.surface_elevated
+                } else {
+                    self.theme.surface
+                })
+                .border_b_2()
+                .border_color(if is_active {
+                    self.theme.accent
+                } else {
+                    self.theme.surface
+                })
+                .text_size(px(12.0))
+                .text_color(if is_active {
+                    self.theme.foreground
+                } else {
+                    self.theme.foreground_muted
+                })
+                .cursor_pointer()
+                .hover(|s| s.bg(self.theme.surface_elevated))
+                .on_click(cx.listener(|view, _ev, window, cx| {
+                    view.select_settings_tab(window, cx);
+                }))
+                .child(label)
+                .child(
+                    div()
+                        .id("tab-settings-close")
+                        .px(px(3.0))
+                        .rounded(px(3.0))
+                        .text_size(px(11.0))
+                        .text_color(self.theme.foreground_muted)
+                        .hover(|s| s.bg(self.theme.border).text_color(self.theme.foreground))
+                        .on_click(cx.listener(|view, _ev, window, cx| {
+                            cx.stop_propagation();
+                            view.close_settings(window, cx);
+                        }))
+                        .child("×"),
+                );
+            tab_strip = tab_strip.child(settings_pill);
         }
         if tab_layout.hidden_tabs > 0 {
             let overflow_label = self.i18n.t_args(
@@ -807,9 +1522,8 @@ impl Render for SourisRootView {
             false,
             &self.theme,
             cx,
-            |view, _ev, _win, cx| {
-                view.settings_open = !view.settings_open;
-                cx.notify();
+            |view, _ev, window, cx| {
+                view.open_settings(window, cx);
             },
         ));
 
@@ -864,8 +1578,12 @@ impl Render for SourisRootView {
             actions = actions.child(win_btns);
         }
 
-        let active_tree = self.tabs.active_tab().root.clone();
-        let pane_content = self.render_split_node(&active_tree, active_pane_id, cx);
+        let pane_content = if self.settings_active {
+            self.render_settings_page(cx)
+        } else {
+            let active_tree = self.tabs.active_tab().root.clone();
+            self.render_split_node(&active_tree, active_pane_id, cx)
+        };
 
         let mut root = div()
             .relative()
@@ -897,10 +1615,6 @@ impl Render for SourisRootView {
                 .child(drag_region)
                 .child(actions),
         );
-
-        if self.settings_open {
-            root = root.child(self.render_settings_panel(cx));
-        }
 
         if !self.spec_warnings_dismissed
             && let Some(first_err) = self.options.completion.spec_errors().first()
@@ -1053,6 +1767,9 @@ impl Render for SourisRootView {
 
 impl Focusable for SourisRootView {
     fn focus_handle(&self, cx: &gpui::App) -> FocusHandle {
+        if self.settings_active {
+            return self.settings_focus_handle.clone();
+        }
         let active_id = self.tabs.active_tab().active_pane;
         if let Some(pane) = self.panes.get(&active_id) {
             return pane.read(cx).focus_handle(cx);

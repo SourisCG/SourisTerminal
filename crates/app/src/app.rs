@@ -17,6 +17,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_shell_integration::ShellKind;
 use souris_terminal_core::pty::session::PtySessionConfig;
 use souris_ui::layout::responsive::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
+use souris_ui::prompt::SettingsPersister;
 use souris_ui::theme::ThemePreset;
 use souris_ui::{RootViewOptions, SourisRootView};
 
@@ -79,6 +80,18 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         ..PtySessionConfig::default()
     };
 
+    let config_path = AppConfig::default_path();
+    let persist_base = cfg.clone();
+    let settings_persister = SettingsPersister::new(Arc::new(move |prompt| {
+        let mut updated = persist_base.clone();
+        updated.prompt = prompt.clone();
+        if let Some(path) = &config_path
+            && let Err(err) = updated.save_to_path(path)
+        {
+            tracing::warn!(error = %err, "failed to persist prompt settings");
+        }
+    }));
+
     let root_options = RootViewOptions {
         theme_preset,
         font_family: cfg.font_family.clone(),
@@ -88,6 +101,8 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         history,
         completion,
         keymap: cfg.keymap.clone(),
+        prompt: cfg.prompt.clone(),
+        settings_persister: Some(settings_persister),
     };
 
     gpui_platform::application()

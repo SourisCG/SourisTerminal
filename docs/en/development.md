@@ -64,3 +64,16 @@ cargo run --bin souris-terminal -- --dump-default-config
 - **No inline tests in `src/`**: tests live exclusively under `crates/<crate>/tests/` and test through public crate APIs. Benchmarks live under `crates/<crate>/benches/`.
 - **No hardcoded UI text**: every visible string is added to both `crates/i18n/locales/en.ftl` and `crates/i18n/locales/es.ftl` and registered in `MessageId`.
 - **Mirrored bilingual docs**: update both `docs/en/` and `docs/es/` (and `README.md` / `README.es.md`) in the same phase commit.
+
+## Prompt profile configuration
+
+```toml
+[prompt]
+name = "Souris"
+color = "#89b4fa"
+symbol = "❯"
+show_cwd = true
+show_branch = true
+```
+
+These values are editable live from the Settings tab (gear button or `Ctrl+,`) and persisted to `config.toml`. Shell prompt profile customizations are ignored in the Warp-style blocks and bottom dock.

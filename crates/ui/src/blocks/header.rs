@@ -6,6 +6,7 @@ use souris_terminal_core::blocks::{BlockId, BlockStatus, CommandBlock};
 use souris_terminal_core::engine::{CellSnapshot, CellStyleSnapshot, UnderlineStyleKind};
 
 use crate::editor::view::{token_color, tokenize_prompt_line};
+use crate::prompt::PromptConfig;
 use crate::terminal::grid_element::resolve_cell_colors;
 use crate::theme::Theme;
 
@@ -203,6 +204,7 @@ pub fn render_block_header<V: 'static>(
 #[allow(clippy::too_many_arguments)]
 pub fn render_command_block_card<V: 'static>(
     block: &CommandBlock,
+    prompt: &PromptConfig,
     font_family: &str,
     font_size: f32,
     theme: &Theme,
@@ -213,15 +215,6 @@ pub fn render_command_block_card<V: 'static>(
 ) -> AnyElement {
     let (badge_text, badge_color) = block_status_badge(block, i18n, theme);
     let duration_text = format_block_duration(block, i18n);
-    let cwd_text = block
-        .cwd
-        .as_deref()
-        .map(shorten_home_path)
-        .map(|c| truncate_header_text(&c, 44));
-    let branch_text = block
-        .git_branch
-        .as_deref()
-        .map(|b| truncate_header_text(b, 28));
     let cmd_display = truncate_header_text(&block.command, max_cmd_chars);
     let copy_cmd_label = i18n.t(MessageId::BlockCopyCommand);
     let copy_out_label = i18n.t(MessageId::BlockCopyOutput);
@@ -234,60 +227,11 @@ pub fn render_command_block_card<V: 'static>(
     let has_output = !block.output_rows.is_empty();
     let block_id = block.id;
 
-    let mut header = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .gap(px(8.0))
-        .w_full()
-        .px(px(12.0))
-        .py(px(4.0))
-        .bg(theme.surface)
-        .border_b_1()
-        .border_color(theme.border)
-        .text_size(px(10.5));
-
-    let mut left = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(8.0))
-        .overflow_hidden();
-    if let Some(cwd) = cwd_text {
-        left = left.child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(4.0))
-                .text_color(theme.accent)
-                .child("▸")
-                .child(cwd),
-        );
-    }
-    if let Some(branch) = branch_text {
-        left = left.child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(4.0))
-                .px(px(5.0))
-                .py(px(1.0))
-                .rounded(px(3.0))
-                .bg(theme.surface_elevated)
-                .text_color(theme.success)
-                .child("⎇")
-                .child(branch),
-        );
-    }
-
-    let mut right = div().flex().flex_row().items_center().gap(px(6.0));
+    let mut meta = div().flex().flex_row().items_center().gap(px(6.0));
     if let Some(dur) = duration_text {
-        right = right.child(div().text_color(theme.foreground_muted).child(dur));
+        meta = meta.child(div().text_color(theme.foreground_muted).child(dur));
     }
-    right = right
+    meta = meta
         .child(
             div()
                 .px(px(6.0))
@@ -308,7 +252,7 @@ pub fn render_command_block_card<V: 'static>(
         ));
     if has_output {
         let output_for_copy = block.output_plain_text();
-        right = right
+        meta = meta
             .child(block_action_pill(
                 ("card-copy-out", block_id.0),
                 copy_out_label,
@@ -328,16 +272,16 @@ pub fn render_command_block_card<V: 'static>(
                 },
             ));
     }
-    header = header.child(left).child(right);
 
     let command_row = div()
         .flex()
         .flex_row()
         .items_center()
-        .gap(px(6.0))
+        .justify_between()
+        .gap(px(8.0))
         .w_full()
         .px(px(12.0))
-        .py(px(5.0))
+        .py(px(4.0))
         .bg(theme.surface)
         .border_b_1()
         .border_color(theme.border)
@@ -345,18 +289,22 @@ pub fn render_command_block_card<V: 'static>(
         .text_size(px(font_size.clamp(11.0, 20.0)))
         .child(
             div()
-                .text_color(theme.accent)
-                .font_weight(gpui::FontWeight::BOLD)
-                .child("❯"),
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .overflow_hidden()
+                .child(
+                    div()
+                        .text_color(prompt.resolved_color(theme))
+                        .font_weight(gpui::FontWeight::BOLD)
+                        .child(prompt.display_symbol().to_owned()),
+                )
+                .child(render_highlighted_command(&cmd_display, theme)),
         )
-        .child(render_highlighted_command(&cmd_display, theme));
+        .child(meta);
 
-    let mut body_col = div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .child(header)
-        .child(command_row);
+    let mut body_col = div().flex().flex_col().w_full().child(command_row);
 
     if !block.collapsed && has_output {
         let mut output_box = div()

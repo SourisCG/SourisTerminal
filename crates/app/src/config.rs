@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use souris_terminal_core::policy::clipboard::ClipboardPolicy;
+use souris_ui::prompt::PromptConfig;
 
 use crate::keybindings::Keymap;
 
@@ -37,6 +38,8 @@ pub struct AppConfig {
     pub osc8_confirm_file_links: bool,
     /// Optional explicit shell executable override.
     pub shell: Option<String>,
+    /// SourisTerminal-owned prompt identity (ignores shell prompt visuals).
+    pub prompt: PromptConfig,
     /// Configurable application keybindings.
     pub keymap: Keymap,
 }
@@ -55,6 +58,7 @@ impl Default for AppConfig {
             osc52_allow_read: false,
             osc8_confirm_file_links: true,
             shell: None,
+            prompt: PromptConfig::default(),
             keymap: Keymap::default(),
         }
     }
@@ -166,6 +170,7 @@ impl AppConfig {
         self.font_size = self.font_size.clamp(8.0, 48.0);
         self.scrollback_lines = self.scrollback_lines.clamp(100, 1_000_000);
         self.history_max_entries = self.history_max_entries.clamp(100, 1_000_000);
+        self.prompt = self.prompt.clone().sanitized();
     }
 }
 

@@ -1,12 +1,11 @@
 //! Warp-style editable prompt composer view rendered strictly in `PromptReady`.
 
+use crate::blocks::header::{shorten_home_path, truncate_header_text};
+use crate::prompt::PromptConfig;
+use crate::theme::Theme;
 use gpui::{AnyElement, Hsla, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
 use souris_line_editor::LineEditor;
-use souris_terminal_core::engine::CellSnapshot;
-
-use crate::blocks::header::{prompt_rows_to_plain_text, shorten_home_path, truncate_header_text};
-use crate::theme::Theme;
 
 /// Lightweight syntax token category for live shell command highlighting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,14 +106,23 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
 
 /// Renders the flat, full-width context strip shared by all bottom-dock states.
 fn render_context_bar(
+    prompt: &PromptConfig,
     cwd: Option<&str>,
     git_branch: Option<&str>,
-    prompt_fallback: Option<&str>,
     right_label: Option<&str>,
     theme: &Theme,
 ) -> AnyElement {
+    let prompt_color = prompt.resolved_color(theme);
     let mut left = div().flex().flex_row().items_center().gap(px(8.0));
-    if let Some(dir) = cwd {
+    left = left.child(
+        div()
+            .text_color(prompt_color)
+            .font_weight(gpui::FontWeight::SEMIBOLD)
+            .child(truncate_header_text(prompt.display_name(), 32)),
+    );
+    if prompt.show_cwd
+        && let Some(dir) = cwd
+    {
         let short = shorten_home_path(dir);
         left = left.child(
             div()
@@ -122,19 +130,14 @@ fn render_context_bar(
                 .flex_row()
                 .items_center()
                 .gap(px(4.0))
-                .text_color(theme.accent)
-                .font_weight(gpui::FontWeight::MEDIUM)
+                .text_color(theme.foreground_muted)
                 .child("▸")
                 .child(truncate_header_text(&short, 56)),
         );
-    } else if let Some(label) = prompt_fallback.filter(|l| !l.is_empty()) {
-        left = left.child(
-            div()
-                .text_color(theme.foreground_muted)
-                .child(truncate_header_text(label, 48)),
-        );
     }
-    if let Some(branch) = git_branch.filter(|b| !b.is_empty()) {
+    if prompt.show_branch
+        && let Some(branch) = git_branch.filter(|b| !b.is_empty())
+    {
         left = left.child(
             div()
                 .flex()
@@ -189,7 +192,7 @@ fn dock_container(theme: &Theme) -> gpui::Div {
 #[allow(clippy::too_many_arguments)]
 pub fn render_prompt_composer(
     editor: &LineEditor,
-    captured_prompt_rows: &[Vec<CellSnapshot>],
+    prompt: &PromptConfig,
     cwd: Option<&str>,
     git_branch: Option<&str>,
     is_continuation: bool,
@@ -201,16 +204,17 @@ pub fn render_prompt_composer(
     theme: &Theme,
     i18n: &I18n,
 ) -> AnyElement {
-    let captured_prompt = prompt_rows_to_plain_text(captured_prompt_rows);
-    let prompt_fallback = if is_continuation {
-        Some(i18n.t(MessageId::PromptContinuation))
-    } else if captured_prompt.is_empty() {
-        None
+    let prompt_color = prompt.resolved_color(theme);
+    let prompt_symbol = if is_continuation {
+        "…".to_owned()
     } else {
-        Some(truncate_header_text(&captured_prompt, 48))
+        prompt.display_symbol().to_owned()
     };
-
-    let placeholder = i18n.t(MessageId::PromptRunCommands);
+    let placeholder = if is_continuation {
+        i18n.t(MessageId::PromptContinuation)
+    } else {
+        i18n.t(MessageId::PromptRunCommands)
+    };
     let hint_keys = i18n.t(MessageId::PromptHintKeys);
     let display_text = editor.display_text_with_preedit();
     let wrapped = editor.wrap_lines(cols.max(16), 0);
@@ -225,9 +229,9 @@ pub fn render_prompt_composer(
 
     let mut container = dock_container(theme);
     container = container.child(render_context_bar(
+        prompt,
         cwd,
         git_branch,
-        prompt_fallback.as_deref(),
         Some(&hint_keys),
         theme,
     ));
@@ -263,9 +267,9 @@ pub fn render_prompt_composer(
             .min_h(px(caret_height));
         empty_row = empty_row.child(
             div()
-                .text_color(theme.accent)
+                .text_color(prompt_color)
                 .font_weight(gpui::FontWeight::BOLD)
-                .child("❯"),
+                .child(prompt_symbol.clone()),
         );
         if focused {
             empty_row = empty_row.child(caret());
@@ -281,9 +285,9 @@ pub fn render_prompt_composer(
                 line_div = line_div.child(
                     div()
                         .mr(px(6.0))
-                        .text_color(theme.accent)
+                        .text_color(prompt_color)
                         .font_weight(gpui::FontWeight::BOLD)
-                        .child(if is_continuation { "…" } else { "❯" }),
+                        .child(prompt_symbol.clone()),
                 );
             } else {
                 line_div = line_div.child(div().mr(px(14.0)));
@@ -414,6 +418,7 @@ pub fn render_prompt_composer(
 pub fn render_password_composer(
     password_chars: usize,
     prompt_text: &str,
+    prompt: &PromptConfig,
     cwd: Option<&str>,
     git_branch: Option<&str>,
     font_family: &str,
@@ -430,9 +435,9 @@ pub fn render_password_composer(
 
     let mut container = dock_container(theme);
     container = container.child(render_context_bar(
+        prompt,
         cwd,
         git_branch,
-        None,
         Some(&hint_keys),
         theme,
     ));
@@ -494,6 +499,7 @@ pub fn render_password_composer(
 /// shell integration is unavailable (raw fallback grid remains above).
 #[allow(clippy::too_many_arguments)]
 pub fn render_running_dock(
+    prompt: &PromptConfig,
     cwd: Option<&str>,
     git_branch: Option<&str>,
     status_text: &str,
@@ -504,7 +510,7 @@ pub fn render_running_dock(
 ) -> AnyElement {
     let font_px = font_size.clamp(10.0, 28.0);
     let mut container = dock_container(theme);
-    container = container.child(render_context_bar(cwd, git_branch, None, None, theme));
+    container = container.child(render_context_bar(prompt, cwd, git_branch, None, theme));
     let mut row = div()
         .flex()
         .flex_row()
@@ -522,9 +528,9 @@ pub fn render_running_dock(
         .text_color(theme.foreground_muted);
     row = row.child(
         div()
-            .text_color(theme.accent)
+            .text_color(prompt.resolved_color(theme))
             .font_weight(gpui::FontWeight::BOLD)
-            .child("❯"),
+            .child(prompt.display_symbol().to_owned()),
     );
     row = row.child(div().child(status_text.to_owned()));
     if let Some(flavor) = shell_flavor {

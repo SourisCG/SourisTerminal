@@ -70,3 +70,32 @@ fn save_and_reload_roundtrips_config_with_restrictive_unix_permissions() {
         assert_eq!(file_mode, 0o600);
     }
 }
+
+#[test]
+fn prompt_profile_is_configurable_persisted_and_sanitized() {
+    let parsed = AppConfig::from_toml_str(
+        r##"
+[prompt]
+name = "MyShell"
+color = "#AABBCC"
+symbol = "$"
+show_cwd = false
+show_branch = false
+"##,
+    )
+    .expect("prompt config parses");
+    assert_eq!(parsed.prompt.name, "MyShell");
+    assert_eq!(parsed.prompt.color, "#aabbcc");
+    assert_eq!(parsed.prompt.symbol, "$");
+    assert!(!parsed.prompt.show_cwd);
+    assert!(!parsed.prompt.show_branch);
+
+    let sanitized = AppConfig::from_toml_str(
+        r#"
+[prompt]
+color = "not-a-color"
+"#,
+    )
+    .expect("fallback config parses");
+    assert_eq!(sanitized.prompt.color, "#89b4fa");
+}

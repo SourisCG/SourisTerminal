@@ -2,7 +2,7 @@ use souris_ui::panes::splits::{
     LayoutRect, MAX_SPLIT_RATIO, MIN_SPLIT_RATIO, PaneId, SplitAxis, SplitNode, SplitStep,
     split_ratio_from_pointer,
 };
-use souris_ui::panes::tabs::TabManager;
+use souris_ui::panes::tabs::{TabManager, hidden_tab_indices, visible_tab_window};
 
 #[test]
 fn split_paths_resize_only_the_addressed_nested_split_and_clamp() {
@@ -98,4 +98,41 @@ fn closing_nested_active_pane_rewires_focus_to_replacement_leaf() {
     assert!(manager.active_tab().root.contains(manager.active_pane()));
     let _ = p1;
     let _ = p2;
+}
+
+#[test]
+fn selecting_an_overflow_tab_promotes_it_to_front_and_hides_the_last() {
+    let (mut manager, first_tab, _p1) = TabManager::new();
+    let mut tab_ids = vec![first_tab];
+    for _ in 0..5 {
+        let (tab_id, _pane_id) = manager.add_tab();
+        tab_ids.push(tab_id);
+    }
+    // Active is the last added tab; the visible window ends at it.
+    let total = manager.tabs().len();
+    let visible = 4;
+    assert_eq!(
+        visible_tab_window(total, manager.active_index(), visible),
+        (2, 6)
+    );
+    assert_eq!(
+        hidden_tab_indices(total, manager.active_index(), visible),
+        vec![0, 1]
+    );
+
+    // Promote a hidden tab to the front.
+    assert!(manager.promote_tab_to_front(1));
+    assert_eq!(manager.active_index(), 0);
+    assert_eq!(manager.tabs()[0].id, tab_ids[1]);
+    assert_eq!(manager.tabs().len(), total);
+    assert_eq!(
+        visible_tab_window(total, manager.active_index(), visible),
+        (0, 4)
+    );
+    assert_eq!(
+        hidden_tab_indices(total, manager.active_index(), visible),
+        vec![4, 5]
+    );
+    assert_eq!(manager.active_pane(), manager.active_tab().active_pane);
+    assert!(!manager.promote_tab_to_front(999));
 }

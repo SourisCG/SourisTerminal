@@ -83,8 +83,11 @@ Estos valores se editan en vivo desde la pestaña de Ajustes (engranaje o `Ctrl+
 
 ```toml
 [window]
-columns = 80
+columns = 116
 rows = 24
+
+[terminal]
+start_directory = "current" # o "home"
 ```
 
-Los valores por defecto abren la app con una rejilla de terminal 116×24. También se editan en vivo en Ajustes → Ventana (Aplicar tamaño / Restablecer a 116×24) y se guardan en `config.toml` en Linux y `%APPDATA%\SourisTerminal\config.toml` en Windows.
+Los valores por defecto abren la app con una rejilla de terminal 116×24 y nuevas pestañas/splits en el directorio actual del panel activo (`home` usa la carpeta de inicio del usuario / predeterminada de Windows). Ambos se editan en vivo en Ajustes → Ventana y Ajustes → Terminal y se guardan en `config.toml` en Linux y `%APPDATA%\SourisTerminal\config.toml` en Windows. Clic derecho en `+` abre acciones explícitas de nueva pestaña en carpeta actual/inicio, y el botón de overflow abre una lista desplazable de pestañas ocultas que promueve la elegida a la primera posición.

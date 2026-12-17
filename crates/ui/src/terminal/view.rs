@@ -462,6 +462,14 @@ impl TerminalView {
         self.session.as_ref().and_then(PtySession::title)
     }
 
+    /// Returns the latest reported working directory for this pane, if any.
+    pub fn cwd_path(&self) -> Option<std::path::PathBuf> {
+        self.session
+            .as_ref()
+            .and_then(PtySession::cwd)
+            .map(std::path::PathBuf::from)
+    }
+
     /// Returns the detected shell flavor reported by shell integration (`bash`, `zsh`, etc.).
     pub fn shell_flavor(&self) -> Option<String> {
         self.session.as_ref().and_then(PtySession::shell_flavor)

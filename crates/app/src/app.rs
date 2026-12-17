@@ -21,6 +21,7 @@ use souris_ui::layout::responsive::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
 use souris_ui::prompt::SettingsPersister;
 use souris_ui::terminal::metrics::CellMetrics;
 use souris_ui::terminal::text_cache::resolve_monospace_font;
+use souris_ui::terminal_config::TerminalSettingsPersister;
 use souris_ui::theme::ThemePreset;
 use souris_ui::window_config::{
     WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
@@ -146,6 +147,25 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         }
     }));
 
+    let terminal_persist_state = Arc::clone(&persisted_config);
+    let terminal_persist_path = config_path.clone();
+    let terminal_settings_persister =
+        TerminalSettingsPersister::new(Arc::new(move |terminal_cfg| {
+            let mut updated = match terminal_persist_state.lock() {
+                Ok(guard) => guard.clone(),
+                Err(_) => return,
+            };
+            updated.terminal = *terminal_cfg;
+            if let Ok(mut guard) = terminal_persist_state.lock() {
+                guard.terminal = *terminal_cfg;
+            }
+            if let Some(path) = &terminal_persist_path
+                && let Err(err) = updated.save_to_path(path)
+            {
+                tracing::warn!(error = %err, "failed to persist terminal settings");
+            }
+        }));
+
     let root_options = RootViewOptions {
         theme_preset,
         font_family: cfg.font_family.clone(),
@@ -159,6 +179,9 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         settings_persister: Some(settings_persister),
         window: cfg.window.sanitized(),
         window_settings_persister: Some(window_settings_persister),
+        terminal: cfg.terminal.sanitized(),
+        terminal_settings_persister: Some(terminal_settings_persister),
+        home_directory: directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf()),
     };
 
     let initial_window: WindowConfig = cfg.window.sanitized();

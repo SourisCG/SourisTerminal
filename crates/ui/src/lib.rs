@@ -15,18 +15,20 @@ pub mod layout;
 pub mod panes;
 pub mod prompt;
 pub mod terminal;
+pub mod terminal_config;
 pub mod theme;
 pub mod window_config;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
     AnyElement, Bounds, Context, Decorations, DragMoveEvent, Entity, FocusHandle, Focusable,
     IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Render, ResizeEdge, Window,
-    WindowControlArea, div, prelude::*, px, relative,
+    WindowControlArea, anchored, deferred, div, point, prelude::*, px, relative,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
@@ -43,25 +45,30 @@ use crate::window_config::{
 
 use crate::blocks::header::truncate_header_text;
 use crate::components::button::{ghost_icon_button, toolbar_button};
+use crate::components::scrollbar::{compute_overflow_scrollbar_geometry, render_scrollbar};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout};
 use crate::panes::splits::{
     LayoutRect, MAX_SPLIT_RATIO, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, MIN_SPLIT_RATIO, PaneId,
     SPLIT_DIVIDER_PX, SplitAxis, SplitNode, SplitStep, split_ratio_from_pointer,
 };
-use crate::panes::tabs::{TabId, TabManager};
+use crate::panes::tabs::{TabId, TabManager, hidden_tab_indices, visible_tab_window};
 use crate::terminal::grid_element::{
     BoundsObserver, GRID_PADDING_X, GRID_PADDING_Y, ViewportInputObserver,
 };
 use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
 use crate::terminal::view::TerminalView;
+use crate::terminal_config::{
+    StartDirectory, TerminalConfig, TerminalSettingsPersister, resolve_start_directory,
+};
 use crate::theme::{Theme, ThemePreset};
 
 /// Sections shown in the Warp-style Settings tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SettingsSection {
     Prompt,
+    Terminal,
     Window,
     Appearance,
     Keybindings,
@@ -93,6 +100,9 @@ pub struct RootViewOptions {
     pub settings_persister: Option<SettingsPersister>,
     pub window: WindowConfig,
     pub window_settings_persister: Option<WindowSettingsPersister>,
+    pub terminal: TerminalConfig,
+    pub terminal_settings_persister: Option<TerminalSettingsPersister>,
+    pub home_directory: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -146,6 +156,11 @@ pub struct SourisRootView {
     zoom: f32,
     keymap: Keymap,
     prompt: PromptConfig,
+    terminal_config: TerminalConfig,
+    new_tab_menu: Option<gpui::Point<Pixels>>,
+    tab_overflow_open: bool,
+    tab_overflow_position: Option<gpui::Point<Pixels>>,
+    tab_overflow_scroll_handle: gpui::ScrollHandle,
 }
 
 impl std::fmt::Debug for SourisRootView {
@@ -171,7 +186,7 @@ impl SourisRootView {
         let theme =
             Theme::load_preset(options.theme_preset).expect("bundled theme JSON must be valid");
         let (tabs, _tab_id, initial_pane) = TabManager::new();
-        let pane_entity = Self::spawn_pane(&options, &theme, &i18n, cx);
+        let pane_entity = Self::spawn_pane(&options, &theme, &i18n, None, cx);
         let initial_focus = pane_entity.read(cx).focus_handle(cx);
         let mut panes = HashMap::new();
         panes.insert(initial_pane, pane_entity);
@@ -184,6 +199,7 @@ impl SourisRootView {
         let window_config = options.window.sanitized();
         let settings_window_columns_draft = window_config.columns.to_string();
         let settings_window_rows_draft = window_config.rows.to_string();
+        let terminal_config = options.terminal.sanitized();
 
         window.focus(&initial_focus, cx);
         window.activate_window();
@@ -216,6 +232,11 @@ impl SourisRootView {
             zoom: 1.0,
             keymap,
             prompt,
+            terminal_config,
+            new_tab_menu: None,
+            tab_overflow_open: false,
+            tab_overflow_position: None,
+            tab_overflow_scroll_handle: gpui::ScrollHandle::new(),
         }
     }
 
@@ -236,16 +257,24 @@ impl SourisRootView {
         options: &RootViewOptions,
         theme: &Theme,
         i18n: &I18n,
+        cwd: Option<PathBuf>,
         cx: &mut Context<Self>,
     ) -> Entity<TerminalView> {
         let (command_spec, integration_guard) = match IntegrationInstall::prepare_command(
             &options.shell_program,
-            &LaunchOptions::default(),
+            &LaunchOptions {
+                cwd: cwd.clone(),
+                ..Default::default()
+            },
         ) {
             Ok((spec, guard)) => (spec, Some(guard)),
             Err(err) => {
                 tracing::warn!(error = %err, "shell integration unavailable; falling back to raw shell");
-                (PtyCommandSpec::new(&options.shell_program), None)
+                let mut spec = PtyCommandSpec::new(&options.shell_program);
+                if let Some(path) = cwd {
+                    spec = spec.with_cwd(path);
+                }
+                (spec, None)
             }
         };
 
@@ -568,13 +597,54 @@ impl SourisRootView {
         }
     }
 
+    fn new_terminal_cwd(&self, mode: StartDirectory, cx: &mut Context<Self>) -> Option<PathBuf> {
+        let active_cwd = self
+            .panes
+            .get(&self.tabs.active_pane())
+            .and_then(|pane| pane.read(cx).cwd_path());
+        resolve_start_directory(
+            mode,
+            active_cwd.as_deref(),
+            self.options.home_directory.as_deref(),
+        )
+    }
+
+    fn set_start_directory(&mut self, mode: StartDirectory, cx: &mut Context<Self>) {
+        let next = TerminalConfig {
+            start_directory: mode,
+        }
+        .sanitized();
+        if next == self.terminal_config {
+            return;
+        }
+        self.terminal_config = next;
+        self.options.terminal = next;
+        if let Some(persister) = &self.options.terminal_settings_persister {
+            persister.persist(&next);
+        }
+        cx.notify();
+    }
+
     /// Opens a new tab with a fresh shell session.
     pub fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.new_tab_in(self.terminal_config.start_directory, window, cx);
+    }
+
+    /// Opens a new tab starting in `mode` (current pane directory or home).
+    pub fn new_tab_in(
+        &mut self,
+        mode: StartDirectory,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let cwd = self.new_terminal_cwd(mode, cx);
         let (_tab_id, pane_id) = self.tabs.add_tab();
-        let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cx);
+        let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
         entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
         self.panes.insert(pane_id, entity);
         self.settings_active = false;
+        self.new_tab_menu = None;
+        self.tab_overflow_open = false;
         self.focus_active_pane(window, cx);
         cx.notify();
     }
@@ -586,8 +656,9 @@ impl SourisRootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let cwd = self.new_terminal_cwd(self.terminal_config.start_directory, cx);
         if let Some(new_pane) = self.tabs.split_active(axis) {
-            let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cx);
+            let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
             entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
             self.panes.insert(new_pane, entity);
             self.settings_active = false;
@@ -703,6 +774,14 @@ impl SourisRootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if (self.new_tab_menu.is_some() || self.tab_overflow_open)
+            && KeyStrokeSpec::normalize_key(&event.keystroke.key) == "escape"
+        {
+            self.close_tab_popups();
+            cx.notify();
+            cx.stop_propagation();
+            return;
+        }
         let mods = event.keystroke.modifiers;
         let stroke =
             KeyStrokeSpec::from_parts(mods.control, mods.shift, mods.alt, &event.keystroke.key);
@@ -1293,6 +1372,244 @@ impl SourisRootView {
         .into_any_element()
     }
 
+    fn close_tab_popups(&mut self) {
+        self.new_tab_menu = None;
+        self.tab_overflow_open = false;
+        self.tab_overflow_position = None;
+    }
+
+    fn select_hidden_tab(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tabs.promote_tab_to_front(index) {
+            self.settings_active = false;
+            self.tab_overflow_open = false;
+            self.tab_overflow_position = None;
+            self.focus_active_pane(window, cx);
+            cx.notify();
+        }
+    }
+
+    fn render_new_tab_menu(
+        &self,
+        position: gpui::Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut panel = div()
+            .id("new-tab-menu")
+            .flex()
+            .flex_col()
+            .min_w(px(220.0))
+            .p(px(4.0))
+            .gap(px(1.0))
+            .rounded(px(8.0))
+            .bg(self.theme.surface_elevated)
+            .border_1()
+            .border_color(self.theme.border)
+            .shadow_xl()
+            .occlude()
+            .text_size(px(12.0))
+            .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                cx.stop_propagation();
+            })
+            .on_mouse_down(MouseButton::Right, |_ev, _win, cx| {
+                cx.stop_propagation();
+            })
+            .on_mouse_down_out(cx.listener(|view, _ev, _win, cx| {
+                if view.new_tab_menu.take().is_some() {
+                    cx.notify();
+                }
+            }));
+        let entries = [
+            (StartDirectory::Current, MessageId::TabNewCurrentDirectory),
+            (StartDirectory::Home, MessageId::TabNewHomeDirectory),
+        ];
+        for (idx, (mode, key)) in entries.into_iter().enumerate() {
+            let label = self.i18n.t(key);
+            panel = panel.child(
+                div()
+                    .id(("new-tab-menu-item", idx))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .w_full()
+                    .px(px(10.0))
+                    .py(px(6.0))
+                    .rounded(px(4.0))
+                    .cursor_pointer()
+                    .text_color(self.theme.foreground)
+                    .hover(|style| style.bg(self.theme.selection))
+                    .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                        cx.stop_propagation();
+                    })
+                    .on_click(cx.listener(move |view, _ev, window, cx| {
+                        view.new_tab_menu = None;
+                        view.new_tab_in(mode, window, cx);
+                    }))
+                    .child(label),
+            );
+        }
+        deferred(
+            anchored()
+                .position(position)
+                .snap_to_window_with_margin(px(6.0))
+                .child(panel),
+        )
+        .into_any_element()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn render_tab_overflow_popup(
+        &self,
+        position: gpui::Point<Pixels>,
+        hidden: &[usize],
+        viewport_w: f32,
+        viewport_h: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        const ROW_HEIGHT: f32 = 28.0;
+        let max_popup_rows = ((viewport_h * 0.45).clamp(96.0, 320.0) / ROW_HEIGHT)
+            .floor()
+            .max(1.0) as usize;
+        let visible_rows = hidden.len().min(max_popup_rows).max(1);
+        let viewport_height = visible_rows as f32 * ROW_HEIGHT;
+        let content_height = hidden.len() as f32 * ROW_HEIGHT;
+        let max_offset = (content_height - viewport_height).max(0.0);
+        let offset_px = (-f32::from(self.tab_overflow_scroll_handle.offset().y)).max(0.0);
+        let geometry = compute_overflow_scrollbar_geometry(viewport_height, offset_px, max_offset);
+        let width = (viewport_w * 0.35)
+            .clamp(220.0, 360.0)
+            .min((viewport_w - 24.0).max(160.0));
+
+        let mut list = div()
+            .id("tab-overflow-list")
+            .w_full()
+            .max_h(px(viewport_height))
+            .overflow_y_scroll()
+            .track_scroll(&self.tab_overflow_scroll_handle);
+        for &idx in hidden {
+            let Some(tab) = self.tabs.tabs().get(idx) else {
+                continue;
+            };
+            let raw_title = tab
+                .custom_title
+                .clone()
+                .unwrap_or_else(|| self.prompt.display_name().to_owned());
+            let label = truncate_header_text(&raw_title, 36);
+            list = list.child(
+                div()
+                    .id(("tab-overflow-item", tab.id.0))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .w_full()
+                    .h(px(ROW_HEIGHT))
+                    .px(px(10.0))
+                    .rounded(px(4.0))
+                    .cursor_pointer()
+                    .text_size(px(12.0))
+                    .text_color(self.theme.foreground)
+                    .hover(|style| style.bg(self.theme.selection))
+                    .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                        cx.stop_propagation();
+                    })
+                    .on_click(cx.listener(move |view, _ev, window, cx| {
+                        view.select_hidden_tab(idx, window, cx);
+                    }))
+                    .child(label),
+            );
+        }
+        let mut body = div().relative().w_full().child(list);
+        if geometry.visible {
+            body = body.child(
+                div()
+                    .absolute()
+                    .top(px(0.0))
+                    .right(px(0.0))
+                    .h(px(viewport_height))
+                    .child(render_scrollbar(geometry, viewport_height, &self.theme)),
+            );
+        }
+        let panel = div()
+            .id("tab-overflow-popup")
+            .w(px(width))
+            .flex()
+            .flex_col()
+            .p(px(4.0))
+            .rounded(px(8.0))
+            .bg(self.theme.surface_elevated)
+            .border_1()
+            .border_color(self.theme.border)
+            .shadow_xl()
+            .occlude()
+            .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                cx.stop_propagation();
+            })
+            .on_mouse_down(MouseButton::Right, |_ev, _win, cx| {
+                cx.stop_propagation();
+            })
+            .on_mouse_down_out(cx.listener(|view, _ev, _win, cx| {
+                if view.tab_overflow_open {
+                    view.tab_overflow_open = false;
+                    view.tab_overflow_position = None;
+                    cx.notify();
+                }
+            }))
+            .child(body);
+        deferred(
+            anchored()
+                .position(position)
+                .snap_to_window_with_margin(px(6.0))
+                .child(panel),
+        )
+        .into_any_element()
+    }
+
+    fn render_terminal_settings(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let directory_label = self.i18n.t(MessageId::SettingsTerminalStartDirectory);
+        let current_label = self.i18n.t(MessageId::SettingsStartCurrent);
+        let home_label = self.i18n.t(MessageId::SettingsStartHome);
+        let current_active = self.terminal_config.start_directory == StartDirectory::Current;
+        let home_active = self.terminal_config.start_directory == StartDirectory::Home;
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .max_w(px(420.0))
+            .child(
+                div()
+                    .text_size(px(11.5))
+                    .text_color(self.theme.foreground_muted)
+                    .child(directory_label),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(toolbar_button(
+                        "settings-start-current-dir",
+                        current_label,
+                        current_active,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| {
+                            view.set_start_directory(StartDirectory::Current, cx);
+                        },
+                    ))
+                    .child(toolbar_button(
+                        "settings-start-home-dir",
+                        home_label,
+                        home_active,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| {
+                            view.set_start_directory(StartDirectory::Home, cx);
+                        },
+                    )),
+            )
+            .into_any_element()
+    }
+
     fn render_appearance_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let lang_header = self.i18n.t(MessageId::MenuLanguage);
         let theme_header = self.i18n.t(MessageId::MenuTheme);
@@ -1458,7 +1775,7 @@ impl SourisRootView {
             .child(
                 div()
                     .text_size(px(12.0))
-                    .child(format!("{license_label}: Apache-2.0")),
+                    .child(format!("{license_label}: GPL-3.0-only")),
             )
             .into_any_element()
     }
@@ -1466,6 +1783,11 @@ impl SourisRootView {
     fn render_settings_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let sections = [
             (SettingsSection::Prompt, "prompt", MessageId::SettingsPrompt),
+            (
+                SettingsSection::Terminal,
+                "terminal",
+                MessageId::SettingsTerminal,
+            ),
             (SettingsSection::Window, "window", MessageId::SettingsWindow),
             (
                 SettingsSection::Appearance,
@@ -1501,6 +1823,7 @@ impl SourisRootView {
             let active = self.settings_section == section;
             let section_id = match id {
                 "prompt" => "settings-section-prompt",
+                "terminal" => "settings-section-terminal",
                 "window" => "settings-section-window",
                 "appearance" => "settings-section-appearance",
                 "keybindings" => "settings-section-keybindings",
@@ -1535,6 +1858,10 @@ impl SourisRootView {
 
         let (header_key, content) = match self.settings_section {
             SettingsSection::Prompt => (MessageId::SettingsPrompt, self.render_prompt_settings(cx)),
+            SettingsSection::Terminal => (
+                MessageId::SettingsTerminal,
+                self.render_terminal_settings(cx),
+            ),
             SettingsSection::Window => (MessageId::SettingsWindow, self.render_window_settings(cx)),
             SettingsSection::Appearance => (
                 MessageId::SettingsAppearance,
@@ -1637,7 +1964,9 @@ fn format_key_stroke(stroke: &KeyStrokeSpec) -> String {
 
 impl Render for SourisRootView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let viewport_w: f32 = window.viewport_size().width.into();
+        let viewport = window.viewport_size();
+        let viewport_w: f32 = viewport.width.into();
+        let viewport_h: f32 = viewport.height.into();
         let breakpoint = classify_breakpoint(viewport_w);
         let tab_bar_budget = (viewport_w - 280.0).max(160.0);
         let total_view_tabs = self.tabs.tabs().len() + usize::from(self.settings_open);
@@ -1715,18 +2044,19 @@ impl Render for SourisRootView {
         let multi_tab = self.tabs.tabs().len() > 1;
         let total_tabs = self.tabs.tabs().len();
         let visible_tabs = tab_layout.visible_tabs.max(1).min(total_tabs);
-        let start_tab = if active_idx >= visible_tabs {
-            active_idx + 1 - visible_tabs
-        } else {
-            0
-        };
+        let (start_tab, end_tab) = visible_tab_window(total_tabs, active_idx, visible_tabs);
+        let hidden_indices = hidden_tab_indices(total_tabs, active_idx, visible_tabs);
+        if self.tab_overflow_open && hidden_indices.is_empty() {
+            self.tab_overflow_open = false;
+            self.tab_overflow_position = None;
+        }
         for (idx, tab) in self
             .tabs
             .tabs()
             .iter()
             .enumerate()
             .skip(start_tab)
-            .take(visible_tabs)
+            .take(end_tab.saturating_sub(start_tab))
         {
             let is_active = !self.settings_active && idx == active_idx;
             let raw_title = tab
@@ -1771,6 +2101,7 @@ impl Render for SourisRootView {
                 .hover(|s| s.bg(self.theme.surface_elevated))
                 .on_click(cx.listener(move |view, _ev, window, cx| {
                     view.settings_active = false;
+                    view.close_tab_popups();
                     view.tabs.select_tab(idx);
                     view.focus_active_pane(window, cx);
                     cx.notify();
@@ -1846,10 +2177,10 @@ impl Render for SourisRootView {
                 );
             tab_strip = tab_strip.child(settings_pill);
         }
-        if tab_layout.hidden_tabs > 0 {
+        if !hidden_indices.is_empty() {
             let overflow_label = self.i18n.t_args(
                 MessageId::TabOverflowTooltip,
-                &[("count", tab_layout.hidden_tabs.to_string())],
+                &[("count", hidden_indices.len().to_string())],
             );
             tab_strip = tab_strip.child(
                 div()
@@ -1862,23 +2193,45 @@ impl Render for SourisRootView {
                     .text_color(self.theme.foreground_muted)
                     .cursor_pointer()
                     .hover(|s| s.text_color(self.theme.foreground))
-                    .on_click(cx.listener(|view, _ev, window, cx| {
-                        let next = (view.tabs.active_index() + 1) % view.tabs.tabs().len();
-                        view.tabs.select_tab(next);
-                        view.focus_active_pane(window, cx);
-                        cx.notify();
-                    }))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|view, ev: &MouseDownEvent, _window, cx| {
+                            view.new_tab_menu = None;
+                            view.tab_overflow_open = !view.tab_overflow_open;
+                            if view.tab_overflow_open {
+                                view.tab_overflow_position = Some(ev.position);
+                                view.tab_overflow_scroll_handle
+                                    .set_offset(point(px(0.0), px(0.0)));
+                            } else {
+                                view.tab_overflow_position = None;
+                            }
+                            cx.notify();
+                        }),
+                    )
                     .child(overflow_label),
             );
         }
-        tab_strip = tab_strip.child(ghost_icon_button(
-            "btn-new-tab",
-            "+",
-            false,
-            &self.theme,
-            cx,
-            |view, _ev, window, cx| view.new_tab(window, cx),
-        ));
+        tab_strip = tab_strip.child(
+            div()
+                .id("btn-new-tab-wrapper")
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|view, ev: &MouseDownEvent, _window, cx| {
+                        view.tab_overflow_open = false;
+                        view.tab_overflow_position = None;
+                        view.new_tab_menu = Some(ev.position);
+                        cx.notify();
+                    }),
+                )
+                .child(ghost_icon_button(
+                    "btn-new-tab",
+                    "+",
+                    false,
+                    &self.theme,
+                    cx,
+                    |view, _ev, window, cx| view.new_tab(window, cx),
+                )),
+        );
 
         let drag_region = div()
             .id("titlebar-drag-region")
@@ -2154,6 +2507,23 @@ impl Render for SourisRootView {
                             ),
                     ),
             );
+
+        if let Some(position) = self.new_tab_menu {
+            let menu = self.render_new_tab_menu(position, cx);
+            root = root.child(menu);
+        }
+        if self.tab_overflow_open
+            && let Some(position) = self.tab_overflow_position
+        {
+            let popup = self.render_tab_overflow_popup(
+                position,
+                &hidden_indices,
+                viewport_w,
+                viewport_h,
+                cx,
+            );
+            root = root.child(popup);
+        }
 
         if is_csd && !is_maximized {
             root = root

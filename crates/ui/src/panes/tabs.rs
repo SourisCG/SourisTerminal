@@ -151,6 +151,19 @@ impl TabManager {
         Some(removed.root.pane_ids())
     }
 
+    /// Moves the tab at `index` to the front and activates it.
+    ///
+    /// Used when selecting an overflowed tab so it becomes the first visible tab.
+    pub fn promote_tab_to_front(&mut self, index: usize) -> bool {
+        if index >= self.tabs.len() {
+            return false;
+        }
+        let tab = self.tabs.remove(index);
+        self.tabs.insert(0, tab);
+        self.active_index = 0;
+        true
+    }
+
     /// Selects tab at `index`.
     pub fn select_tab(&mut self, index: usize) {
         if index < self.tabs.len() {
@@ -182,4 +195,25 @@ impl TabManager {
     pub fn active_pane(&self) -> PaneId {
         self.active_tab().active_pane
     }
+}
+
+/// Returns the inclusive-start/exclusive-end tab window for `visible` slots.
+pub fn visible_tab_window(total: usize, active: usize, visible: usize) -> (usize, usize) {
+    let total = total.max(1);
+    let visible = visible.clamp(1, total);
+    let active = active.min(total - 1);
+    let start = if active >= visible {
+        active + 1 - visible
+    } else {
+        0
+    };
+    (start, (start + visible).min(total))
+}
+
+/// Returns terminal tab indices hidden outside the visible window.
+pub fn hidden_tab_indices(total: usize, active: usize, visible: usize) -> Vec<usize> {
+    let (start, end) = visible_tab_window(total, active, visible);
+    (0..total)
+        .filter(|index| *index < start || *index >= end)
+        .collect()
 }

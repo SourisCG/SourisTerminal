@@ -135,3 +135,32 @@ fn windows_config_path_uses_souris_terminal_directory() {
     assert!(rendered.contains("souristerminal"));
     assert!(rendered.ends_with("config.toml"));
 }
+
+#[test]
+fn terminal_start_directory_defaults_to_current_and_is_configurable() {
+    use souris_ui::terminal_config::StartDirectory;
+
+    let cfg = AppConfig::default();
+    assert_eq!(cfg.terminal.start_directory, StartDirectory::Current);
+
+    let parsed = AppConfig::from_toml_str(
+        r#"
+[terminal]
+start_directory = "home"
+"#,
+    )
+    .expect("terminal config parses");
+    assert_eq!(parsed.terminal.start_directory, StartDirectory::Home);
+
+    let fallback = AppConfig::from_toml_str(
+        r#"
+[terminal]
+"#,
+    )
+    .expect("missing start_directory falls back to default");
+    assert_eq!(fallback.terminal.start_directory, StartDirectory::Current);
+
+    let roundtrip = parsed.to_toml_string().unwrap();
+    let reparsed = AppConfig::from_toml_str(&roundtrip).unwrap();
+    assert_eq!(reparsed.terminal, parsed.terminal);
+}

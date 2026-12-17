@@ -83,8 +83,11 @@ These values are editable live from the Settings tab (gear button or `Ctrl+,`) a
 
 ```toml
 [window]
-columns = 80
+columns = 116
 rows = 24
+
+[terminal]
+start_directory = "current" # or "home"
 ```
 
-Defaults open the app with a 116×24 terminal grid. They can also be edited live in Settings → Window (Apply size / Reset to 116×24) and are saved to `config.toml` on Linux and `%APPDATA%\SourisTerminal\config.toml` on Windows.
+Defaults open the app with a 116×24 terminal grid and start new tabs/splits in the active pane's current directory (`home` selects the user's home / Windows default folder). Both are editable live in Settings → Window and Settings → Terminal and are saved to `config.toml` on Linux and `%APPDATA%\SourisTerminal\config.toml` on Windows. Right-clicking `+` opens explicit current-folder/home new-tab actions, and the tab-overflow pill opens a scrollable hidden-tab list that promotes the chosen tab to the first position.

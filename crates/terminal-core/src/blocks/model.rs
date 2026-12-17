@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::engine::snapshot::CellSnapshot;
+use crate::engine::snapshot::{CellSnapshot, CursorSnapshot};
 use crate::policy::sanitize::sanitize_cmdline;
 
 use super::git::git_branch_for_cwd;
@@ -29,6 +29,8 @@ pub struct CommandBlock {
     pub git_branch: Option<String>,
     pub prompt_rows: Vec<Vec<CellSnapshot>>,
     pub output_rows: Vec<Vec<CellSnapshot>>,
+    /// Cursor state relative to the block output while a block is running.
+    pub live_cursor: Option<CursorSnapshot>,
     pub output_version: u64,
     pub output_truncated_lines: usize,
     pub output_start_row: usize,
@@ -56,6 +58,7 @@ impl CommandBlock {
             cwd,
             prompt_rows,
             output_rows: Vec::new(),
+            live_cursor: None,
             output_version: 0,
             output_truncated_lines: 0,
             output_start_row,
@@ -72,6 +75,7 @@ impl CommandBlock {
     pub fn set_output(&mut self, rows: Vec<Vec<CellSnapshot>>, truncated_lines: usize) {
         self.output_rows = rows;
         self.output_truncated_lines = truncated_lines;
+        self.live_cursor = None;
         self.output_version = self.output_version.wrapping_add(1);
     }
 
@@ -79,6 +83,21 @@ impl CommandBlock {
     pub fn update_output(&mut self, rows: Vec<Vec<CellSnapshot>>, truncated_lines: usize) {
         if self.status == BlockStatus::Running {
             self.set_output(rows, truncated_lines);
+        }
+    }
+
+    /// Updates live output rows and the relative cursor for an active running block.
+    pub fn update_output_live(
+        &mut self,
+        rows: Vec<Vec<CellSnapshot>>,
+        truncated_lines: usize,
+        cursor: Option<CursorSnapshot>,
+    ) {
+        if self.status == BlockStatus::Running {
+            self.output_rows = rows;
+            self.output_truncated_lines = truncated_lines;
+            self.live_cursor = cursor;
+            self.output_version = self.output_version.wrapping_add(1);
         }
     }
 
@@ -162,6 +181,24 @@ impl CommandBlockList {
         };
         if last.status == BlockStatus::Running {
             last.update_output(output_rows, truncated_lines);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Updates live output rows and cursor of the most recent running block.
+    pub fn update_active_output_live(
+        &mut self,
+        output_rows: Vec<Vec<CellSnapshot>>,
+        truncated_lines: usize,
+        cursor: Option<CursorSnapshot>,
+    ) -> bool {
+        let Some(last) = self.blocks.last_mut() else {
+            return false;
+        };
+        if last.status == BlockStatus::Running {
+            last.update_output_live(output_rows, truncated_lines, cursor);
             true
         } else {
             false

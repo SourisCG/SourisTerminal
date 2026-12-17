@@ -371,6 +371,7 @@ pub fn render_command_block_card<V: 'static>(
             metrics,
             text_cache,
             output_selection_rows,
+            block.live_cursor,
             on_output_bounds,
         ));
         body_col = body_col.child(output_box);

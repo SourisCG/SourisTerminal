@@ -6,10 +6,11 @@ use std::sync::Arc;
 
 use gpui::{
     App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, LayoutId, Pixels, Point,
-    Size, Style, TextAlign, Window, fill, point, px, relative,
+    Size, Style, TextAlign, Window, fill, outline, point, px, relative,
 };
 use souris_terminal_core::engine::{
-    CellSnapshot, CellStyleSnapshot, GridSnapshot, UnderlineStyleKind,
+    CellSnapshot, CellStyleSnapshot, CursorShapeKind, CursorSnapshot, GridSnapshot,
+    UnderlineStyleKind,
 };
 
 use crate::terminal::grid_element::{BoundsObserver, resolve_cell_colors};
@@ -25,6 +26,7 @@ pub struct BlockOutputElement {
     metrics: CellMetrics,
     text_cache: Rc<RefCell<GlyphRunCache>>,
     selection_rows: Option<Vec<Option<(usize, usize)>>>,
+    cursor: Option<CursorSnapshot>,
     on_bounds: Option<BoundsObserver>,
 }
 
@@ -38,6 +40,7 @@ impl std::fmt::Debug for BlockOutputElement {
 
 impl BlockOutputElement {
     /// Creates a new output element for `rows` already reflowed to the visible width.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         rows: Arc<Vec<Vec<CellSnapshot>>>,
         theme: Theme,
@@ -45,6 +48,7 @@ impl BlockOutputElement {
         metrics: CellMetrics,
         text_cache: Rc<RefCell<GlyphRunCache>>,
         selection_rows: Option<Vec<Option<(usize, usize)>>>,
+        cursor: Option<CursorSnapshot>,
         on_bounds: Option<BoundsObserver>,
     ) -> Self {
         Self {
@@ -54,6 +58,7 @@ impl BlockOutputElement {
             metrics,
             text_cache,
             selection_rows,
+            cursor,
             on_bounds,
         }
     }
@@ -80,7 +85,11 @@ impl Element for BlockOutputElement {
     ) -> (LayoutId, Self::RequestLayoutState) {
         let mut style = Style::default();
         style.size.width = relative(1.0).into();
-        let height = (self.rows.len().max(1) as f32) * self.metrics.cell_height;
+        let cursor_rows = self
+            .cursor
+            .filter(|cursor| cursor.visible && cursor.shape != CursorShapeKind::Hidden)
+            .map_or(0, |cursor| cursor.row + 1);
+        let height = (self.rows.len().max(cursor_rows).max(1) as f32) * self.metrics.cell_height;
         style.size.height = px(height).into();
         (window.request_layout(style, [], cx), ())
     }
@@ -288,6 +297,53 @@ impl Element for BlockOutputElement {
                     window,
                     cx,
                 );
+            }
+        }
+
+        if let Some(cursor) = self.cursor
+            && cursor.visible
+            && cursor.shape != CursorShapeKind::Hidden
+        {
+            let cx_px = origin_x + cursor.col as f32 * cell_w;
+            let cy_px = origin_y + cursor.row as f32 * cell_h;
+            match cursor.shape {
+                CursorShapeKind::Block => {
+                    let mut color = self.theme.cursor;
+                    color.a = 0.65;
+                    window.paint_quad(fill(
+                        Bounds::new(
+                            point(px(cx_px), px(cy_px)),
+                            Size::new(px(cell_w), px(cell_h)),
+                        ),
+                        color,
+                    ));
+                }
+                CursorShapeKind::HollowBlock => {
+                    window.paint_quad(outline(
+                        Bounds::new(
+                            point(px(cx_px), px(cy_px)),
+                            Size::new(px(cell_w), px(cell_h)),
+                        ),
+                        self.theme.cursor,
+                        gpui::BorderStyle::Solid,
+                    ));
+                }
+                CursorShapeKind::Beam => {
+                    window.paint_quad(fill(
+                        Bounds::new(point(px(cx_px), px(cy_px)), Size::new(px(2.0), px(cell_h))),
+                        self.theme.cursor,
+                    ));
+                }
+                CursorShapeKind::Underline => {
+                    window.paint_quad(fill(
+                        Bounds::new(
+                            point(px(cx_px), px(cy_px + cell_h - 2.0)),
+                            Size::new(px(cell_w), px(2.0)),
+                        ),
+                        self.theme.cursor,
+                    ));
+                }
+                CursorShapeKind::Hidden => {}
             }
         }
     }

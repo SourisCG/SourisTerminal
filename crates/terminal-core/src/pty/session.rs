@@ -713,12 +713,15 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
     let alt = st.engine.is_alt_screen();
     st.prompt_sm.set_alt_screen(alt);
 
-    // Live-stream output rows for the currently running block (~40fps cap).
-    if let Some(start_abs) = st.active_block_abs_start {
+    // Live-stream output rows + relative cursor for the running block (~60fps cap),
+    // skipping partial DEC 2026 synchronized frames so animations stay tear-free.
+    if let Some(start_abs) = st.active_block_abs_start
+        && !st.engine.is_synchronized_output()
+    {
         let now = Instant::now();
         let due = st
             .active_block_last_capture
-            .is_none_or(|last| now.saturating_duration_since(last) >= Duration::from_millis(24));
+            .is_none_or(|last| now.saturating_duration_since(last) >= Duration::from_millis(16));
         if due {
             let (cursor_col, _) = st.engine.cursor_position();
             let cur_abs = st.engine.absolute_cursor_row();
@@ -732,7 +735,14 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                 };
                 st.engine.capture_absolute_range(start_abs, end_abs, 2_000)
             };
-            st.blocks.update_active_output(rows, truncated);
+            let absolute_cursor = st.engine.cursor_snapshot_absolute();
+            let effective_start = start_abs.saturating_add(truncated);
+            let relative_cursor = crate::engine::CursorSnapshot {
+                row: absolute_cursor.row.saturating_sub(effective_start),
+                ..absolute_cursor
+            };
+            st.blocks
+                .update_active_output_live(rows, truncated, Some(relative_cursor));
             st.active_block_last_capture = Some(now);
         }
     }

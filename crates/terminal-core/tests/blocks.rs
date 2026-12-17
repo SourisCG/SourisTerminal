@@ -70,3 +70,22 @@ fn updates_running_block_output_live_before_finishing() {
     assert_eq!(list.finish_active(Some(0), 2), Some(id));
     assert!(!list.update_active_output(vec![row("c")], 0));
 }
+
+#[test]
+fn live_output_tracks_relative_cursor_and_finish_clears_it() {
+    use souris_terminal_core::engine::{CursorShapeKind, CursorSnapshot};
+
+    let mut list = CommandBlockList::new(5);
+    let id = list.start_block("tui", None, Vec::new(), 0);
+    let cursor = CursorSnapshot {
+        col: 3,
+        row: 1,
+        shape: CursorShapeKind::Beam,
+        visible: true,
+    };
+    assert!(list.update_active_output_live(Vec::new(), 0, Some(cursor)));
+    assert_eq!(list.latest().unwrap().live_cursor, Some(cursor));
+    assert_eq!(list.finish_active(Some(0), 2), Some(id));
+    assert_eq!(list.latest().unwrap().live_cursor, None);
+    assert!(!list.update_active_output_live(Vec::new(), 0, Some(cursor)));
+}

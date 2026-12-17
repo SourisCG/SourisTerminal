@@ -47,35 +47,44 @@ pub struct TabBarLayout {
 }
 
 /// Solves how many tabs fit in `available_width` and at what density (`Full`, `Compact`, `Overflow`).
+/// Compact default tab minimum width (logical px).
+pub const TAB_MIN_WIDTH: f32 = 84.0;
+/// Maximum natural content-aware tab width (logical px); avoids oversized tabs.
+pub const TAB_MAX_WIDTH: f32 = 160.0;
+/// Width reserved for the overflow pill.
+pub const TAB_OVERFLOW_BADGE_WIDTH: f32 = 44.0;
+/// Horizontal gap between tab pills.
+pub const TAB_GAP: f32 = 4.0;
+
 pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarLayout {
-    const MAX_TAB_WIDTH: f32 = 220.0;
-    const MIN_TAB_WIDTH: f32 = 84.0;
-    const OVERFLOW_BADGE_WIDTH: f32 = 44.0;
-    const TAB_GAP: f32 = 4.0;
+    let max_tab_width = TAB_MAX_WIDTH;
+    let min_tab_width = TAB_MIN_WIDTH;
+    let overflow_badge_width = TAB_OVERFLOW_BADGE_WIDTH;
+    let tab_gap = TAB_GAP;
 
     if tab_count == 0 {
         return TabBarLayout {
             density: TabDensity::Full,
             visible_tabs: 0,
             hidden_tabs: 0,
-            tab_width: MAX_TAB_WIDTH,
+            tab_width: max_tab_width,
         };
     }
 
-    let width = available_width.max(MIN_TAB_WIDTH);
-    let gaps = (tab_count.saturating_sub(1) as f32) * TAB_GAP;
+    let width = available_width.max(min_tab_width);
+    let gaps = (tab_count.saturating_sub(1) as f32) * tab_gap;
     let per_tab = ((width - gaps) / tab_count as f32).max(1.0);
 
-    if per_tab >= MAX_TAB_WIDTH {
+    if per_tab >= max_tab_width {
         return TabBarLayout {
             density: TabDensity::Full,
             visible_tabs: tab_count,
             hidden_tabs: 0,
-            tab_width: MAX_TAB_WIDTH,
+            tab_width: max_tab_width,
         };
     }
 
-    if per_tab >= MIN_TAB_WIDTH {
+    if per_tab >= min_tab_width {
         return TabBarLayout {
             density: TabDensity::Compact,
             visible_tabs: tab_count,
@@ -84,14 +93,14 @@ pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarL
         };
     }
 
-    let usable = (width - OVERFLOW_BADGE_WIDTH).max(MIN_TAB_WIDTH);
-    let visible = ((usable + TAB_GAP) / (MIN_TAB_WIDTH + TAB_GAP))
+    let usable = (width - overflow_badge_width).max(min_tab_width);
+    let visible = ((usable + tab_gap) / (min_tab_width + tab_gap))
         .floor()
         .max(1.0) as usize;
     let visible = visible.min(tab_count);
     let hidden = tab_count.saturating_sub(visible);
-    let final_gaps = (visible.saturating_sub(1) as f32) * TAB_GAP;
-    let tab_width = ((usable - final_gaps) / visible as f32).clamp(MIN_TAB_WIDTH, MAX_TAB_WIDTH);
+    let final_gaps = (visible.saturating_sub(1) as f32) * tab_gap;
+    let tab_width = ((usable - final_gaps) / visible as f32).clamp(min_tab_width, max_tab_width);
 
     TabBarLayout {
         density: TabDensity::Overflow,
@@ -99,6 +108,40 @@ pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarL
         hidden_tabs: hidden,
         tab_width,
     }
+}
+
+/// Computes a compact content-aware tab width from title character count and glyph advance.
+pub fn tab_natural_width(title_chars: usize, char_advance: f32) -> f32 {
+    let advance = if char_advance.is_finite() && char_advance > 0.5 {
+        char_advance
+    } else {
+        7.0
+    };
+    ((title_chars as f32 * advance) + 52.0).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH)
+}
+
+/// Fits visible tab widths into `available_width`, preserving compact short tabs
+/// and shrinking long ones evenly when space is tight.
+pub fn fit_tab_widths(
+    available_width: f32,
+    natural_widths: &[f32],
+    reserve_overflow: bool,
+) -> Vec<f32> {
+    if natural_widths.is_empty() {
+        return Vec::new();
+    }
+    let gaps = natural_widths.len().saturating_sub(1) as f32 * TAB_GAP;
+    let overflow = if reserve_overflow {
+        TAB_OVERFLOW_BADGE_WIDTH + TAB_GAP
+    } else {
+        0.0
+    };
+    let usable = (available_width - gaps - overflow).max(0.0);
+    let share = (usable / natural_widths.len() as f32).max(TAB_MIN_WIDTH);
+    natural_widths
+        .iter()
+        .map(|width| width.clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH).min(share))
+        .collect()
 }
 
 /// Character budget for a tab title at `tab_width` logical pixels (approx. ellipsis-safe).

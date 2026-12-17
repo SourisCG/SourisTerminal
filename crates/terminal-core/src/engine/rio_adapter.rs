@@ -365,6 +365,18 @@ impl RioAdapter {
         self.term.history_size() + self.cursor_position().1
     }
 
+    /// Captures cursor position (absolute row), shape, and visibility without cloning the grid.
+    pub fn cursor_snapshot_absolute(&self) -> CursorSnapshot {
+        let cursor_state = self.term.cursor();
+        let mode = self.term.mode();
+        CursorSnapshot {
+            col: cursor_state.pos.col.0,
+            row: self.absolute_cursor_row(),
+            shape: convert_cursor_shape(cursor_state.content),
+            visible: mode.contains(Mode::SHOW_CURSOR) && self.term.display_offset() == 0,
+        }
+    }
+
     /// Captures styled cells across an absolute grid range (`history_size + row`),
     /// capping to `max_lines` and trimming trailing blank rows.
     ///

@@ -29,9 +29,9 @@ use std::time::Duration;
 
 use gpui::{
     Animation, AnimationExt, AnyElement, Bounds, Context, Decorations, DragMoveEvent, Entity,
-    FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Render,
-    ResizeEdge, ScrollDelta, ScrollEvent, Window, WindowControlArea, anchored, deferred, div,
-    point, prelude::*, px, relative,
+    FocusHandle, Focusable, Font, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Pixels,
+    Render, ResizeEdge, ScrollDelta, ScrollEvent, SharedString, Window, WindowControlArea,
+    anchored, deferred, div, point, prelude::*, px, relative,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
@@ -51,8 +51,8 @@ use crate::components::button::{ghost_icon_button, toolbar_button};
 use crate::components::scrollbar::{compute_overflow_scrollbar_geometry, render_scrollbar};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{
-    ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout, tab_drag_swap_target,
-    tab_wheel_step,
+    ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout, fit_tab_widths,
+    tab_drag_swap_target, tab_natural_width, tab_wheel_step,
 };
 use crate::panes::splits::{
     LayoutRect, MAX_SPLIT_RATIO, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, MIN_SPLIT_RATIO, PaneId,
@@ -2339,27 +2339,56 @@ impl Render for SourisRootView {
             self.tab_overflow_open = false;
             self.tab_overflow_position = None;
         }
-        self.visible_tab_ids = self
-            .tabs
-            .tabs()
-            .iter()
-            .skip(start_tab)
-            .take(end_tab.saturating_sub(start_tab))
-            .map(|tab| tab.id)
-            .collect();
-        self.tab_bounds.borrow_mut().clear();
-        self.tab_drag_ready = true;
-        let tab_width = tab_layout.tab_width;
-        for (idx, tab) in self
+        let visible_tab_entries: Vec<(usize, TabState)> = self
             .tabs
             .tabs()
             .iter()
             .enumerate()
             .skip(start_tab)
             .take(end_tab.saturating_sub(start_tab))
+            .map(|(idx, tab)| (idx, tab.clone()))
+            .collect();
+        let visible_tab_entries: Vec<(usize, TabState, String)> = visible_tab_entries
+            .into_iter()
+            .map(|(idx, tab)| {
+                let title = self.tab_title(&tab, cx);
+                (idx, tab, title)
+            })
+            .collect();
+        let tab_font = Font {
+            family: SharedString::from(
+                self.resolved_ui_font
+                    .clone()
+                    .unwrap_or_else(|| ".SystemUIFont".to_owned()),
+            ),
+            ..Default::default()
+        };
+        let tab_font_id = window.text_system().resolve_font(&tab_font);
+        let tab_char_advance = f32::from(window.text_system().layout_width(
+            tab_font_id,
+            px(12.0),
+            'M',
+        ));
+        let natural_widths: Vec<f32> = visible_tab_entries
+            .iter()
+            .map(|(_, _, title)| tab_natural_width(title.chars().count(), tab_char_advance))
+            .collect();
+        let visible_widths = fit_tab_widths(
+            (tab_bar_budget - 16.0).max(84.0),
+            &natural_widths,
+            !hidden_indices.is_empty(),
+        );
+        self.visible_tab_ids = visible_tab_entries
+            .iter()
+            .map(|(_, tab, _)| tab.id)
+            .collect();
+        self.tab_bounds.borrow_mut().clear();
+        self.tab_drag_ready = true;
+        for ((idx, tab, raw_title), tab_width) in
+            visible_tab_entries.into_iter().zip(visible_widths)
         {
+            let tab = &tab;
             let is_active = !self.settings_active && idx == active_idx;
-            let raw_title = self.tab_title(tab, cx);
             let tab_id = tab.id;
             let is_hovered = self.hovered_tab == Some(tab_id);
             let renaming_draft = self
@@ -2421,79 +2450,87 @@ impl Render for SourisRootView {
                     );
                 close_slot = close_slot.child(close_button);
             }
-            let mut tab_pill = div()
-                .id(("tab-item", tab.id.0))
-                .relative()
-                .flex()
-                .flex_none()
-                .flex_row()
-                .items_center()
-                .w(px(tab_width))
-                .gap(px(4.0))
-                .px(px(8.0))
-                .py(px(4.0))
-                .rounded_t(px(9.0))
-                .bg(if is_active || is_hovered {
-                    self.theme.surface_elevated
-                } else {
-                    self.theme.surface
-                })
-                .border_b_2()
-                .border_color(if is_active {
-                    self.theme.surface_elevated
-                } else if is_hovered {
-                    self.theme.border
-                } else {
-                    self.theme.surface
-                })
-                .text_size(px(12.0))
-                .text_color(if is_active {
-                    self.theme.foreground
-                } else {
-                    self.theme.foreground_muted
-                })
-                .cursor_pointer()
-                .hover(|s| s.bg(self.theme.surface_elevated))
-                .on_hover(cx.listener(move |view, hovered: &bool, _window, cx| {
-                    let next = if *hovered {
-                        Some(tab_id)
+            let mut tab_pill =
+                div()
+                    .id(("tab-item", tab.id.0))
+                    .relative()
+                    .flex()
+                    .flex_none()
+                    .flex_row()
+                    .items_center()
+                    .w(px(tab_width))
+                    .gap(px(3.0))
+                    .px(px(8.0))
+                    .py(px(4.0))
+                    .rounded_t(px(9.0))
+                    .bg(if is_active || is_hovered {
+                        self.theme.surface_elevated
                     } else {
-                        view.hovered_tab.filter(|id| *id != tab_id)
-                    };
-                    if view.hovered_tab != next {
-                        view.hovered_tab = next;
-                        cx.notify();
-                    }
-                }))
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
-                        if ev.click_count == 2 {
-                            view.begin_tab_rename(idx, cx);
+                        self.theme.surface
+                    })
+                    .border_b_2()
+                    .border_color(if is_active {
+                        self.theme.surface_elevated
+                    } else if is_hovered {
+                        self.theme.border
+                    } else {
+                        self.theme.surface
+                    })
+                    .text_size(px(12.0))
+                    .text_color(if is_active {
+                        self.theme.foreground
+                    } else {
+                        self.theme.foreground_muted
+                    })
+                    .cursor_pointer()
+                    .hover(|s| s.bg(self.theme.surface_elevated))
+                    .on_hover(cx.listener(move |view, hovered: &bool, _window, cx| {
+                        let next = if *hovered {
+                            Some(tab_id)
+                        } else {
+                            view.hovered_tab.filter(|id| *id != tab_id)
+                        };
+                        if view.hovered_tab != next {
+                            view.hovered_tab = next;
+                            cx.notify();
                         }
-                    }),
-                )
-                .on_mouse_down(
-                    MouseButton::Middle,
-                    cx.listener(move |view, _ev: &MouseDownEvent, window, cx| {
-                        cx.stop_propagation();
-                        view.close_tab_at(idx, window, cx);
-                    }),
-                )
-                .on_drag(TabDrag { tab_id }, move |_drag, _offset, _window, cx| {
-                    let label = drag_title.clone();
-                    let theme = drag_theme.clone();
-                    cx.new(|_| TabDragGhost { label, theme })
-                })
-                .on_click(cx.listener(move |view, _ev, window, cx| {
-                    view.settings_active = false;
-                    view.close_tab_popups();
-                    view.tabs.select_tab(idx);
-                    view.focus_active_pane(window, cx);
-                    cx.notify();
-                }))
-                .child(label_el)
-                .child(close_slot);
+                    }))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
+                            if ev.click_count == 2 {
+                                view.begin_tab_rename(idx, cx);
+                            }
+                        }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Middle,
+                        cx.listener(move |view, _ev: &MouseDownEvent, window, cx| {
+                            cx.stop_propagation();
+                            view.close_tab_at(idx, window, cx);
+                        }),
+                    )
+                    .on_drag(TabDrag { tab_id }, move |_drag, _offset, _window, cx| {
+                        let label = drag_title.clone();
+                        let theme = drag_theme.clone();
+                        cx.new(|_| TabDragGhost { label, theme })
+                    })
+                    .on_click(cx.listener(move |view, _ev, window, cx| {
+                        view.settings_active = false;
+                        view.close_tab_popups();
+                        view.tabs.select_tab(idx);
+                        view.focus_active_pane(window, cx);
+                        cx.notify();
+                    }))
+                    .child(div().w(px(6.0)).h(px(6.0)).flex_none().rounded(px(3.0)).bg(
+                        if is_active {
+                            self.theme.accent
+                        } else {
+                            self.theme.foreground_muted
+                        },
+                    ))
+                    .child(label_el)
+                    .child(close_slot);
 
             if renaming_draft.is_some() {
                 tab_pill =

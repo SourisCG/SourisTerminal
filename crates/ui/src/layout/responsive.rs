@@ -53,8 +53,10 @@ pub const TAB_MIN_WIDTH: f32 = 84.0;
 pub const TAB_MAX_WIDTH: f32 = 160.0;
 /// Width reserved for the overflow pill.
 pub const TAB_OVERFLOW_BADGE_WIDTH: f32 = 44.0;
-/// Horizontal gap between tab pills.
-pub const TAB_GAP: f32 = 4.0;
+/// Horizontal gap between Chrome-style tabs (they sit flush against each other).
+pub const TAB_GAP: f32 = 0.0;
+/// Fixed horizontal chrome around a tab title (icon, close slot, and padding).
+pub const TAB_CHROME_WIDTH: f32 = 68.0;
 
 pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarLayout {
     let max_tab_width = TAB_MAX_WIDTH;
@@ -110,6 +112,16 @@ pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarL
     }
 }
 
+/// Computes a compact content-aware tab width from measured title text width.
+pub fn tab_width_for_title_width(title_width: f32) -> f32 {
+    let measured = if title_width.is_finite() && title_width > 0.0 {
+        title_width
+    } else {
+        0.0
+    };
+    (measured + TAB_CHROME_WIDTH).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH)
+}
+
 /// Computes a compact content-aware tab width from title character count and glyph advance.
 pub fn tab_natural_width(title_chars: usize, char_advance: f32) -> f32 {
     let advance = if char_advance.is_finite() && char_advance > 0.5 {
@@ -117,7 +129,7 @@ pub fn tab_natural_width(title_chars: usize, char_advance: f32) -> f32 {
     } else {
         7.0
     };
-    ((title_chars as f32 * advance) + 52.0).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH)
+    tab_width_for_title_width(title_chars as f32 * advance)
 }
 
 /// Fits visible tab widths into `available_width`, preserving compact short tabs

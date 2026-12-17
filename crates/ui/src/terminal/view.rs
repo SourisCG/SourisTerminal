@@ -25,7 +25,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
-use souris_terminal_core::blocks::{BlockId, reflow_cell_rows};
+use souris_terminal_core::blocks::BlockId;
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
@@ -55,19 +55,21 @@ use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
 };
 use crate::terminal::layout::GridDimensions;
-use crate::terminal::metrics::{CellMetrics, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP};
+use crate::terminal::metrics::{
+    CellMetrics, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP, compute_block_output_scale, scale_cell_metrics,
+    stabilize_logical_cols,
+};
 use crate::terminal::selection::GridSelection;
 use crate::terminal::text_cache::{GlyphRunCache, resolve_monospace_font};
 use crate::theme::Theme;
 
 type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
 #[derive(Clone)]
-struct ReflowCacheEntry {
-    cols: usize,
+struct BlockRowCacheEntry {
     version: u64,
     rows: Arc<Vec<Vec<souris_terminal_core::engine::CellSnapshot>>>,
 }
-type BlockReflowCache = HashMap<BlockId, ReflowCacheEntry>;
+type BlockRowCache = HashMap<BlockId, BlockRowCacheEntry>;
 
 /// Bridges [`HistoryStore`] recency queries to [`LineEditor`]'s Up/Down navigation trait.
 #[derive(Debug)]
@@ -117,7 +119,9 @@ pub struct TerminalView {
     resize_flush_scheduled: bool,
     block_scroll_handle: ScrollHandle,
     last_stream_signature: (usize, usize),
-    block_reflow_cache: BlockReflowCache,
+    block_row_cache: BlockRowCache,
+    logical_cols: Option<usize>,
+    last_observed_bounds: Option<(f32, f32, f32)>,
     caret_visible: bool,
     caret_blink_running: bool,
 }
@@ -229,7 +233,9 @@ impl TerminalView {
             resize_flush_scheduled: false,
             block_scroll_handle: ScrollHandle::new(),
             last_stream_signature: (0, 0),
-            block_reflow_cache: HashMap::new(),
+            block_row_cache: HashMap::new(),
+            logical_cols: None,
+            last_observed_bounds: None,
             caret_visible: true,
             caret_blink_running: false,
         }
@@ -680,13 +686,33 @@ impl TerminalView {
         }
         let width: f32 = bounds.size.width.into();
         let height: f32 = bounds.size.height.into();
-        let next_dims = GridDimensions::from_viewport(
+        let fit_dims = GridDimensions::from_viewport(
             width,
             height,
             GRID_PADDING_X,
             GRID_PADDING_Y,
             self.metrics,
         );
+        let next_dims = if self.is_block_stream_active() {
+            let max_block_cols = self
+                .session
+                .as_ref()
+                .map(PtySession::blocks)
+                .unwrap_or_default()
+                .iter()
+                .flat_map(|b| b.output_rows.iter().map(Vec::len))
+                .max()
+                .unwrap_or(0);
+            let logical = stabilize_logical_cols(self.logical_cols, fit_dims.cols, max_block_cols);
+            self.logical_cols = Some(logical);
+            GridDimensions {
+                cols: logical,
+                rows: fit_dims.rows,
+            }
+        } else {
+            self.logical_cols = None;
+            fit_dims
+        };
         if next_dims != self.grid_dims {
             self.grid_dims = next_dims;
             let now = Instant::now();
@@ -1666,6 +1692,14 @@ impl Render for TerminalView {
         self.sync_resize_from_bounds(cx);
         self.update_focus_state(self.focus_handle.is_focused(window));
         self.ensure_caret_blink(cx);
+        let observed_key = self
+            .last_bounds
+            .borrow()
+            .map(|(b, scale)| (f32::from(b.size.width), f32::from(b.size.height), scale));
+        if observed_key.is_some() && observed_key != self.last_observed_bounds {
+            self.last_observed_bounds = observed_key;
+            cx.notify();
+        }
 
         if let Some(reason) = &self.spawn_error {
             let err_msg = self
@@ -1748,34 +1782,47 @@ impl Render for TerminalView {
                 Some((self.focus_handle.clone(), cx.entity())),
             );
 
-            let cols = self.grid_dims.cols.max(1);
-            let mut reflowed_blocks = Vec::with_capacity(blocks.len());
+            let stream_width: f32 = self
+                .last_bounds
+                .borrow()
+                .map_or(800.0, |(b, _)| f32::from(b.size.width));
+            let logical_cols = self.logical_cols.unwrap_or(self.grid_dims.cols).max(1);
+            let max_block_cols = blocks
+                .iter()
+                .flat_map(|b| b.output_rows.iter().map(Vec::len))
+                .max()
+                .unwrap_or(0);
+            let natural_cols = logical_cols.max(max_block_cols).max(1);
+            let available = (stream_width - 2.0 * GRID_PADDING_X).max(1.0);
+            let scale =
+                compute_block_output_scale(self.metrics.cell_width, natural_cols, available);
+            let output_metrics = scale_cell_metrics(self.metrics, scale);
+
+            let mut output_blocks = Vec::with_capacity(blocks.len());
             for block in &blocks {
                 let rows = if block.collapsed || block.output_rows.is_empty() {
                     Arc::new(Vec::new())
-                } else if let Some(cached) = self.block_reflow_cache.get(&block.id)
-                    && cached.cols == cols
+                } else if let Some(cached) = self.block_row_cache.get(&block.id)
                     && cached.version == block.output_version
                 {
                     Arc::clone(&cached.rows)
                 } else {
-                    let rows = Arc::new(reflow_cell_rows(&block.output_rows, cols));
-                    self.block_reflow_cache.insert(
+                    let rows = Arc::new(block.output_rows.clone());
+                    self.block_row_cache.insert(
                         block.id,
-                        ReflowCacheEntry {
-                            cols,
+                        BlockRowCacheEntry {
                             version: block.output_version,
                             rows: Arc::clone(&rows),
                         },
                     );
                     rows
                 };
-                reflowed_blocks.push((block.clone(), rows));
+                output_blocks.push((block.clone(), rows));
             }
-            if self.block_reflow_cache.len() > blocks.len() + 16 {
+            if self.block_row_cache.len() > blocks.len() + 16 {
                 let keep: std::collections::HashSet<BlockId> =
                     blocks.iter().map(|b| b.id).collect();
-                self.block_reflow_cache.retain(|id, _| keep.contains(id));
+                self.block_row_cache.retain(|id, _| keep.contains(id));
             }
 
             let mut stream = div()
@@ -1816,13 +1863,13 @@ impl Render for TerminalView {
                 );
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
-                for (block, output_rows) in &reflowed_blocks {
+                for (block, output_rows) in &output_blocks {
                     stream = stream.child(render_command_block_card(
                         block,
                         &self.prompt_config,
                         &active_font,
                         self.metrics.font_size,
-                        self.metrics,
+                        output_metrics,
                         Rc::clone(&self.text_cache),
                         Arc::clone(output_rows),
                         &self.theme,

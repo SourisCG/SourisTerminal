@@ -104,6 +104,27 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
     }
 }
 
+/// Clips logical-line tokens to a wrapped row using lazy bounds checks, avoiding
+/// subtraction underflow for tokens that lie completely before the row.
+pub fn clip_tokens_to_row(
+    tokens: &[(PromptTokenKind, usize, usize)],
+    line_start: usize,
+    row_abs_start: usize,
+    row_abs_end: usize,
+) -> Vec<(PromptTokenKind, usize, usize)> {
+    let mut out = Vec::new();
+    for &(kind, ts, te) in tokens {
+        let abs_s = line_start.saturating_add(ts);
+        let abs_e = line_start.saturating_add(te);
+        let cs = abs_s.max(row_abs_start);
+        let ce = abs_e.min(row_abs_end);
+        if cs < ce {
+            out.push((kind, cs - row_abs_start, ce - row_abs_start));
+        }
+    }
+    out
+}
+
 /// Renders the flat, full-width context strip shared by all bottom-dock states.
 fn render_context_bar(
     prompt: &PromptConfig,
@@ -324,17 +345,12 @@ pub fn render_prompt_composer(
             let logical_line = &display_text[line_start..line_end];
             let row_abs_start = row.byte_start.min(display_text.len());
             let row_abs_end = row.byte_end.min(display_text.len());
-            let row_tokens: Vec<(PromptTokenKind, usize, usize)> =
-                tokenize_prompt_line(logical_line)
-                    .into_iter()
-                    .filter_map(|(kind, ts, te)| {
-                        let abs_s = line_start + ts;
-                        let abs_e = line_start + te;
-                        let cs = abs_s.max(row_abs_start);
-                        let ce = abs_e.min(row_abs_end);
-                        (cs < ce).then_some((kind, cs - row_abs_start, ce - row_abs_start))
-                    })
-                    .collect();
+            let row_tokens = clip_tokens_to_row(
+                &tokenize_prompt_line(logical_line),
+                line_start,
+                row_abs_start,
+                row_abs_end,
+            );
             let row_text = if row_abs_start <= row_abs_end
                 && row_abs_end <= display_text.len()
                 && display_text.is_char_boundary(row_abs_start)

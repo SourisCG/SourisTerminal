@@ -83,3 +83,44 @@ impl CellMetrics {
         (self.zoom * 100.0).round() as u32
     }
 }
+
+/// Minimum horizontal scale used when fitting block output without wrapping.
+pub const MIN_BLOCK_OUTPUT_SCALE: f32 = 0.35;
+
+/// Computes the horizontal scale factor that fits `natural_cols` terminal cells
+/// into `available_width` logical pixels without reflowing lines.
+pub fn compute_block_output_scale(
+    base_cell_width: f32,
+    natural_cols: usize,
+    available_width: f32,
+) -> f32 {
+    if base_cell_width <= 0.0 || natural_cols == 0 || available_width <= 0.0 {
+        return 1.0;
+    }
+    let natural_width = natural_cols as f32 * base_cell_width;
+    (available_width / natural_width).clamp(MIN_BLOCK_OUTPUT_SCALE, 1.0)
+}
+
+/// Returns cell metrics scaled uniformly for block-output rendering.
+pub fn scale_cell_metrics(base: CellMetrics, scale: f32) -> CellMetrics {
+    let scale = scale.clamp(MIN_BLOCK_OUTPUT_SCALE, 1.0);
+    CellMetrics {
+        font_size: (base.font_size * scale).max(4.0),
+        cell_width: (base.cell_width * scale).max(1.0),
+        cell_height: (base.cell_height * scale).max(2.0),
+        baseline_offset: base.baseline_offset * scale,
+        scale_factor: base.scale_factor,
+        zoom: base.zoom,
+    }
+}
+
+/// Keeps block-stream logical columns stable: they grow with the viewport or
+/// existing captured blocks but never shrink when the window narrows.
+pub fn stabilize_logical_cols(
+    current: Option<usize>,
+    fit_cols: usize,
+    max_block_cols: usize,
+) -> usize {
+    let base = fit_cols.max(max_block_cols).max(1);
+    current.map_or(base, |existing| existing.max(base))
+}

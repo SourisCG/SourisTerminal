@@ -68,4 +68,5 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 ## Caret Blinking & Responsive Block Output
 
 - Dock/editor/password carets blink (~530 ms) only while focused and reset visible on every keystroke; hidden frames keep constant width so text never shifts. In password mode the caret sits at the real masked cursor position (between the correct `*` characters) and stays above the text.
-- Block output is rendered by a cell-accurate GPU element using `CellMetrics`/`GlyphRunCache`, and captured rows are reflowed to the current column count (styles, wide chars, combining marks preserved) with caching per `(block, version, cols)`. Resizing/zooming reflows historical and active blocks consistently with the PTY width.
+- Block output is rendered by a cell-accurate GPU element using scaled `CellMetrics`/`GlyphRunCache`. In block-stream mode logical columns grow with wider windows but never shrink when narrowing; the captured rows are scaled uniformly to fit the available width instead of wrapping mid-line, preserving columns, styles, wide chars and combining marks. Cache is keyed by `(block, version)`; raw/TUI alt-screen keeps native cell resize.
+- Long prompt commands wrap safely onto continuation lines; token clipping uses lazy bounds so tokens from earlier rows never underflow.

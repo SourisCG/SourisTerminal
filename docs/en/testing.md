@@ -40,3 +40,4 @@
 - `ui/tests/input_routing.rs` verifies configurable keymap normalization and raw-mode TUI key isolation.
 - `terminal-core/tests/password_prompt.rs` covers password prompt detection, `.git/HEAD` branch parsing, and a live PTY password round-trip; `blocks.rs` and `shell-integration/tests/shells/bash.rs` verify live streaming output chunks before command completion.
 - `ui/tests/prompt_config.rs` and `app/tests/config.rs` cover prompt profile defaults, hex validation, sanitization, theme fallback, and TOML persistence.
+- `terminal-core/tests/reflow.rs` verifies responsive reflow for long lines, styles, wide chars, combining marks, and blank lines; `ui/tests/prompt_config.rs` verifies masked password cursor splitting.

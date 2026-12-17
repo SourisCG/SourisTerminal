@@ -1,13 +1,21 @@
 //! Warp-style command block cards and active-command header rendering.
 
-use gpui::{AnyElement, ClipboardItem, Context, Hsla, div, prelude::*, px};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gpui::{AnyElement, ClipboardItem, Context, Hsla, IntoElement, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
 use souris_terminal_core::blocks::{BlockId, BlockStatus, CommandBlock};
 use souris_terminal_core::engine::{CellSnapshot, CellStyleSnapshot, UnderlineStyleKind};
 
+use crate::blocks::output::BlockOutputElement;
 use crate::editor::view::{token_color, tokenize_prompt_line};
 use crate::prompt::PromptConfig;
+use crate::terminal::grid_element::GRID_PADDING_X;
 use crate::terminal::grid_element::resolve_cell_colors;
+use crate::terminal::metrics::CellMetrics;
+use crate::terminal::text_cache::GlyphRunCache;
 use crate::theme::Theme;
 
 /// Replaces a leading `$HOME` or `%USERPROFILE%` prefix with `~` for clean CWD pills.
@@ -207,6 +215,9 @@ pub fn render_command_block_card<V: 'static>(
     prompt: &PromptConfig,
     font_family: &str,
     font_size: f32,
+    metrics: CellMetrics,
+    text_cache: Rc<RefCell<GlyphRunCache>>,
+    output_rows: Arc<Vec<Vec<CellSnapshot>>>,
     theme: &Theme,
     i18n: &I18n,
     max_cmd_chars: usize,
@@ -311,11 +322,10 @@ pub fn render_command_block_card<V: 'static>(
             .flex()
             .flex_col()
             .w_full()
-            .px(px(14.0))
-            .py(px(6.0))
-            .bg(theme.background)
-            .font_family(font_family.to_owned())
-            .text_size(px(font_size.clamp(11.0, 20.0)));
+            .px(px(GRID_PADDING_X))
+            .py(px(4.0))
+            .gap(px(2.0))
+            .bg(theme.background);
 
         if block.output_truncated_lines > 0 {
             let notice = i18n.t_args(
@@ -331,9 +341,13 @@ pub fn render_command_block_card<V: 'static>(
             );
         }
 
-        for row in &block.output_rows {
-            output_box = output_box.child(render_styled_output_row(row, theme));
-        }
+        output_box = output_box.child(BlockOutputElement::new(
+            output_rows,
+            theme.clone(),
+            font_family.to_owned(),
+            metrics,
+            text_cache,
+        ));
         body_col = body_col.child(output_box);
     }
 

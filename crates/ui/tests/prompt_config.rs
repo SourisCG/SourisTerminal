@@ -63,3 +63,14 @@ fn prompt_color_resolves_to_configured_hex_or_theme_accent() {
     };
     assert_eq!(fallback.resolved_color(&theme), theme.accent);
 }
+
+#[test]
+fn masked_password_parts_place_caret_at_unicode_cursor_position() {
+    use souris_ui::prompt::masked_password_parts;
+    assert_eq!(masked_password_parts("", 0), (0, 0));
+    assert_eq!(masked_password_parts("secret", 6), (6, 0));
+    assert_eq!(masked_password_parts("secret", 2), (2, 4));
+    let unicode = "aé🔐";
+    let cursor = "aé".len();
+    assert_eq!(masked_password_parts(unicode, cursor), (2, 1));
+}

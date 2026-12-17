@@ -4,6 +4,7 @@
 //! and cancellable VSCode-style [`CompletionEngine`].
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -24,7 +25,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
-use souris_terminal_core::blocks::BlockId;
+use souris_terminal_core::blocks::{BlockId, reflow_cell_rows};
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
@@ -46,7 +47,7 @@ use crate::editor::view::{render_password_composer, render_prompt_composer, rend
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::ResizeCoalescer;
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
-use crate::prompt::PromptConfig;
+use crate::prompt::{PromptConfig, masked_password_parts};
 use crate::terminal::grid_element::{
     GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
 };
@@ -60,6 +61,13 @@ use crate::terminal::text_cache::{GlyphRunCache, resolve_monospace_font};
 use crate::theme::Theme;
 
 type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
+#[derive(Clone)]
+struct ReflowCacheEntry {
+    cols: usize,
+    version: u64,
+    rows: Arc<Vec<Vec<souris_terminal_core::engine::CellSnapshot>>>,
+}
+type BlockReflowCache = HashMap<BlockId, ReflowCacheEntry>;
 
 /// Bridges [`HistoryStore`] recency queries to [`LineEditor`]'s Up/Down navigation trait.
 #[derive(Debug)]
@@ -109,6 +117,9 @@ pub struct TerminalView {
     resize_flush_scheduled: bool,
     block_scroll_handle: ScrollHandle,
     last_stream_signature: (usize, usize),
+    block_reflow_cache: BlockReflowCache,
+    caret_visible: bool,
+    caret_blink_running: bool,
 }
 
 impl std::fmt::Debug for TerminalView {
@@ -218,6 +229,9 @@ impl TerminalView {
             resize_flush_scheduled: false,
             block_scroll_handle: ScrollHandle::new(),
             last_stream_signature: (0, 0),
+            block_reflow_cache: HashMap::new(),
+            caret_visible: true,
+            caret_blink_running: false,
         }
     }
 
@@ -410,6 +424,7 @@ impl TerminalView {
         let Some(text) = item.text() else {
             return;
         };
+        self.caret_visible = true;
         if self.is_password_mode() {
             let clean: String = souris_terminal_core::input::paste::sanitize_paste(&text, true)
                 .chars()
@@ -722,6 +737,42 @@ impl TerminalView {
         .detach();
     }
 
+    fn ensure_caret_blink(&mut self, cx: &mut Context<Self>) {
+        let text_input_active =
+            self.focused && (self.is_editor_active() || self.is_password_mode());
+        if !text_input_active {
+            self.caret_visible = true;
+            return;
+        }
+        if self.caret_blink_running {
+            return;
+        }
+        self.caret_blink_running = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let timer = cx.background_executor().timer(Duration::from_millis(530));
+                timer.await;
+                let keep_going = this.update(cx, |view, cx| {
+                    let still_active =
+                        view.focused && (view.is_editor_active() || view.is_password_mode());
+                    if !still_active {
+                        view.caret_blink_running = false;
+                        view.caret_visible = true;
+                        cx.notify();
+                        return false;
+                    }
+                    view.caret_visible = !view.caret_visible;
+                    cx.notify();
+                    true
+                });
+                if !matches!(keep_going, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
     fn handle_key_down(
         &mut self,
         event: &KeyDownEvent,
@@ -773,6 +824,9 @@ impl TerminalView {
             }
         }
 
+        if editor_active || password_active {
+            self.caret_visible = true;
+        }
         if password_active {
             if self.handle_password_key_down(event, cx) {
                 cx.stop_propagation();
@@ -1611,6 +1665,7 @@ impl Render for TerminalView {
         self.ensure_font_resolved(window);
         self.sync_resize_from_bounds(cx);
         self.update_focus_state(self.focus_handle.is_focused(window));
+        self.ensure_caret_blink(cx);
 
         if let Some(reason) = &self.spawn_error {
             let err_msg = self
@@ -1693,6 +1748,36 @@ impl Render for TerminalView {
                 Some((self.focus_handle.clone(), cx.entity())),
             );
 
+            let cols = self.grid_dims.cols.max(1);
+            let mut reflowed_blocks = Vec::with_capacity(blocks.len());
+            for block in &blocks {
+                let rows = if block.collapsed || block.output_rows.is_empty() {
+                    Arc::new(Vec::new())
+                } else if let Some(cached) = self.block_reflow_cache.get(&block.id)
+                    && cached.cols == cols
+                    && cached.version == block.output_version
+                {
+                    Arc::clone(&cached.rows)
+                } else {
+                    let rows = Arc::new(reflow_cell_rows(&block.output_rows, cols));
+                    self.block_reflow_cache.insert(
+                        block.id,
+                        ReflowCacheEntry {
+                            cols,
+                            version: block.output_version,
+                            rows: Arc::clone(&rows),
+                        },
+                    );
+                    rows
+                };
+                reflowed_blocks.push((block.clone(), rows));
+            }
+            if self.block_reflow_cache.len() > blocks.len() + 16 {
+                let keep: std::collections::HashSet<BlockId> =
+                    blocks.iter().map(|b| b.id).collect();
+                self.block_reflow_cache.retain(|id, _| keep.contains(id));
+            }
+
             let mut stream = div()
                 .id("warp-block-stream")
                 .flex()
@@ -1731,12 +1816,15 @@ impl Render for TerminalView {
                 );
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
-                for block in &blocks {
+                for (block, output_rows) in &reflowed_blocks {
                     stream = stream.child(render_command_block_card(
                         block,
                         &self.prompt_config,
                         &active_font,
                         self.metrics.font_size,
+                        self.metrics,
+                        Rc::clone(&self.text_cache),
+                        Arc::clone(output_rows),
                         &self.theme,
                         &self.i18n,
                         max_cmd_chars,
@@ -1824,9 +1912,13 @@ impl Render for TerminalView {
         if !self.snapshot.modes.alt_screen && self.session.is_some() {
             if self.is_password_mode() {
                 let prompt_text = self.password_prompt.clone().unwrap_or_default();
-                let password_chars = self.password_editor.text().chars().count();
+                let (password_before, password_after) = masked_password_parts(
+                    self.password_editor.text(),
+                    self.password_editor.cursor_offset(),
+                );
                 let composer = render_password_composer(
-                    password_chars,
+                    password_before,
+                    password_after,
                     &prompt_text,
                     &self.prompt_config,
                     session_cwd.as_deref(),
@@ -1834,6 +1926,7 @@ impl Render for TerminalView {
                     &active_font,
                     self.metrics.font_size,
                     self.focused,
+                    self.caret_visible,
                     &self.theme,
                     &self.i18n,
                 );
@@ -1860,6 +1953,7 @@ impl Render for TerminalView {
                     &active_font,
                     self.metrics.font_size,
                     self.focused,
+                    self.caret_visible,
                     &self.theme,
                     &self.i18n,
                 );

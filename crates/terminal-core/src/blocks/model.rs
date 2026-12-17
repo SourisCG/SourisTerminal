@@ -29,6 +29,7 @@ pub struct CommandBlock {
     pub git_branch: Option<String>,
     pub prompt_rows: Vec<Vec<CellSnapshot>>,
     pub output_rows: Vec<Vec<CellSnapshot>>,
+    pub output_version: u64,
     pub output_truncated_lines: usize,
     pub output_start_row: usize,
     pub output_end_row: Option<usize>,
@@ -55,6 +56,7 @@ impl CommandBlock {
             cwd,
             prompt_rows,
             output_rows: Vec::new(),
+            output_version: 0,
             output_truncated_lines: 0,
             output_start_row,
             output_end_row: None,
@@ -70,6 +72,7 @@ impl CommandBlock {
     pub fn set_output(&mut self, rows: Vec<Vec<CellSnapshot>>, truncated_lines: usize) {
         self.output_rows = rows;
         self.output_truncated_lines = truncated_lines;
+        self.output_version = self.output_version.wrapping_add(1);
     }
 
     /// Updates captured output rows live while this block is still running.

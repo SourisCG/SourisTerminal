@@ -138,3 +138,14 @@ impl fmt::Debug for SettingsPersister {
         f.debug_struct("SettingsPersister").finish_non_exhaustive()
     }
 }
+
+/// Splits a password buffer into masked characters before and after the cursor.
+pub fn masked_password_parts(text: &str, cursor_byte: usize) -> (usize, usize) {
+    let mut clamped = cursor_byte.min(text.len());
+    while clamped > 0 && !text.is_char_boundary(clamped) {
+        clamped -= 1;
+    }
+    let total = text.chars().count();
+    let before = text[..clamped].chars().count();
+    (before, total.saturating_sub(before))
+}

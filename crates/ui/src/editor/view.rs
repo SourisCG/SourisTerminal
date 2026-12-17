@@ -201,6 +201,7 @@ pub fn render_prompt_composer(
     font_family: &str,
     font_size: f32,
     focused: bool,
+    caret_visible: bool,
     theme: &Theme,
     i18n: &I18n,
 ) -> AnyElement {
@@ -250,12 +251,18 @@ pub fn render_prompt_composer(
         .font_family(font_family.to_owned())
         .text_size(px(font_px));
 
+    let caret_color = if focused && caret_visible {
+        theme.cursor
+    } else {
+        theme.background
+    };
     let caret = || {
         div()
+            .flex_none()
             .w(px(2.0))
             .h(px(caret_height))
             .rounded(px(1.0))
-            .bg(theme.cursor)
+            .bg(caret_color)
     };
 
     if display_text.is_empty() {
@@ -416,7 +423,8 @@ pub fn render_prompt_composer(
 /// Renders the masked password input inside the same full-width bottom dock.
 #[allow(clippy::too_many_arguments)]
 pub fn render_password_composer(
-    password_chars: usize,
+    password_before: usize,
+    password_after: usize,
     prompt_text: &str,
     prompt: &PromptConfig,
     cwd: Option<&str>,
@@ -424,6 +432,7 @@ pub fn render_password_composer(
     font_family: &str,
     font_size: f32,
     focused: bool,
+    caret_visible: bool,
     theme: &Theme,
     i18n: &I18n,
 ) -> AnyElement {
@@ -474,22 +483,38 @@ pub fn render_password_composer(
                 .child(truncate_header_text(prompt_text, 54)),
         );
     }
-    row = row.child(
-        div()
-            .w(px(2.0))
-            .h(px(caret_height))
-            .rounded(px(1.0))
-            .bg(theme.cursor),
-    );
-    if password_chars == 0 {
+    let caret_color = if focused && caret_visible {
+        theme.cursor
+    } else {
+        theme.background
+    };
+    let caret = div()
+        .flex_none()
+        .w(px(2.0))
+        .h(px(caret_height))
+        .rounded(px(1.0))
+        .bg(caret_color);
+    if password_before + password_after == 0 {
+        row = row.child(caret);
         row = row.child(div().text_color(theme.foreground_muted).child(placeholder));
     } else {
-        row = row.child(
-            div()
-                .text_color(theme.foreground)
-                .whitespace_nowrap()
-                .child("*".repeat(password_chars.min(4096))),
-        );
+        if password_before > 0 {
+            row = row.child(
+                div()
+                    .text_color(theme.foreground)
+                    .whitespace_nowrap()
+                    .child("*".repeat(password_before.min(4096))),
+            );
+        }
+        row = row.child(caret);
+        if password_after > 0 {
+            row = row.child(
+                div()
+                    .text_color(theme.foreground)
+                    .whitespace_nowrap()
+                    .child("*".repeat(password_after.min(4096))),
+            );
+        }
     }
     container = container.child(row);
     container.into_any_element()

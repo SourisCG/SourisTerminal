@@ -289,3 +289,9 @@ pub fn scale_width_for_viewport(
     }
     last_width * (current_viewport_width / last_viewport_width)
 }
+
+/// Returns whether a PTY resize should be deferred until the next command
+/// submission (prompt hidden behind the Warp block stream).
+pub const fn should_defer_pty_resize(editor_active: bool, block_stream_active: bool) -> bool {
+    editor_active && block_stream_active
+}

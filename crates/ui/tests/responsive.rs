@@ -125,3 +125,12 @@ fn resize_settle_waits_for_quiet_period_after_last_change() {
         start + RESIZE_SETTLE_QUIET + std::time::Duration::from_millis(100)
     ));
 }
+
+#[test]
+fn pty_resize_is_deferred_only_when_prompt_grid_is_hidden() {
+    use souris_ui::layout::responsive::should_defer_pty_resize;
+    assert!(should_defer_pty_resize(true, true));
+    assert!(!should_defer_pty_resize(true, false));
+    assert!(!should_defer_pty_resize(false, true));
+    assert!(!should_defer_pty_resize(false, false));
+}

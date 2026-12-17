@@ -25,7 +25,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
-use souris_terminal_core::blocks::{BlockId, natural_content_cols};
+use souris_terminal_core::blocks::{BlockId, BlockStatus, natural_content_cols};
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
@@ -48,7 +48,9 @@ use crate::editor::view::{
 };
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
-use crate::layout::responsive::{resize_settle_ready, scale_width_for_viewport};
+use crate::layout::responsive::{
+    resize_settle_ready, scale_width_for_viewport, should_defer_pty_resize,
+};
 use crate::prompt::{PromptConfig, masked_password_parts};
 use crate::terminal::grid_element::{
     GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
@@ -118,6 +120,8 @@ pub struct TerminalView {
     text_cache: Rc<RefCell<GlyphRunCache>>,
     last_bounds: ObservedBounds,
     last_pty_size: Option<(usize, usize)>,
+    deferred_pty_resize: Option<(usize, usize)>,
+    last_blocks_signature: Option<(usize, u64, u64, BlockStatus)>,
     resize_settle_requested_at: Option<Instant>,
     resize_settle_running: bool,
     last_viewport_width: Option<f32>,
@@ -232,7 +236,9 @@ impl TerminalView {
             focus_handle: cx.focus_handle(),
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
             last_bounds: Rc::new(RefCell::new(None)),
-            last_pty_size: None,
+            last_pty_size: Some((grid_dims.cols, grid_dims.rows)),
+            deferred_pty_resize: None,
+            last_blocks_signature: None,
             resize_settle_requested_at: None,
             resize_settle_running: false,
             last_viewport_width: None,
@@ -465,6 +471,8 @@ impl TerminalView {
         self.editor.clear();
         self.password_editor.clear();
         self.password_prompt = None;
+        self.deferred_pty_resize = None;
+        self.last_blocks_signature = None;
         self.completion_popup.dismiss();
         self.osc52_denied_banner = false;
         self.seen_blocked_osc52_reads = 0;
@@ -500,6 +508,10 @@ impl TerminalView {
                 let snap = session
                     .take_snapshot(true)
                     .expect("initial forced snapshot always returns");
+                self.last_pty_size = Some((
+                    usize::from(launch_opts.cols.max(2)),
+                    usize::from(launch_opts.rows.max(1)),
+                ));
                 self.session = Some(session);
                 self._integration_guard = guard;
                 self.spawn_error = None;
@@ -562,15 +574,31 @@ impl TerminalView {
             cx.notify();
         }
 
+        let blocks = session.blocks();
+        let blocks_signature = blocks
+            .last()
+            .map_or((0, 0, 0, BlockStatus::CompletedUnknown), |b| {
+                (blocks.len(), b.id.0, b.output_version, b.status)
+            });
+        let blocks_changed = self.last_blocks_signature != Some(blocks_signature);
         if let Some(snap) = session.take_snapshot(false) {
-            self.snapshot = Arc::new(snap);
-            if self.snapshot.modes.alt_screen {
-                self.password_prompt = None;
-                self.password_editor.clear();
+            let snapshot_changed = *self.snapshot != snap;
+            if snapshot_changed {
+                self.snapshot = Arc::new(snap);
+                if self.snapshot.modes.alt_screen {
+                    self.password_prompt = None;
+                    self.password_editor.clear();
+                }
+                if !self.is_editor_active() {
+                    self.completion_popup.dismiss();
+                }
             }
-            if !self.is_editor_active() {
-                self.completion_popup.dismiss();
+            if snapshot_changed || blocks_changed {
+                self.last_blocks_signature = Some(blocks_signature);
+                cx.notify();
             }
+        } else if blocks_changed {
+            self.last_blocks_signature = Some(blocks_signature);
             cx.notify();
         }
     }
@@ -711,11 +739,8 @@ impl TerminalView {
         }
     }
 
-    fn apply_final_pty_resize(&mut self) {
-        let bounds_opt = *self.last_bounds.borrow();
-        let Some((bounds, scale)) = bounds_opt else {
-            return;
-        };
+    fn current_layout_pty_dims(&mut self) -> Option<GridDimensions> {
+        let (bounds, scale) = (*self.last_bounds.borrow())?;
         if (scale - self.metrics.scale_factor).abs() > 0.001 {
             self.metrics = CellMetrics::compute(
                 self.base_font_size,
@@ -728,16 +753,45 @@ impl TerminalView {
         }
         let width: f32 = bounds.size.width.into();
         let height: f32 = bounds.size.height.into();
-        let dims = GridDimensions::from_viewport(
+        Some(GridDimensions::from_viewport(
             width,
             height,
             GRID_PADDING_X,
             GRID_PADDING_Y,
             self.metrics,
-        );
+        ))
+    }
+
+    fn apply_final_pty_resize(&mut self) {
+        let Some(dims) = self.current_layout_pty_dims() else {
+            return;
+        };
         self.grid_dims = dims;
         let size = (dims.cols, dims.rows);
+        if self.last_pty_size == Some(size) && self.deferred_pty_resize.is_none() {
+            return;
+        }
+        if should_defer_pty_resize(self.is_editor_active(), self.is_block_stream_active()) {
+            // At the prompt the PTY grid is hidden behind the block stream.
+            // Defer the resize until just before the next command is submitted,
+            // avoiding a wake-up + SIGWINCH prompt redraw right after a drag.
+            self.deferred_pty_resize = Some(size);
+            return;
+        }
+        self.deferred_pty_resize = None;
         if self.last_pty_size == Some(size) {
+            return;
+        }
+        self.last_pty_size = Some(size);
+        self.apply_pty_resize(dims.cols, dims.rows);
+    }
+
+    fn apply_pending_pty_resize_before_input(&mut self) {
+        let dims = self.current_layout_pty_dims().unwrap_or(self.grid_dims);
+        self.grid_dims = dims;
+        let size = (dims.cols, dims.rows);
+        self.deferred_pty_resize = None;
+        if self.last_pty_size.is_some_and(|previous| previous == size) {
             return;
         }
         self.last_pty_size = Some(size);
@@ -890,9 +944,13 @@ impl TerminalView {
 
         if let Some(input) = key_down_to_input(event)
             && let Some(bytes) = encode_key(&input, self.snapshot.modes)
-            && let Some(session) = &self.session
         {
-            let _ = session.write_bytes(&bytes);
+            if self.deferred_pty_resize.is_some() {
+                self.apply_pending_pty_resize_before_input();
+            }
+            if let Some(session) = &self.session {
+                let _ = session.write_bytes(&bytes);
+            }
             cx.stop_propagation();
         }
     }
@@ -1174,6 +1232,7 @@ impl TerminalView {
                 } else {
                     self.completion_popup.dismiss();
                     let cmd = self.editor.take_submission();
+                    self.apply_pending_pty_resize_before_input();
                     if let Some(session) = &self.session {
                         let strategy: ShellPasteStrategy = self.shell_kind.paste_strategy();
                         let wire = encode_command_submission(

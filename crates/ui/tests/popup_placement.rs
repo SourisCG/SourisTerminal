@@ -12,6 +12,7 @@ fn places_popup_below_cursor_when_space_is_sufficient() {
         item_count: 5,
         item_height: 24.0,
         max_visible_items: 8,
+        chrome_height: 0.0,
         margin: 8.0,
     });
 
@@ -34,6 +35,7 @@ fn flips_above_cursor_and_clamps_horizontally_near_edges() {
         item_count: 6,
         item_height: 24.0,
         max_visible_items: 8,
+        chrome_height: 0.0,
         margin: 8.0,
     });
 
@@ -54,6 +56,7 @@ fn clamps_height_and_enables_scrolling_in_compact_viewport() {
         item_count: 40,
         item_height: 24.0,
         max_visible_items: 10,
+        chrome_height: 0.0,
         margin: 8.0,
     });
 
@@ -61,4 +64,24 @@ fn clamps_height_and_enables_scrolling_in_compact_viewport() {
     assert!(p.scrollable);
     assert!(p.visible_items < 40);
     assert!(p.y >= 8.0 && p.y + p.height <= 240.0 - 8.0 + 0.01);
+}
+
+#[test]
+fn reserves_vertical_chrome_for_popup_footer_and_padding() {
+    let p = compute_popup_placement(PopupPlacementRequest {
+        anchor_x: 20.0,
+        anchor_y: 100.0,
+        anchor_line_height: 18.0,
+        viewport_width: 800.0,
+        viewport_height: 600.0,
+        desired_width: 460.0,
+        item_count: 40,
+        item_height: 28.0,
+        max_visible_items: 8,
+        chrome_height: 36.0,
+        margin: 8.0,
+    });
+    assert!(p.scrollable);
+    assert!(p.visible_items <= 8);
+    assert_eq!(p.height, 8.0 * 28.0 + 36.0);
 }

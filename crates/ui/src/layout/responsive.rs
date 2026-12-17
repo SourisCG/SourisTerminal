@@ -114,6 +114,8 @@ pub struct PopupPlacementRequest {
     pub item_count: usize,
     pub item_height: f32,
     pub max_visible_items: usize,
+    /// Extra vertical chrome reserved for list padding, footer hints, and borders.
+    pub chrome_height: f32,
     pub margin: f32,
 }
 
@@ -144,8 +146,9 @@ pub fn compute_popup_placement(req: PopupPlacementRequest) -> PopupPlacement {
         .clamp(margin, (vp_w - margin - width).max(margin));
 
     let item_h = req.item_height.max(16.0);
+    let chrome_h = req.chrome_height.max(0.0);
     let capped_items = req.item_count.min(req.max_visible_items.max(1));
-    let desired_h = (capped_items as f32 * item_h + 8.0).max(item_h + 8.0);
+    let desired_h = (capped_items as f32 * item_h + chrome_h).max(item_h + chrome_h);
 
     let below_top = req.anchor_y + req.anchor_line_height + 2.0;
     let space_below = (vp_h - margin - below_top).max(0.0);
@@ -160,7 +163,9 @@ pub fn compute_popup_placement(req: PopupPlacementRequest) -> PopupPlacement {
     .max(item_h + 8.0);
 
     let height = desired_h.min(avail_h).min(vp_h - margin * 2.0);
-    let visible_items = (((height - 8.0).max(item_h)) / item_h).floor().max(1.0) as usize;
+    let visible_items = (((height - chrome_h).max(item_h)) / item_h)
+        .floor()
+        .max(1.0) as usize;
     let scrollable = req.item_count > visible_items;
 
     let y = if flipped_above {

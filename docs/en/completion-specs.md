@@ -21,6 +21,8 @@ Candidates are deduplicated across sources by resulting command line while prese
 - **`Tab` / `Enter` (when popup open) / `Right` (at end with ghost text)**: Accepts the selected suggestion.
 - **`Esc`**: Dismisses the popup without altering input.
 - **Display**: Popup rows show only the candidate text to insert. Kind, description, and history usage count are displayed in a hover tooltip only (VS Code-style), never inline in the row or persistent footer.
+- **Popup scrolling**: When candidates exceed the visible row budget, the popup renders a vertical scrollbar, supports mouse wheel scrolling over the list, and reserves footer height so key hints stay visible.
+- **Responsive hover detail**: The hover card scales with the window width/height, wraps descriptions to fit, and switches the description body to an internal scrollable area with its own scrollbar when a description is too tall.
 
 ## Authoring Custom JSON v1 Specs
 

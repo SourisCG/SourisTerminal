@@ -47,7 +47,10 @@ use crate::blocks::selection::{
     selected_cols_for_key, selection_is_valid,
 };
 use crate::completion::ghost_text::compute_ghost_text;
-use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
+use crate::completion::popup::{
+    CompletionPopupState, MAX_POPUP_VISIBLE_ROWS, POPUP_CHROME_HEIGHT, POPUP_ITEM_HEIGHT,
+    render_completion_popup, should_auto_open,
+};
 use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
 use crate::context_menu::{ContextMenuAction, ContextMenuTarget, items_for_target};
@@ -724,6 +727,12 @@ impl TerminalView {
             }
         })
         .detach();
+    }
+
+    fn scroll_completion_popup(&mut self, delta_rows: i32, cx: &mut Context<Self>) {
+        let visible = self.completion_popup.visible_rows;
+        self.completion_popup.scroll_by(delta_rows, visible);
+        cx.notify();
     }
 
     fn accept_completion_at(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -2885,10 +2894,13 @@ impl Render for TerminalView {
                         viewport_height: vp_h,
                         desired_width: 460.0,
                         item_count: self.completion_popup.candidates.len(),
-                        item_height: 27.0,
-                        max_visible_items: crate::completion::popup::MAX_POPUP_VISIBLE_ROWS,
+                        item_height: POPUP_ITEM_HEIGHT,
+                        max_visible_items: MAX_POPUP_VISIBLE_ROWS,
+                        chrome_height: POPUP_CHROME_HEIGHT,
                         margin: 8.0,
                     });
+                    self.completion_popup
+                        .set_visible_rows(placement.visible_items.clamp(1, MAX_POPUP_VISIBLE_ROWS));
                     let popup = render_completion_popup(
                         &self.completion_popup,
                         &active_font,
@@ -2897,6 +2909,7 @@ impl Render for TerminalView {
                         &self.i18n,
                         cx,
                         Self::accept_completion_at,
+                        Self::scroll_completion_popup,
                     );
                     root = root.child(popup);
                 }

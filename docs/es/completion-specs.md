@@ -21,6 +21,8 @@ Los candidatos se deduplican entre fuentes conservando el origen de mayor priori
 - **`Tab` / `Enter` (con popup abierto) / `→` (al final con ghost text)**: Acepta la sugerencia seleccionada.
 - **`Esc`**: Cierra el popup sin modificar el texto.
 - **Visualización**: Las filas del popup muestran solo el texto del candidato a insertar. El tipo, la descripción y el contador de uso del historial aparecen únicamente en un tooltip al hacer hover (estilo VS Code), nunca inline en la fila ni en un pie persistente.
+- **Scroll del popup**: Cuando los candidatos superan las filas visibles, el popup muestra una scrollbar vertical, admite rueda del ratón sobre la lista y reserva la altura del pie para que las pistas de teclas sigan visibles.
+- **Detalle hover responsive**: La caja de hover se adapta al ancho/alto de la ventana, ajusta el texto de la descripción y usa un área desplazable interna con su propia scrollbar si la descripción es demasiado alta.
 
 ## Cómo añadir especificaciones JSON v1 personalizadas
 

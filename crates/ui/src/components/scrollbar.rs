@@ -69,3 +69,31 @@ pub fn render_scrollbar(geom: ScrollbarGeometry, track_height: f32, theme: &Them
         )
         .into_any_element()
 }
+
+/// Computes scrollbar geometry for a free pixel-scrolled viewport (e.g. tooltips).
+pub fn compute_overflow_scrollbar_geometry(
+    viewport_height: f32,
+    offset_px: f32,
+    max_offset_px: f32,
+) -> ScrollbarGeometry {
+    if viewport_height <= 0.0 || max_offset_px <= 0.5 {
+        return ScrollbarGeometry {
+            thumb_top_ratio: 0.0,
+            thumb_height_ratio: 1.0,
+            visible: false,
+        };
+    }
+    let content_height = viewport_height + max_offset_px;
+    let thumb_height_ratio = (viewport_height / content_height).clamp(0.08, 1.0);
+    let max_top = (1.0 - thumb_height_ratio).max(0.0);
+    let fraction = if offset_px.is_finite() {
+        (offset_px / max_offset_px).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    ScrollbarGeometry {
+        thumb_top_ratio: (fraction * max_top).clamp(0.0, max_top),
+        thumb_height_ratio,
+        visible: true,
+    }
+}

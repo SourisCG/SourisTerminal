@@ -25,7 +25,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
-use souris_terminal_core::blocks::BlockId;
+use souris_terminal_core::blocks::{BlockId, natural_content_cols};
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
@@ -43,7 +43,9 @@ use crate::completion::ghost_text::compute_ghost_text;
 use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
 use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
-use crate::editor::view::{render_password_composer, render_prompt_composer, render_running_dock};
+use crate::editor::view::{
+    composer_wrap_cols, render_password_composer, render_prompt_composer, render_running_dock,
+};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::ResizeCoalescer;
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
@@ -57,7 +59,6 @@ use crate::terminal::input::{
 use crate::terminal::layout::GridDimensions;
 use crate::terminal::metrics::{
     CellMetrics, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP, compute_block_output_scale, scale_cell_metrics,
-    stabilize_logical_cols,
 };
 use crate::terminal::selection::GridSelection;
 use crate::terminal::text_cache::{GlyphRunCache, resolve_monospace_font};
@@ -67,6 +68,7 @@ type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
 #[derive(Clone)]
 struct BlockRowCacheEntry {
     version: u64,
+    natural_cols: usize,
     rows: Arc<Vec<Vec<souris_terminal_core::engine::CellSnapshot>>>,
 }
 type BlockRowCache = HashMap<BlockId, BlockRowCacheEntry>;
@@ -120,7 +122,6 @@ pub struct TerminalView {
     block_scroll_handle: ScrollHandle,
     last_stream_signature: (usize, usize),
     block_row_cache: BlockRowCache,
-    logical_cols: Option<usize>,
     last_observed_bounds: Option<(f32, f32, f32)>,
     caret_visible: bool,
     caret_blink_running: bool,
@@ -234,7 +235,6 @@ impl TerminalView {
             block_scroll_handle: ScrollHandle::new(),
             last_stream_signature: (0, 0),
             block_row_cache: HashMap::new(),
-            logical_cols: None,
             last_observed_bounds: None,
             caret_visible: true,
             caret_blink_running: false,
@@ -686,33 +686,13 @@ impl TerminalView {
         }
         let width: f32 = bounds.size.width.into();
         let height: f32 = bounds.size.height.into();
-        let fit_dims = GridDimensions::from_viewport(
+        let next_dims = GridDimensions::from_viewport(
             width,
             height,
             GRID_PADDING_X,
             GRID_PADDING_Y,
             self.metrics,
         );
-        let next_dims = if self.is_block_stream_active() {
-            let max_block_cols = self
-                .session
-                .as_ref()
-                .map(PtySession::blocks)
-                .unwrap_or_default()
-                .iter()
-                .flat_map(|b| b.output_rows.iter().map(Vec::len))
-                .max()
-                .unwrap_or(0);
-            let logical = stabilize_logical_cols(self.logical_cols, fit_dims.cols, max_block_cols);
-            self.logical_cols = Some(logical);
-            GridDimensions {
-                cols: logical,
-                rows: fit_dims.rows,
-            }
-        } else {
-            self.logical_cols = None;
-            fit_dims
-        };
         if next_dims != self.grid_dims {
             self.grid_dims = next_dims;
             let now = Instant::now();
@@ -1786,38 +1766,36 @@ impl Render for TerminalView {
                 .last_bounds
                 .borrow()
                 .map_or(800.0, |(b, _)| f32::from(b.size.width));
-            let logical_cols = self.logical_cols.unwrap_or(self.grid_dims.cols).max(1);
-            let max_block_cols = blocks
-                .iter()
-                .flat_map(|b| b.output_rows.iter().map(Vec::len))
-                .max()
-                .unwrap_or(0);
-            let natural_cols = logical_cols.max(max_block_cols).max(1);
             let available = (stream_width - 2.0 * GRID_PADDING_X).max(1.0);
-            let scale =
-                compute_block_output_scale(self.metrics.cell_width, natural_cols, available);
-            let output_metrics = scale_cell_metrics(self.metrics, scale);
 
             let mut output_blocks = Vec::with_capacity(blocks.len());
             for block in &blocks {
-                let rows = if block.collapsed || block.output_rows.is_empty() {
-                    Arc::new(Vec::new())
+                let (rows, natural_cols) = if block.collapsed || block.output_rows.is_empty() {
+                    (Arc::new(Vec::new()), 0usize)
                 } else if let Some(cached) = self.block_row_cache.get(&block.id)
                     && cached.version == block.output_version
                 {
-                    Arc::clone(&cached.rows)
+                    (Arc::clone(&cached.rows), cached.natural_cols)
                 } else {
                     let rows = Arc::new(block.output_rows.clone());
+                    let natural_cols = natural_content_cols(&block.output_rows);
                     self.block_row_cache.insert(
                         block.id,
                         BlockRowCacheEntry {
                             version: block.output_version,
+                            natural_cols,
                             rows: Arc::clone(&rows),
                         },
                     );
-                    rows
+                    (rows, natural_cols)
                 };
-                output_blocks.push((block.clone(), rows));
+                let scale = if natural_cols == 0 {
+                    1.0
+                } else {
+                    compute_block_output_scale(self.metrics.cell_width, natural_cols, available)
+                };
+                let output_metrics = scale_cell_metrics(self.metrics, scale);
+                output_blocks.push((block.clone(), rows, output_metrics));
             }
             if self.block_row_cache.len() > blocks.len() + 16 {
                 let keep: std::collections::HashSet<BlockId> =
@@ -1863,13 +1841,13 @@ impl Render for TerminalView {
                 );
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
-                for (block, output_rows) in &output_blocks {
+                for (block, output_rows, output_metrics) in &output_blocks {
                     stream = stream.child(render_command_block_card(
                         block,
                         &self.prompt_config,
                         &active_font,
                         self.metrics.font_size,
-                        output_metrics,
+                        *output_metrics,
                         Rc::clone(&self.text_cache),
                         Arc::clone(output_rows),
                         &self.theme,
@@ -1988,7 +1966,11 @@ impl Render for TerminalView {
                     .session
                     .as_ref()
                     .is_some_and(PtySession::is_continuation);
-                let composer_cols = self.grid_dims.cols.saturating_sub(2).max(16);
+                let panel_width: f32 = self
+                    .last_bounds
+                    .borrow()
+                    .map_or(720.0, |(b, _)| f32::from(b.size.width));
+                let composer_cols = composer_wrap_cols(panel_width, self.metrics.cell_width);
                 let composer = render_prompt_composer(
                     &self.editor,
                     &self.prompt_config,

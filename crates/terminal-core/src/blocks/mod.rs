@@ -6,4 +6,4 @@ pub mod reflow;
 pub use git::{git_branch_for_cwd, parse_git_head};
 
 pub use model::{BlockId, BlockStatus, CommandBlock, CommandBlockList};
-pub use reflow::reflow_cell_rows;
+pub use reflow::{natural_content_cols, reflow_cell_rows};

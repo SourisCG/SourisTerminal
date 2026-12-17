@@ -46,3 +46,26 @@ fn is_trimmable_blank(cell: &CellSnapshot) -> bool {
             && !cell.wide
             && cell.hyperlink.is_none())
 }
+
+/// Returns the widest visible content column across `rows`, trimming trailing
+/// default-styled blanks while preserving colored backgrounds and wide glyphs.
+pub fn natural_content_cols(rows: &[Vec<CellSnapshot>]) -> usize {
+    let mut max_cols = 0usize;
+    for row in rows {
+        let mut last = 0usize;
+        for (idx, cell) in row.iter().enumerate() {
+            if cell.wide_spacer {
+                continue;
+            }
+            let visible = cell.ch != ' '
+                || !cell.zerowidth.is_empty()
+                || cell.style != CellStyleSnapshot::default()
+                || cell.hyperlink.is_some();
+            if visible {
+                last = idx + usize::from(cell.wide) + 1;
+            }
+        }
+        max_cols = max_cols.max(last);
+    }
+    max_cols
+}

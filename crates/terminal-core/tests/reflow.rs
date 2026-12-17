@@ -75,3 +75,44 @@ fn keeps_combining_marks_with_their_base_cell() {
     assert_eq!(reflowed[0][1].ch, 'x');
     assert_eq!(reflowed[1][0].ch, 'y');
 }
+
+#[test]
+fn natural_content_cols_trims_default_blanks_but_keeps_styled_spaces_and_wide() {
+    let mut row = cells("ab        ");
+    for c in &mut row[2..] {
+        c.ch = ' ';
+    }
+    let styled = CellSnapshot {
+        ch: ' ',
+        style: CellStyleSnapshot {
+            bg: ColorSpec::Indexed(2),
+            ..CellStyleSnapshot::default()
+        },
+        ..CellSnapshot::default()
+    };
+    row[5] = styled;
+    let wide_row = vec![
+        CellSnapshot::default(),
+        CellSnapshot {
+            ch: '界',
+            wide: true,
+            ..CellSnapshot::default()
+        },
+        CellSnapshot {
+            ch: ' ',
+            wide_spacer: true,
+            ..CellSnapshot::default()
+        },
+    ];
+    let mut wide_row = wide_row;
+    wide_row.push(CellSnapshot::default());
+    assert_eq!(
+        souris_terminal_core::blocks::natural_content_cols(&[row, wide_row]),
+        6
+    );
+    assert_eq!(
+        souris_terminal_core::blocks::natural_content_cols(&[cells("abc      ")]),
+        3
+    );
+    assert_eq!(souris_terminal_core::blocks::natural_content_cols(&[]), 0);
+}

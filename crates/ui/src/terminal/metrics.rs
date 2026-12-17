@@ -113,14 +113,3 @@ pub fn scale_cell_metrics(base: CellMetrics, scale: f32) -> CellMetrics {
         zoom: base.zoom,
     }
 }
-
-/// Keeps block-stream logical columns stable: they grow with the viewport or
-/// existing captured blocks but never shrink when the window narrows.
-pub fn stabilize_logical_cols(
-    current: Option<usize>,
-    fit_cols: usize,
-    max_block_cols: usize,
-) -> usize {
-    let base = fit_cols.max(max_block_cols).max(1);
-    current.map_or(base, |existing| existing.max(base))
-}

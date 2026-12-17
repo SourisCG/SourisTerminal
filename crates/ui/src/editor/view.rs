@@ -104,6 +104,22 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
     }
 }
 
+/// Fixed horizontal padding inside the dock: outer 12px*2 + input 10px*2.
+pub const DOCK_HORIZONTAL_PADDING_PX: f32 = 44.0;
+/// Conservative space reserved for the prompt symbol/continuation indent.
+pub const DOCK_PREFIX_RESERVE_PX: f32 = 16.0;
+
+/// Computes how many monospace columns fit inside the prompt input box.
+pub fn composer_wrap_cols(panel_width: f32, cell_width: f32) -> usize {
+    if cell_width <= 0.0 {
+        return 16;
+    }
+    let usable = (panel_width - DOCK_HORIZONTAL_PADDING_PX - DOCK_PREFIX_RESERVE_PX).max(1.0);
+    ((usable / cell_width).floor() as usize)
+        .saturating_sub(1)
+        .max(8)
+}
+
 /// Clips logical-line tokens to a wrapped row using lazy bounds checks, avoiding
 /// subtraction underflow for tokens that lie completely before the row.
 pub fn clip_tokens_to_row(

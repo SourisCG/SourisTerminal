@@ -29,6 +29,9 @@ fn default_keymap_keeps_raw_tui_keys_and_editor_actions_separate() {
         Some(AppAction::TriggerCompletion)
     );
     assert_eq!(keymap.resolve(&KeyStrokeSpec::ctrl("c"), true), None);
+    assert_eq!(keymap.resolve(&KeyStrokeSpec::ctrl("a"), true), None);
+    assert_eq!(keymap.resolve(&KeyStrokeSpec::ctrl("a"), false), None);
+    assert_eq!(keymap.resolve(&KeyStrokeSpec::ctrl("v"), false), None);
 }
 
 #[test]

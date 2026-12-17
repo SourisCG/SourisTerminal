@@ -6,14 +6,16 @@ use std::sync::Arc;
 
 use gpui::{AnyElement, ClipboardItem, Context, Hsla, IntoElement, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
+use souris_line_editor::wrap::byte_range_for_cell_cols;
 use souris_terminal_core::blocks::{BlockId, BlockStatus, CommandBlock};
 use souris_terminal_core::engine::{CellSnapshot, CellStyleSnapshot, UnderlineStyleKind};
 
 use crate::blocks::output::BlockOutputElement;
 use crate::editor::view::{token_color, tokenize_prompt_line};
 use crate::prompt::PromptConfig;
-use crate::terminal::grid_element::GRID_PADDING_X;
-use crate::terminal::grid_element::resolve_cell_colors;
+use crate::terminal::grid_element::{
+    BoundsObserver, GRID_PADDING_X, ViewportInputObserver, resolve_cell_colors,
+};
 use crate::terminal::metrics::CellMetrics;
 use crate::terminal::text_cache::GlyphRunCache;
 use crate::theme::Theme;
@@ -197,6 +199,9 @@ pub fn render_block_header<V: 'static>(
                 .text_color(theme.foreground_muted)
                 .cursor_pointer()
                 .hover(|s| s.bg(theme.border).text_color(theme.foreground))
+                .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
+                    cx.stop_propagation();
+                })
                 .on_click(cx.listener(move |_view, _ev, _win, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(command_for_copy.clone()));
                 }))
@@ -223,6 +228,10 @@ pub fn render_command_block_card<V: 'static>(
     max_cmd_chars: usize,
     cx: &mut Context<V>,
     on_toggle_collapse: impl Fn(&mut V, BlockId, &mut Context<V>) + Copy + 'static,
+    command_selection: Option<(usize, usize)>,
+    output_selection_rows: Option<Vec<Option<(usize, usize)>>>,
+    on_command_bounds: Option<BoundsObserver>,
+    on_output_bounds: Option<BoundsObserver>,
 ) -> AnyElement {
     let (badge_text, badge_color) = block_status_badge(block, i18n, theme);
     let duration_text = format_block_duration(block, i18n);
@@ -284,7 +293,8 @@ pub fn render_command_block_card<V: 'static>(
             ));
     }
 
-    let command_row = div()
+    let mut command_row = div()
+        .relative()
         .flex()
         .flex_row()
         .items_center()
@@ -297,7 +307,16 @@ pub fn render_command_block_card<V: 'static>(
         .border_b_1()
         .border_color(theme.border)
         .font_family(font_family.to_owned())
-        .text_size(px(font_size.clamp(11.0, 20.0)))
+        .text_size(px(font_size.clamp(11.0, 20.0)));
+    if let Some(callback) = on_command_bounds {
+        command_row = command_row.child(
+            div()
+                .absolute()
+                .inset_0()
+                .child(ViewportInputObserver::new(Some(callback), None)),
+        );
+    }
+    command_row = command_row
         .child(
             div()
                 .flex()
@@ -311,7 +330,11 @@ pub fn render_command_block_card<V: 'static>(
                         .font_weight(gpui::FontWeight::BOLD)
                         .child(prompt.display_symbol().to_owned()),
                 )
-                .child(render_highlighted_command(&cmd_display, theme)),
+                .child(render_highlighted_command_selected(
+                    &cmd_display,
+                    theme,
+                    command_selection,
+                )),
         )
         .child(meta);
 
@@ -347,6 +370,8 @@ pub fn render_command_block_card<V: 'static>(
             font_family.to_owned(),
             metrics,
             text_cache,
+            output_selection_rows,
+            on_output_bounds,
         ));
         body_col = body_col.child(output_box);
     }
@@ -381,27 +406,63 @@ fn block_status_badge(block: &CommandBlock, i18n: &I18n, theme: &Theme) -> (Stri
 }
 
 fn render_highlighted_command(cmd: &str, theme: &Theme) -> AnyElement {
+    render_highlighted_command_selected(cmd, theme, None)
+}
+
+fn render_highlighted_command_selected(
+    cmd: &str,
+    theme: &Theme,
+    selection_cells: Option<(usize, usize)>,
+) -> AnyElement {
+    let selection_bytes =
+        selection_cells.map(|(start, end)| byte_range_for_cell_cols(cmd, start, end));
     let tokens = tokenize_prompt_line(cmd);
     if tokens.is_empty() {
-        return div()
-            .text_color(theme.foreground)
-            .child(cmd.to_owned())
-            .into_any_element();
+        let mut el = div().text_color(theme.foreground);
+        if selection_bytes
+            .as_ref()
+            .is_some_and(|range| !range.is_empty())
+        {
+            el = el.bg(theme.selection);
+        }
+        return el.child(cmd.to_owned()).into_any_element();
     }
     let mut row = div().flex().flex_row().items_center();
     for (kind, start, end) in tokens {
-        row = row.child(
-            div()
-                .text_color(token_color(kind, theme))
-                .font_weight(
-                    if matches!(kind, crate::editor::view::PromptTokenKind::Command) {
-                        gpui::FontWeight::SEMIBOLD
-                    } else {
-                        gpui::FontWeight::NORMAL
-                    },
-                )
-                .child(cmd[start..end].to_owned()),
-        );
+        let mut cuts = vec![start, end];
+        if let Some(range) = &selection_bytes {
+            for boundary in [range.start, range.end] {
+                if boundary > start && boundary < end {
+                    cuts.push(boundary);
+                }
+            }
+        }
+        cuts.sort_unstable();
+        cuts.dedup();
+        for pair in cuts.windows(2) {
+            let seg_start = pair[0];
+            let seg_end = pair[1];
+            if seg_start >= seg_end
+                || !cmd.is_char_boundary(seg_start)
+                || !cmd.is_char_boundary(seg_end)
+            {
+                continue;
+            }
+            let selected = selection_bytes
+                .as_ref()
+                .is_some_and(|range| seg_start < range.end && seg_end > range.start);
+            let mut seg = div().text_color(token_color(kind, theme)).font_weight(
+                if matches!(kind, crate::editor::view::PromptTokenKind::Command) {
+                    gpui::FontWeight::SEMIBOLD
+                } else {
+                    gpui::FontWeight::NORMAL
+                },
+            );
+            if selected {
+                seg = seg.bg(theme.selection);
+            }
+            row = row.child(seg.child(cmd[seg_start..seg_end].to_owned()));
+        }
     }
     row.into_any_element()
 }
@@ -525,6 +586,9 @@ fn block_action_pill<V: 'static>(
         .text_color(theme.foreground_muted)
         .cursor_pointer()
         .hover(|s| s.bg(theme.border).text_color(theme.foreground))
+        .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
+            cx.stop_propagation();
+        })
         .on_click(cx.listener(on_click))
         .child(label)
         .into_any_element()

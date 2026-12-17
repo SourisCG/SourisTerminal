@@ -220,6 +220,16 @@ impl LineEditor {
         commands::motion::move_word_right(self, extend_selection);
     }
 
+    /// Moves cursor to the start of the whole buffer.
+    pub fn move_buffer_start(&mut self, extend_selection: bool) {
+        commands::motion::move_buffer_start(self, extend_selection);
+    }
+
+    /// Moves cursor to the end of the whole buffer.
+    pub fn move_buffer_end(&mut self, extend_selection: bool) {
+        commands::motion::move_buffer_end(self, extend_selection);
+    }
+
     /// Moves cursor to start of line.
     pub fn move_line_start(&mut self, extend_selection: bool) {
         commands::motion::move_line_start(self, extend_selection);
@@ -230,11 +240,109 @@ impl LineEditor {
         commands::motion::move_line_end(self, extend_selection);
     }
 
+    /// Moves cursor vertically up one visual wrapped row.
+    pub fn move_visual_up(&mut self, max_cols: usize, extend_selection: bool) -> bool {
+        commands::motion::move_visual_up(self, max_cols, extend_selection)
+    }
+
+    /// Moves cursor vertically down one visual wrapped row.
+    pub fn move_visual_down(&mut self, max_cols: usize, extend_selection: bool) -> bool {
+        commands::motion::move_visual_down(self, max_cols, extend_selection)
+    }
+
+    /// Moves the cursor to `byte_offset`, optionally extending the active selection.
+    pub fn place_cursor(&mut self, byte_offset: usize, extend_selection: bool) {
+        let clamped = self.buffer.clamp_to_boundary(byte_offset);
+        if extend_selection {
+            let anchor = self
+                .selection
+                .map_or(self.cursor.byte_offset, |selection| selection.anchor);
+            if anchor == clamped {
+                self.selection = None;
+            } else {
+                self.selection = Some(Selection::new(anchor, clamped));
+            }
+        } else {
+            self.selection = None;
+        }
+        self.cursor.byte_offset = clamped;
+        self.last_action_was_yank = None;
+    }
+
+    /// Sets a selection between two byte offsets and places the cursor at the head.
+    pub fn set_selection(&mut self, anchor: usize, head: usize) {
+        let anchor = self.buffer.clamp_to_boundary(anchor);
+        let head = self.buffer.clamp_to_boundary(head);
+        self.cursor.byte_offset = head;
+        self.selection = (anchor != head).then_some(Selection::new(anchor, head));
+        self.last_action_was_yank = None;
+    }
+
+    /// Clears any active selection while keeping the cursor in place.
+    pub fn clear_selection(&mut self) {
+        self.selection = None;
+    }
+
+    /// Selects the word containing `byte_offset` (double-click behavior).
+    pub fn select_word_at(&mut self, byte_offset: usize) {
+        let Some((start, end)) = selection::word_range_at(self.buffer.as_str(), byte_offset) else {
+            self.place_cursor(byte_offset, false);
+            return;
+        };
+        self.set_selection(start, end);
+    }
+
+    /// Selects the logical line containing `byte_offset` (triple-click behavior).
+    pub fn select_line_at(&mut self, byte_offset: usize) {
+        let clamped = self.buffer.clamp_to_boundary(byte_offset);
+        let start = self.buffer.line_start(clamped);
+        let end = self.buffer.line_end(clamped);
+        if start == end {
+            self.place_cursor(start, false);
+        } else {
+            self.set_selection(start, end);
+        }
+    }
+
+    /// Maps a visual wrapped `(row, cell_col)` point to a byte offset in the buffer.
+    pub fn hit_test_visual(&self, max_cols: usize, row: usize, cell_col: usize) -> usize {
+        let text = self.buffer.as_str();
+        let wrapped = wrap::wrap_text_to_cells(text, max_cols.max(1), 0);
+        wrap::byte_offset_at_visual_point(text, &wrapped, row, cell_col, 0)
+    }
+
+    /// Cuts the active selection and returns the removed text.
+    pub fn cut_selection(&mut self) -> Option<String> {
+        let selection = self.selection?;
+        if selection.is_empty() {
+            return None;
+        }
+        let (start, end) = selection.range();
+        let removed = self.buffer.as_str()[start..end].to_owned();
+        self.push_undo_snapshot();
+        self.cancel_history_browsing();
+        self.delete_selection_inner();
+        self.kill_ring.push(removed.clone());
+        self.last_action_was_yank = None;
+        Some(removed)
+    }
+
+    /// Deletes from the cursor forward to the next word boundary into the kill ring.
+    pub fn delete_word_forward(&mut self) -> bool {
+        commands::delete::delete_word_forward(self)
+    }
+
     /// Selects the entire prompt buffer.
     pub fn select_all(&mut self) {
         let len = self.buffer.len_bytes();
-        self.selection = Some(Selection::new(0, len));
-        self.cursor.byte_offset = len;
+        if len == 0 {
+            self.selection = None;
+            self.cursor.byte_offset = 0;
+        } else {
+            self.selection = Some(Selection::new(0, len));
+            self.cursor.byte_offset = len;
+        }
+        self.last_action_was_yank = None;
     }
 
     /// Replaces the current buffer text with `text` and moves cursor to the end
@@ -307,6 +415,18 @@ impl LineEditor {
         popup_open: bool,
         external_history: Option<&dyn RecencyHistorySource>,
     ) -> VerticalKeyOutcome {
+        self.handle_vertical_key_with_cols(direction, popup_open, external_history, None, false)
+    }
+
+    /// Handles Up/Down with optional visual-wrap columns and selection extension.
+    pub fn handle_vertical_key_with_cols(
+        &mut self,
+        direction: VerticalDirection,
+        popup_open: bool,
+        external_history: Option<&dyn RecencyHistorySource>,
+        wrap_cols: Option<usize>,
+        extend_selection: bool,
+    ) -> VerticalKeyOutcome {
         if popup_open {
             return VerticalKeyOutcome::PopupNavigated(direction);
         }
@@ -345,16 +465,24 @@ impl LineEditor {
         }
 
         // User typed manually or edited a recalled entry -> never navigate history.
-        if self.buffer.is_multiline() {
-            let moved = match direction {
-                VerticalDirection::Up => commands::motion::move_line_up(self, false),
-                VerticalDirection::Down => commands::motion::move_line_down(self, false),
-            };
-            if moved {
-                return VerticalKeyOutcome::CursorMovedLine;
+        let moved = if let Some(cols) = wrap_cols {
+            match direction {
+                VerticalDirection::Up => self.move_visual_up(cols, extend_selection),
+                VerticalDirection::Down => self.move_visual_down(cols, extend_selection),
             }
+        } else if self.buffer.is_multiline() {
+            match direction {
+                VerticalDirection::Up => commands::motion::move_line_up(self, extend_selection),
+                VerticalDirection::Down => commands::motion::move_line_down(self, extend_selection),
+            }
+        } else {
+            false
+        };
+        if moved {
+            VerticalKeyOutcome::CursorMovedLine
+        } else {
+            VerticalKeyOutcome::NoOp
         }
-        VerticalKeyOutcome::NoOp
     }
 
     /// Consumes and returns the current command text on submission, recording it into

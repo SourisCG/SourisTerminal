@@ -4,6 +4,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::LineEditor;
 use crate::selection::Selection;
+use crate::wrap::{byte_offset_at_visual_point, cursor_visual_position, wrap_text_to_cells};
 
 /// Moves cursor one grapheme cluster left.
 pub fn move_left(editor: &mut LineEditor, extend_selection: bool) {
@@ -108,4 +109,41 @@ fn move_to(editor: &mut LineEditor, target: usize, extend_selection: bool) {
     }
     editor.cursor.byte_offset = clamped;
     editor.last_action_was_yank = None;
+}
+
+/// Moves cursor up one visual wrapped row, preserving the visual column when possible.
+pub fn move_visual_up(editor: &mut LineEditor, max_cols: usize, extend_selection: bool) -> bool {
+    let text = editor.buffer.as_str();
+    let wrapped = wrap_text_to_cells(text, max_cols.max(1), 0);
+    let (row, col) = cursor_visual_position(text, editor.cursor.byte_offset, &wrapped, 0);
+    if row == 0 {
+        return false;
+    }
+    let target = byte_offset_at_visual_point(text, &wrapped, row - 1, col, 0);
+    move_to(editor, target, extend_selection);
+    true
+}
+
+/// Moves cursor down one visual wrapped row, preserving the visual column when possible.
+pub fn move_visual_down(editor: &mut LineEditor, max_cols: usize, extend_selection: bool) -> bool {
+    let text = editor.buffer.as_str();
+    let wrapped = wrap_text_to_cells(text, max_cols.max(1), 0);
+    let (row, col) = cursor_visual_position(text, editor.cursor.byte_offset, &wrapped, 0);
+    if row + 1 >= wrapped.len() {
+        return false;
+    }
+    let target = byte_offset_at_visual_point(text, &wrapped, row + 1, col, 0);
+    move_to(editor, target, extend_selection);
+    true
+}
+
+/// Moves cursor to the start of the buffer.
+pub fn move_buffer_start(editor: &mut LineEditor, extend_selection: bool) {
+    move_to(editor, 0, extend_selection);
+}
+
+/// Moves cursor to the end of the buffer.
+pub fn move_buffer_end(editor: &mut LineEditor, extend_selection: bool) {
+    let end = editor.buffer.len_bytes();
+    move_to(editor, end, extend_selection);
 }

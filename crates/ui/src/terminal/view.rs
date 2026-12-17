@@ -23,6 +23,7 @@ use souris_completion::{
 };
 use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
+use souris_line_editor::wrap::display_width;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
 use souris_terminal_core::blocks::{BlockId, BlockStatus, natural_content_cols};
@@ -39,6 +40,12 @@ use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
 use crate::blocks::header::{render_block_header, render_command_block_card};
+use crate::blocks::selection::{
+    StreamLineKey, StreamLineKind, StreamPoint, StreamSelection, command_display_text,
+    extract_text as extract_stream_text, line_keys as stream_line_keys,
+    select_line_at as stream_select_line_at, select_word_at as stream_select_word_at,
+    selected_cols_for_key, selection_is_valid,
+};
 use crate::completion::ghost_text::compute_ghost_text;
 use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
 use crate::components::button::toolbar_button;
@@ -53,7 +60,7 @@ use crate::layout::responsive::{
 };
 use crate::prompt::{PromptConfig, masked_password_parts};
 use crate::terminal::grid_element::{
-    GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
+    BoundsObserver, GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
 };
 use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
@@ -115,6 +122,20 @@ pub struct TerminalView {
     grid_dims: GridDimensions,
     selection: Option<GridSelection>,
     selecting: bool,
+    stream_selection: Option<StreamSelection>,
+    stream_dragging: bool,
+    stream_drag_anchor: Option<StreamPoint>,
+    composer_content_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+    composer_drag_anchor: Option<usize>,
+    composer_cols_cache: usize,
+    composer_char_advance: f32,
+    composer_first_prefix_width: f32,
+    composer_row_pitch: f32,
+    block_output_bounds: Rc<RefCell<HashMap<BlockId, Bounds<Pixels>>>>,
+    block_command_bounds: Rc<RefCell<HashMap<BlockId, Bounds<Pixels>>>>,
+    block_output_metrics: HashMap<BlockId, CellMetrics>,
+    block_command_char_advance: f32,
+    block_command_prefix_width: f32,
     focused: bool,
     focus_handle: FocusHandle,
     text_cache: Rc<RefCell<GlyphRunCache>>,
@@ -232,6 +253,20 @@ impl TerminalView {
             grid_dims,
             selection: None,
             selecting: false,
+            stream_selection: None,
+            stream_dragging: false,
+            stream_drag_anchor: None,
+            composer_content_bounds: Rc::new(RefCell::new(None)),
+            composer_drag_anchor: None,
+            composer_cols_cache: 80,
+            composer_char_advance: 8.4,
+            composer_first_prefix_width: 20.4,
+            composer_row_pitch: 25.0,
+            block_output_bounds: Rc::new(RefCell::new(HashMap::new())),
+            block_command_bounds: Rc::new(RefCell::new(HashMap::new())),
+            block_output_metrics: HashMap::new(),
+            block_command_char_advance: 8.4,
+            block_command_prefix_width: 20.4,
             focused: true,
             focus_handle: cx.focus_handle(),
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
@@ -430,6 +465,17 @@ impl TerminalView {
             cx.write_to_clipboard(ClipboardItem::new_string(selected.to_owned()));
             return;
         }
+        if let Some(selection) = self.stream_selection
+            && let Some(session) = &self.session
+        {
+            let blocks = session.blocks();
+            let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+            let text = extract_stream_text(selection, &blocks, max_cmd_chars);
+            if !text.is_empty() {
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                return;
+            }
+        }
         if let Some(sel) = self.selection {
             let text = sel.extract_text(&self.snapshot);
             if !text.is_empty() {
@@ -481,6 +527,9 @@ impl TerminalView {
         self.deferred_pty_resize = None;
         self.last_blocks_signature = None;
         self.completion_popup.dismiss();
+        self.stream_selection = None;
+        self.stream_dragging = false;
+        self.stream_drag_anchor = None;
         self.osc52_denied_banner = false;
         self.seen_blocked_osc52_reads = 0;
 
@@ -941,6 +990,21 @@ impl TerminalView {
             return;
         }
 
+        // In the non-alt-screen block stream, Ctrl+C copies an active selection instead
+        // of sending SIGINT to a running command. Raw/alternate-screen TUIs are untouched.
+        if mods.control
+            && !mods.alt
+            && !mods.shift
+            && KeyStrokeSpec::normalize_key(&event.keystroke.key) == "c"
+            && !self.snapshot.modes.alt_screen
+            && !self.is_password_mode()
+            && self.stream_selection.is_some()
+        {
+            self.copy_selection(cx);
+            cx.stop_propagation();
+            return;
+        }
+
         // Raw TUI / running-command / non-integrated passthrough mode.
         if self.snapshot.display_offset > 0
             && let Some(session) = &self.session
@@ -1131,8 +1195,15 @@ impl TerminalView {
             return true;
         }
 
-        // Ctrl+C cancels local prompt buffer AND sends SIGINT (0x03) to shell.
+        // Ctrl+C copies an active editor selection; otherwise cancels the prompt + SIGINT.
         if mods.control && !mods.alt && !mods.shift && key == "c" {
+            if self.editor.selected_text().is_some()
+                || (!self.is_password_mode() && self.stream_selection.is_some())
+            {
+                self.copy_selection(cx);
+                cx.notify();
+                return true;
+            }
             self.editor.clear();
             self.completion_popup.dismiss();
             if let Some(session) = &self.session {
@@ -1154,13 +1225,25 @@ impl TerminalView {
         if mods.control && !mods.alt {
             match key {
                 "a" if !shift => {
-                    self.editor.move_line_start(false);
+                    self.editor.select_all();
                     cx.notify();
                     return true;
                 }
                 "e" if !shift => {
                     self.editor.move_line_end(false);
                     cx.notify();
+                    return true;
+                }
+                "x" if !shift => {
+                    if let Some(text) = self.editor.cut_selection() {
+                        cx.write_to_clipboard(ClipboardItem::new_string(text));
+                        self.refresh_completions(false, cx);
+                        cx.notify();
+                    }
+                    return true;
+                }
+                "v" if !shift => {
+                    self.paste_from_clipboard(cx);
                     return true;
                 }
                 "k" if !shift => {
@@ -1196,6 +1279,28 @@ impl TerminalView {
                 "z" if shift => {
                     self.editor.redo();
                     self.refresh_completions(false, cx);
+                    cx.notify();
+                    return true;
+                }
+                "backspace" => {
+                    self.editor.delete_word_backward();
+                    self.refresh_completions(false, cx);
+                    cx.notify();
+                    return true;
+                }
+                "delete" => {
+                    self.editor.delete_word_forward();
+                    self.refresh_completions(false, cx);
+                    cx.notify();
+                    return true;
+                }
+                "home" => {
+                    self.editor.move_buffer_start(shift);
+                    cx.notify();
+                    return true;
+                }
+                "end" => {
+                    self.editor.move_buffer_end(shift);
                     cx.notify();
                     return true;
                 }
@@ -1238,6 +1343,9 @@ impl TerminalView {
                     self.completion_popup.dismiss();
                 } else {
                     self.completion_popup.dismiss();
+                    self.stream_selection = None;
+                    self.stream_dragging = false;
+                    self.stream_drag_anchor = None;
                     let cmd = self.editor.take_submission();
                     self.apply_pending_pty_resize_before_input();
                     if let Some(session) = &self.session {
@@ -1267,7 +1375,13 @@ impl TerminalView {
                 } else {
                     None
                 };
-                match self.editor.handle_vertical_key(dir, popup_open, ext) {
+                match self.editor.handle_vertical_key_with_cols(
+                    dir,
+                    popup_open,
+                    ext,
+                    Some(self.composer_cols_cache.max(16)),
+                    shift,
+                ) {
                     VerticalKeyOutcome::PopupNavigated(VerticalDirection::Up) => {
                         self.completion_popup.select_prev();
                     }
@@ -1396,6 +1510,202 @@ impl TerminalView {
         )
     }
 
+    fn composer_hit_test(&self, pos: Point<Pixels>) -> Option<usize> {
+        let bounds = (*self.composer_content_bounds.borrow())?;
+        let left: f32 = bounds.origin.x.into();
+        let top: f32 = bounds.origin.y.into();
+        let width: f32 = bounds.size.width.into();
+        let height: f32 = bounds.size.height.into();
+        let x: f32 = pos.x.into();
+        let y: f32 = pos.y.into();
+        if x < left || x > left + width || y < top || y > top + height {
+            return None;
+        }
+        let cols = self.composer_cols_cache.max(16);
+        let row_count = self.editor.wrap_lines(cols, 0).len().max(1);
+        let row = (((y - top).max(0.0) / self.composer_row_pitch.max(1.0)).floor() as usize)
+            .min(row_count.saturating_sub(1));
+        let prefix = if row == 0 {
+            self.composer_first_prefix_width
+        } else {
+            14.0
+        };
+        let col =
+            (((x - left - prefix).max(0.0)) / self.composer_char_advance.max(1.0)).floor() as usize;
+        Some(self.editor.hit_test_visual(cols, row, col))
+    }
+
+    fn stream_hit_test_exact(&self, pos: Point<Pixels>) -> Option<StreamPoint> {
+        let blocks = self.session.as_ref()?.blocks();
+        let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+        let x: f32 = pos.x.into();
+        let y: f32 = pos.y.into();
+        let output_bounds = self.block_output_bounds.borrow();
+        let command_bounds = self.block_command_bounds.borrow();
+        for block in &blocks {
+            if let Some(bounds) = command_bounds.get(&block.id) {
+                let left: f32 = bounds.origin.x.into();
+                let top: f32 = bounds.origin.y.into();
+                let width: f32 = bounds.size.width.into();
+                let height: f32 = bounds.size.height.into();
+                let text = command_display_text(block, max_cmd_chars);
+                let cell_len = display_width(&text);
+                let text_left = left + 12.0 + self.block_command_prefix_width;
+                let text_right = text_left + cell_len as f32 * self.block_command_char_advance;
+                if y >= top && y <= top + height && x >= left && x <= left + width {
+                    let slack = self.block_command_char_advance.max(8.0);
+                    if cell_len == 0 || (x >= text_left - slack && x <= text_right + slack) {
+                        let col = if cell_len == 0 {
+                            0
+                        } else {
+                            (((x - text_left).max(0.0) / self.block_command_char_advance.max(1.0))
+                                .floor() as usize)
+                                .min(cell_len - 1)
+                        };
+                        return Some(StreamPoint {
+                            block_id: block.id,
+                            kind: StreamLineKind::Command,
+                            col,
+                        });
+                    }
+                }
+            }
+            if !block.collapsed
+                && let Some(bounds) = output_bounds.get(&block.id)
+                && !block.output_rows.is_empty()
+            {
+                let left: f32 = bounds.origin.x.into();
+                let top: f32 = bounds.origin.y.into();
+                let width: f32 = bounds.size.width.into();
+                let height: f32 = bounds.size.height.into();
+                if x >= left && x <= left + width && y >= top && y <= top + height {
+                    let Some(metrics) = self.block_output_metrics.get(&block.id) else {
+                        continue;
+                    };
+                    let row = (((y - top).max(0.0) / metrics.cell_height.max(1.0)).floor()
+                        as usize)
+                        .min(block.output_rows.len() - 1);
+                    let row_len = block.output_rows[row].len();
+                    let col = if row_len == 0 {
+                        0
+                    } else {
+                        (((x - left).max(0.0) / metrics.cell_width.max(1.0)).floor() as usize)
+                            .min(row_len - 1)
+                    };
+                    return Some(StreamPoint {
+                        block_id: block.id,
+                        kind: StreamLineKind::OutputRow(row),
+                        col,
+                    });
+                }
+            }
+        }
+        None
+    }
+
+    fn stream_hit_test_nearest(&self, pos: Point<Pixels>) -> Option<StreamPoint> {
+        if let Some(point) = self.stream_hit_test_exact(pos) {
+            return Some(point);
+        }
+        let blocks = self.session.as_ref()?.blocks();
+        let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+        let y: f32 = pos.y.into();
+        let x: f32 = pos.x.into();
+        let output_bounds = self.block_output_bounds.borrow();
+        let command_bounds = self.block_command_bounds.borrow();
+        let mut best: Option<(f32, StreamPoint)> = None;
+        let mut consider = |score: f32, point: StreamPoint| {
+            if best
+                .as_ref()
+                .is_none_or(|(best_score, _)| score < *best_score)
+            {
+                best = Some((score, point));
+            }
+        };
+        for block in &blocks {
+            if let Some(bounds) = command_bounds.get(&block.id) {
+                let left: f32 = bounds.origin.x.into();
+                let top: f32 = bounds.origin.y.into();
+                let width: f32 = bounds.size.width.into();
+                let height: f32 = bounds.size.height.into();
+                let dy = if y < top {
+                    top - y
+                } else if y > top + height {
+                    y - (top + height)
+                } else {
+                    0.0
+                };
+                let dx = if x < left {
+                    left - x
+                } else if x > left + width {
+                    x - (left + width)
+                } else {
+                    0.0
+                };
+                let text = command_display_text(block, max_cmd_chars);
+                let cell_len = display_width(&text);
+                let text_left = left + 12.0 + self.block_command_prefix_width;
+                let col = if cell_len == 0 {
+                    0
+                } else {
+                    (((x - text_left).max(0.0) / self.block_command_char_advance.max(1.0)).floor()
+                        as usize)
+                        .min(cell_len - 1)
+                };
+                consider(
+                    dy * 1000.0 + dx,
+                    StreamPoint {
+                        block_id: block.id,
+                        kind: StreamLineKind::Command,
+                        col,
+                    },
+                );
+            }
+            if !block.collapsed
+                && !block.output_rows.is_empty()
+                && let Some(bounds) = output_bounds.get(&block.id)
+                && let Some(metrics) = self.block_output_metrics.get(&block.id)
+            {
+                let left: f32 = bounds.origin.x.into();
+                let top: f32 = bounds.origin.y.into();
+                let width: f32 = bounds.size.width.into();
+                let height: f32 = bounds.size.height.into();
+                let dy = if y < top {
+                    top - y
+                } else if y > top + height {
+                    y - (top + height)
+                } else {
+                    0.0
+                };
+                let dx = if x < left {
+                    left - x
+                } else if x > left + width {
+                    x - (left + width)
+                } else {
+                    0.0
+                };
+                let row = (((y - top).max(0.0) / metrics.cell_height.max(1.0)).floor() as usize)
+                    .min(block.output_rows.len() - 1);
+                let row_len = block.output_rows[row].len();
+                let col = if row_len == 0 {
+                    0
+                } else {
+                    (((x - left).max(0.0) / metrics.cell_width.max(1.0)).floor() as usize)
+                        .min(row_len - 1)
+                };
+                consider(
+                    dy * 1000.0 + dx,
+                    StreamPoint {
+                        block_id: block.id,
+                        kind: StreamLineKind::OutputRow(row),
+                        col,
+                    },
+                );
+            }
+        }
+        best.map(|(_, point)| point)
+    }
+
     fn handle_mouse_down(
         &mut self,
         event: &MouseDownEvent,
@@ -1403,10 +1713,90 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus_handle, cx);
-        if self.is_prompt_surface_active() || self.is_block_stream_active() {
+        if event.button == GpuiMouseButton::Left
+            && self.is_editor_active()
+            && let Some(offset) = self.composer_hit_test(event.position)
+        {
+            self.selection = None;
+            self.selecting = false;
+            self.stream_selection = None;
+            self.stream_dragging = false;
+            self.stream_drag_anchor = None;
+            self.caret_visible = true;
+            match event.click_count {
+                2 => {
+                    self.editor.select_word_at(offset);
+                    self.composer_drag_anchor = None;
+                }
+                3 => {
+                    self.editor.select_line_at(offset);
+                    self.composer_drag_anchor = None;
+                }
+                _ => {
+                    if event.modifiers.shift {
+                        self.editor.place_cursor(offset, true);
+                        self.composer_drag_anchor = None;
+                    } else {
+                        self.editor.place_cursor(offset, false);
+                        self.composer_drag_anchor = Some(offset);
+                    }
+                }
+            }
+            cx.notify();
+            return;
+        }
+        if self.is_block_stream_active() {
+            if event.button == GpuiMouseButton::Left {
+                self.composer_drag_anchor = None;
+                self.selecting = false;
+                let blocks = self
+                    .session
+                    .as_ref()
+                    .map(PtySession::blocks)
+                    .unwrap_or_default();
+                let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+                if let Some(point) = self.stream_hit_test_exact(event.position) {
+                    if event.click_count == 2 {
+                        self.stream_selection =
+                            stream_select_word_at(&blocks, max_cmd_chars, point);
+                        self.stream_dragging = false;
+                        self.stream_drag_anchor = None;
+                    } else if event.click_count == 3 {
+                        self.stream_selection =
+                            stream_select_line_at(&blocks, max_cmd_chars, point);
+                        self.stream_dragging = false;
+                        self.stream_drag_anchor = None;
+                    } else if event.modifiers.shift
+                        && let Some(existing) = self.stream_selection
+                    {
+                        self.stream_selection = Some(StreamSelection::new(existing.anchor, point));
+                        self.stream_dragging = false;
+                        self.stream_drag_anchor = None;
+                    } else {
+                        self.stream_selection = Some(StreamSelection::start(point));
+                        self.stream_drag_anchor = Some(point);
+                        self.stream_dragging = true;
+                    }
+                    if self.stream_selection.is_some() {
+                        self.editor.clear_selection();
+                        self.selection = None;
+                    }
+                } else {
+                    self.stream_selection = None;
+                    self.stream_dragging = false;
+                    self.stream_drag_anchor = None;
+                }
+                cx.notify();
+            }
+            return;
+        }
+        if self.is_prompt_surface_active() {
             self.selecting = false;
             return;
         }
+        self.stream_selection = None;
+        self.stream_dragging = false;
+        self.stream_drag_anchor = None;
         let (col, row) = self.pointer_to_cell(event.position);
         let modes = self.snapshot.modes;
 
@@ -1452,6 +1842,21 @@ impl TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(anchor) = self.composer_drag_anchor {
+            if let Some(offset) = self.composer_hit_test(event.position) {
+                self.editor.set_selection(anchor, offset);
+                cx.notify();
+            }
+            return;
+        }
+        if self.stream_dragging
+            && let Some(anchor) = self.stream_drag_anchor
+            && let Some(point) = self.stream_hit_test_nearest(event.position)
+        {
+            self.stream_selection = Some(StreamSelection::new(anchor, point));
+            cx.notify();
+            return;
+        }
         if self.is_prompt_surface_active() || self.is_block_stream_active() {
             return;
         }
@@ -1491,8 +1896,27 @@ impl TerminalView {
         &mut self,
         event: &MouseUpEvent,
         _window: &mut Window,
-        _cx: &mut Context<Self>,
+        cx: &mut Context<Self>,
     ) {
+        if self.composer_drag_anchor.take().is_some() {
+            return;
+        }
+        if self.stream_dragging {
+            if let Some(anchor) = self.stream_drag_anchor
+                && let Some(point) = self.stream_hit_test_nearest(event.position)
+            {
+                self.stream_selection = Some(StreamSelection::new(anchor, point));
+            }
+            if let Some(selection) = self.stream_selection
+                && selection.anchor == selection.head
+            {
+                self.stream_selection = None;
+            }
+            self.stream_dragging = false;
+            self.stream_drag_anchor = None;
+            cx.notify();
+            return;
+        }
         if self.is_prompt_surface_active() || self.is_block_stream_active() {
             self.selecting = false;
             return;
@@ -1901,6 +2325,45 @@ impl Render for TerminalView {
                 self.block_row_cache.retain(|id, _| keep.contains(id));
             }
 
+            let selectable_keys = stream_line_keys(&blocks);
+            let stream_selection = if let Some(selection) = self.stream_selection {
+                if selection_is_valid(selection, &selectable_keys) {
+                    Some(selection)
+                } else {
+                    self.stream_selection = None;
+                    self.stream_dragging = false;
+                    self.stream_drag_anchor = None;
+                    None
+                }
+            } else {
+                None
+            };
+            self.block_output_bounds.borrow_mut().clear();
+            self.block_command_bounds.borrow_mut().clear();
+            self.block_output_metrics.clear();
+            for (block, _, output_metrics) in &output_blocks {
+                self.block_output_metrics.insert(block.id, *output_metrics);
+            }
+            let cmd_font_px = self.metrics.font_size.clamp(11.0, 20.0);
+            let cmd_font = Font {
+                family: SharedString::from(active_font.clone()),
+                ..Default::default()
+            };
+            let cmd_font_id = window.text_system().resolve_font(&cmd_font);
+            let cmd_measured = f32::from(window.text_system().layout_width(
+                cmd_font_id,
+                px(cmd_font_px),
+                'M',
+            ));
+            let cmd_advance = if cmd_measured > 0.5 {
+                cmd_measured
+            } else {
+                self.metrics.cell_width * (cmd_font_px / self.metrics.font_size.max(1.0))
+            };
+            let symbol_chars = self.prompt_config.display_symbol().chars().count().max(1) as f32;
+            self.block_command_char_advance = cmd_advance;
+            self.block_command_prefix_width = (symbol_chars * cmd_advance + 6.0).max(14.0);
+
             let mut stream = div()
                 .id("warp-block-stream")
                 .flex()
@@ -1940,6 +2403,39 @@ impl Render for TerminalView {
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
                 for (block, output_rows, output_metrics) in &output_blocks {
+                    let output_bounds_slot = Rc::clone(&self.block_output_bounds);
+                    let block_id = block.id;
+                    let on_output_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
+                        output_bounds_slot.borrow_mut().insert(block_id, bounds);
+                    });
+                    let command_bounds_slot = Rc::clone(&self.block_command_bounds);
+                    let on_command_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
+                        command_bounds_slot.borrow_mut().insert(block_id, bounds);
+                    });
+                    let command_selection = stream_selection.and_then(|selection| {
+                        selected_cols_for_key(
+                            selection,
+                            &selectable_keys,
+                            StreamLineKey {
+                                block_id: block.id,
+                                kind: StreamLineKind::Command,
+                            },
+                        )
+                    });
+                    let output_selection_rows = stream_selection.map(|selection| {
+                        (0..block.output_rows.len())
+                            .map(|row| {
+                                selected_cols_for_key(
+                                    selection,
+                                    &selectable_keys,
+                                    StreamLineKey {
+                                        block_id: block.id,
+                                        kind: StreamLineKind::OutputRow(row),
+                                    },
+                                )
+                            })
+                            .collect()
+                    });
                     stream = stream.child(render_command_block_card(
                         block,
                         &self.prompt_config,
@@ -1953,6 +2449,10 @@ impl Render for TerminalView {
                         max_cmd_chars,
                         cx,
                         Self::toggle_block_collapsed,
+                        command_selection,
+                        output_selection_rows,
+                        Some(on_command_bounds),
+                        Some(on_output_bounds),
                     ));
                 }
             }
@@ -2101,11 +2601,17 @@ impl Render for TerminalView {
                     self.prompt_config.display_symbol().chars().count().max(1) as f32;
                 let prefix_width = (symbol_chars * char_advance + 6.0).max(14.0);
                 let composer_cols = composer_wrap_cols(input_box_width, char_advance, prefix_width);
+                let line_height = (font_px * std::f32::consts::GOLDEN_RATIO).round();
+                self.composer_cols_cache = composer_cols;
+                self.composer_char_advance = char_advance;
+                self.composer_first_prefix_width = prefix_width;
+                self.composer_row_pitch = line_height + 2.0;
                 let composer_width_slot = Rc::clone(&self.composer_width);
-                let on_input_bounds: crate::terminal::grid_element::BoundsObserver =
-                    Rc::new(move |bounds, _scale| {
-                        *composer_width_slot.borrow_mut() = Some(f32::from(bounds.size.width));
-                    });
+                let composer_bounds_slot = Rc::clone(&self.composer_content_bounds);
+                let on_input_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
+                    *composer_width_slot.borrow_mut() = Some(f32::from(bounds.size.width));
+                    *composer_bounds_slot.borrow_mut() = Some(bounds);
+                });
                 let composer = render_prompt_composer(
                     &self.editor,
                     &self.prompt_config,

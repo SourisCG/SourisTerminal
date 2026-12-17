@@ -278,6 +278,7 @@ pub fn render_prompt_composer(
     let preedit_text = editor.preedit();
     let font_px = font_size.clamp(10.0, 28.0);
     let caret_height = (font_px * 1.25).max(16.0);
+    let row_line_height = (font_px * std::f32::consts::GOLDEN_RATIO).round();
 
     let mut container = dock_container(theme);
     container = container.child(render_context_bar(
@@ -329,7 +330,7 @@ pub fn render_prompt_composer(
             .flex_row()
             .items_center()
             .gap(px(6.0))
-            .min_h(px(caret_height));
+            .min_h(px(caret_height.max(row_line_height)));
         empty_row = empty_row.child(
             div()
                 .text_color(prompt_color)
@@ -345,7 +346,11 @@ pub fn render_prompt_composer(
         let last_idx = wrapped.len().saturating_sub(1);
         let has_preedit = preedit_text.is_some();
         for (idx, row) in wrapped.iter().enumerate() {
-            let mut line_div = div().flex().flex_row().items_center();
+            let mut line_div = div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .min_h(px(row_line_height));
             if idx == 0 {
                 line_div = line_div.child(
                     div()
@@ -398,6 +403,20 @@ pub fn render_prompt_composer(
                 row.text.as_str()
             };
 
+            let row_selection = if has_preedit {
+                None
+            } else {
+                selection_range.and_then(|(sel_start, sel_end)| {
+                    let clipped_start = row_abs_start.max(sel_start);
+                    let clipped_end = row_abs_end.min(sel_end);
+                    if clipped_start < clipped_end {
+                        Some((clipped_start - row_abs_start, clipped_end - row_abs_start))
+                    } else {
+                        None
+                    }
+                })
+            };
+
             let mut emitted_caret = false;
             if row_tokens.is_empty() {
                 if rel_cursor.is_some() {
@@ -407,36 +426,49 @@ pub fn render_prompt_composer(
             } else {
                 for (kind, t_start, t_end) in row_tokens {
                     let color = token_color(kind, theme);
-                    let seg = &row_text[t_start..t_end];
-                    let abs_start = row_abs_start + t_start;
-                    let abs_end = row_abs_start + t_end;
-                    let is_selected =
-                        selection_range.is_some_and(|(s, e)| abs_start < e && abs_end > s);
-                    let paint_seg = |s: String| {
+                    let mut cuts = vec![t_start, t_end];
+                    if let Some(c_pos) = rel_cursor
+                        && c_pos > t_start
+                        && c_pos < t_end
+                    {
+                        cuts.push(c_pos);
+                    }
+                    if let Some((sel_start, sel_end)) = row_selection {
+                        for boundary in [sel_start, sel_end] {
+                            if boundary > t_start && boundary < t_end {
+                                cuts.push(boundary);
+                            }
+                        }
+                    }
+                    cuts.sort_unstable();
+                    cuts.dedup();
+                    for pair in cuts.windows(2) {
+                        let seg_start = pair[0];
+                        let seg_end = pair[1];
+                        if seg_start >= seg_end
+                            || !row_text.is_char_boundary(seg_start)
+                            || !row_text.is_char_boundary(seg_end)
+                        {
+                            continue;
+                        }
+                        if rel_cursor == Some(seg_start) && !emitted_caret {
+                            line_div = line_div.child(caret());
+                            emitted_caret = true;
+                        }
+                        let is_selected = row_selection.is_some_and(|(sel_start, sel_end)| {
+                            seg_start < sel_end && seg_end > sel_start
+                        });
                         let mut el = div().flex_none().text_color(color);
                         if is_selected {
                             el = el.bg(theme.selection);
                         }
-                        el.child(s)
-                    };
-                    if let Some(c_pos) = rel_cursor
-                        && !emitted_caret
-                        && c_pos >= t_start
-                        && c_pos <= t_end
-                    {
-                        let local = floor_char_boundary(seg, c_pos - t_start);
-                        let (before, after) = seg.split_at(local);
-                        if !before.is_empty() {
-                            line_div = line_div.child(paint_seg(before.to_owned()));
-                        }
-                        line_div = line_div.child(caret());
-                        emitted_caret = true;
-                        if !after.is_empty() {
-                            line_div = line_div.child(paint_seg(after.to_owned()));
-                        }
-                    } else {
-                        line_div = line_div.child(paint_seg(seg.to_owned()));
+                        line_div =
+                            line_div.child(el.child(row_text[seg_start..seg_end].to_owned()));
                     }
+                }
+                if !emitted_caret && rel_cursor == Some(row_text.len()) {
+                    line_div = line_div.child(caret());
+                    emitted_caret = true;
                 }
             }
 

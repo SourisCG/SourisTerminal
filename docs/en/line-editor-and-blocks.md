@@ -13,12 +13,12 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - **Strict activation guard**: `editor_active()` is `true` **only** when state is `PromptReady`, integration markers were observed, and the alternate screen buffer is inactive.
 - **Prompt capture & A→C hiding**: Styled cells rendered between `133;A` and `133;B` are captured for display in the custom composer/block header while the underlying A→C rows are masked (`hidden_by_prompt_overlay`) so the shell echo is not duplicated.
 - **Blocks**: `CommandBlockList` records each command's sanitized text, CWD, captured prompt, start timestamp, elapsed duration, exit code (`Succeeded`, `Failed(code)`, `CompletedUnknown`), and output row span. Block headers render localized exit badges, durations, and one-click Copy Command controls.
-- **Cancellation & EOF**: Pressing `Ctrl+C` at the prompt clears the local buffer, cancels pending submission, and sends `0x03` to the shell. Pressing `Ctrl+D` with an empty buffer forwards `0x04` (EOF).
+- **Cancellation & EOF**: Pressing `Ctrl+C` at the prompt copies an active input/stream selection when present; otherwise it clears the local buffer, cancels pending submission, and sends `0x03` to the shell. Pressing `Ctrl+D` with an empty buffer forwards `0x04` (EOF).
 
 ## Pure-Rust Line Editor (`crates/line-editor`)
 
 `LineEditor` has zero GPUI dependencies and supports:
-- Unicode grapheme-cluster editing (`unicode-segmentation`), word boundaries, and selection.
+- Unicode grapheme-cluster editing (`unicode-segmentation`), word boundaries, selection, mouse hit-testing in visual wrapped rows, double-click word selection, triple-click line selection, cut/copy/paste, and `Ctrl+A` select-all scoped strictly to the active prompt editor.
 - Local bounded undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`).
 - Emacs kill ring (`Ctrl+K`, `Ctrl+U`, `Ctrl+W`, `Ctrl+Y` yank, `Alt+Y` yank-pop).
 - Terminal cell-width wrapping (`unicode-width`, CJK double-width, combining marks, ZWJ emoji) and IME preedit composition.
@@ -29,7 +29,7 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 `LineEditor::handle_vertical_key` implements classic shell Up/Down recency navigation:
 1. **Popup priority**: When the completion popup is open, **Up/Down** always navigate popup suggestions and never modify the prompt via history.
 2. **Empty buffer or unmodified recalled entry**: Pressing **Up** loads older commands ordered by recency (`last_used_at` DESC, deduplicated). Pressing **Down** steps toward newer entries and restores the empty buffer after stepping past the most recent command.
-3. **Manual typing or edited recall**: Once the user types manually or edits a recalled command, **Up/Down** stop navigating history — moving the cursor across lines in multiline input or acting as a no-op in single-line input.
+3. **Manual typing or edited recall**: Once the user types manually or edits a recalled command, **Up/Down** stop navigating history — moving the cursor across logical lines and visual wrapped rows (`Shift+↑/↓` extends selection) or acting as a no-op when the buffer fits on one row.
 4. **Persistence & fallback**: Uses persistent SQLite recency queries when history is enabled (Phase 5) and automatically falls back to in-memory `SessionHistory` with identical semantics when persistent history is disabled.
 
 
@@ -38,7 +38,7 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - The active terminal pane acquires keyboard focus after the first frame and on tab/pane changes, clicks, and closing Settings. `render` never mutates focus.
 - The prompt editor forwards every unhandled key to GPUI's text/IME pipeline instead of dropping it, and `EntityInputHandler` implements selection-aware UTF-16 ranges and preedit commits.
 - Application shortcuts come from the configurable `keymap` in `config.toml`. Raw TUI mode only honors bindings marked `active_in_raw_mode`; standard single-modifier TUI keys (`Ctrl+C`, `Ctrl+D`, `Ctrl+Z`, etc.) are never captured.
-- Mouse, wheel, and selection events are routed only to the raw terminal grid; prompt/block surfaces never leak mouse events to the PTY.
+- Mouse, wheel, and selection events for the raw grid are routed only while not in prompt/block mode; selecting output/commands in the block stream or text in the prompt composer never leaks mouse events to the PTY. Input shortcuts (`Ctrl+A/C/X/V`, `Shift+arrows`, word deletion, visual Up/Down) are handled only inside `handle_editor_key_down`; raw/alternate-screen TUIs such as opencode keep receiving those keys unchanged.
 
 
 ## Unified Warp-Style Surface
@@ -52,7 +52,7 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 
 ## Warp-Style Block Stream, Bottom Dock & Password Mode
 
-- Normal shell sessions render a virtualized, scrollable **command block stream**: each block shows a context header (`cwd`, Git branch, duration, exit status, copy/collapse actions), the highlighted command line, and ANSI-styled output. While a command runs, its output rows are captured live in small streaming batches (`~24 ms`/40 fps cap) and finalized on `OSC 133;D`; large outputs are bounded with a localized truncation notice. Alternate-screen TUIs always use the raw native grid.
+- Normal shell sessions render a virtualized, scrollable **command block stream**: each block shows a context header (`cwd`, Git branch, duration, exit status, copy/collapse actions), the highlighted command line, and ANSI-styled output. While a command runs, its output rows are captured live in small streaming batches (`~24 ms`/40 fps cap) and finalized on `OSC 133;D`; large outputs are bounded with a localized truncation notice. Alternate-screen TUIs always use the raw native grid. Dragging with the mouse selects partial command/output text across multiple blocks (double-click word, triple-click line, `Shift+click` extend); `Ctrl+C`/`Ctrl+Shift+C` copies the active selection, including selection of the composer input.
 - The bottom command dock is **full-width and flat** (top border only, no floating margins, rounded card, or shadow). It stays docked in normal shell mode: active editor in `PromptReady`, a disabled “Running…” state while commands execute, and the masked password field when a password prompt is detected.
 - The context strip shows the shortened `cwd` and, when inside a Git repository, **only the branch name** (or short detached hash) read directly from `.git/HEAD`/worktree metadata without spawning `git`.
 - **Password prompts** (`sudo`, `su`, `passwd`, `ssh`, `git`, `gpg`, English/Spanish/common prompts) outside alt-screen switch the dock into masked password mode: input is shown as `*`, supports editing/IME/paste/backspace/`Ctrl+U`/`Ctrl+W`, submits with `Enter`, cancels with `Ctrl+C`, is never written into the grid/history/blocks/logs, and cannot be copied to the clipboard.

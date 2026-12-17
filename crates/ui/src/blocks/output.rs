@@ -12,7 +12,7 @@ use souris_terminal_core::engine::{
     CellSnapshot, CellStyleSnapshot, GridSnapshot, UnderlineStyleKind,
 };
 
-use crate::terminal::grid_element::resolve_cell_colors;
+use crate::terminal::grid_element::{BoundsObserver, resolve_cell_colors};
 use crate::terminal::metrics::CellMetrics;
 use crate::terminal::text_cache::{GlyphRunCache, ShapedRunKey, hsla_to_rgba_u32};
 use crate::theme::Theme;
@@ -24,6 +24,8 @@ pub struct BlockOutputElement {
     font_family: String,
     metrics: CellMetrics,
     text_cache: Rc<RefCell<GlyphRunCache>>,
+    selection_rows: Option<Vec<Option<(usize, usize)>>>,
+    on_bounds: Option<BoundsObserver>,
 }
 
 impl std::fmt::Debug for BlockOutputElement {
@@ -42,6 +44,8 @@ impl BlockOutputElement {
         font_family: String,
         metrics: CellMetrics,
         text_cache: Rc<RefCell<GlyphRunCache>>,
+        selection_rows: Option<Vec<Option<(usize, usize)>>>,
+        on_bounds: Option<BoundsObserver>,
     ) -> Self {
         Self {
             rows,
@@ -49,6 +53,8 @@ impl BlockOutputElement {
             font_family,
             metrics,
             text_cache,
+            selection_rows,
+            on_bounds,
         }
     }
 }
@@ -83,11 +89,14 @@ impl Element for BlockOutputElement {
         &mut self,
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
-        _bounds: Bounds<Pixels>,
+        bounds: Bounds<Pixels>,
         _request_layout: &mut Self::RequestLayoutState,
-        _window: &mut Window,
+        window: &mut Window,
         _cx: &mut App,
     ) -> Self::PrepaintState {
+        if let Some(observer) = &self.on_bounds {
+            observer(bounds, window.scale_factor());
+        }
     }
 
     fn paint(
@@ -113,15 +122,27 @@ impl Element for BlockOutputElement {
         for (row_idx, row) in self.rows.iter().enumerate() {
             let row_y = origin_y + row_idx as f32 * cell_h;
 
-            // Background runs.
+            // Background runs (selection highlight replaces cell background).
+            let row_selection = self
+                .selection_rows
+                .as_ref()
+                .and_then(|rows| rows.get(row_idx))
+                .copied()
+                .flatten();
             let mut bg_start = 0usize;
             let mut bg_color = None;
             for (col_idx, cell) in row.iter().enumerate() {
                 if cell.wide_spacer {
                     continue;
                 }
-                let (_, bg) = resolve_cell_colors(cell.style, &self.theme);
-                let color = (bg != self.theme.background).then_some(bg);
+                let selected =
+                    row_selection.is_some_and(|(start, end)| col_idx >= start && col_idx <= end);
+                let color = if selected {
+                    Some(self.theme.selection)
+                } else {
+                    let (_, bg) = resolve_cell_colors(cell.style, &self.theme);
+                    (bg != self.theme.background).then_some(bg)
+                };
                 if color != bg_color {
                     if let Some(color) = bg_color {
                         paint_quad(

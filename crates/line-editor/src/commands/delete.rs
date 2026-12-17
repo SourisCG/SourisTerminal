@@ -49,6 +49,13 @@ pub fn delete_forward(editor: &mut LineEditor) -> bool {
 
 /// Deletes from the cursor backward to the previous word boundary and saves to the kill ring.
 pub fn delete_word_backward(editor: &mut LineEditor) -> bool {
+    if editor.has_nonempty_selection() {
+        editor.push_undo_snapshot();
+        editor.cancel_history_browsing();
+        editor.delete_selection_inner();
+        editor.last_action_was_yank = None;
+        return true;
+    }
     let start = editor.buffer.prev_word_boundary(editor.cursor.byte_offset);
     if start == editor.cursor.byte_offset {
         return false;
@@ -58,6 +65,28 @@ pub fn delete_word_backward(editor: &mut LineEditor) -> bool {
     editor.selection = None;
     let removed = editor.buffer.remove_range(start, editor.cursor.byte_offset);
     editor.cursor.byte_offset = start;
+    editor.kill_ring.push(removed);
+    editor.last_action_was_yank = None;
+    true
+}
+
+/// Deletes from the cursor forward to the next word boundary and saves to the kill ring.
+pub fn delete_word_forward(editor: &mut LineEditor) -> bool {
+    if editor.has_nonempty_selection() {
+        editor.push_undo_snapshot();
+        editor.cancel_history_browsing();
+        editor.delete_selection_inner();
+        editor.last_action_was_yank = None;
+        return true;
+    }
+    let end = editor.buffer.next_word_boundary(editor.cursor.byte_offset);
+    if end <= editor.cursor.byte_offset {
+        return false;
+    }
+    editor.push_undo_snapshot();
+    editor.cancel_history_browsing();
+    editor.selection = None;
+    let removed = editor.buffer.remove_range(editor.cursor.byte_offset, end);
     editor.kill_ring.push(removed);
     editor.last_action_was_yank = None;
     true

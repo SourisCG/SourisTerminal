@@ -13,12 +13,12 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - **Guardia estricta de activación**: `editor_active()` devuelve `true` **únicamente** en estado `PromptReady`, con integración detectada y sin pantalla alterna.
 - **Captura de prompt y ocultado A→C**: Las celdas estilizadas entre `133;A` y `133;B` se capturan para mostrarlas en la cabecera propia mientras las filas A→C subyacentes se ocultan (`hidden_by_prompt_overlay`) para evitar eco duplicado.
 - **Bloques**: `CommandBlockList` registra texto saneado, CWD, prompt capturado, hora de inicio, duración, código de salida (`Succeeded`, `Failed(code)`, `CompletedUnknown`) y rango de filas de salida. Las cabeceras muestran badges localizados de salida, duración y botón de copiar comando.
-- **Cancelación y EOF**: `Ctrl+C` en el prompt limpia el buffer local, cancela el envío pendiente y envía `0x03` al shell. `Ctrl+D` con buffer vacío reenvía `0x04` (EOF).
+- **Cancelación y EOF**: `Ctrl+C` en el prompt copia la selección activa del input/stream si existe; si no, limpia el buffer local, cancela el envío pendiente y envía `0x03` al shell. `Ctrl+D` con buffer vacío reenvía `0x04` (EOF).
 
 ## Editor de línea en Rust puro (`crates/line-editor`)
 
 `LineEditor` no depende de GPUI e incluye:
-- Edición por graphemes Unicode (`unicode-segmentation`), movimiento por palabras y selección.
+- Edición por graphemes Unicode (`unicode-segmentation`), movimiento por palabras, selección, hit-testing de ratón en filas envueltas, selección de palabra con doble clic, línea con triple clic, cortar/copiar/pegar y `Ctrl+A` para seleccionar todo exclusivamente en el editor activo.
 - Pila local acotada de undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`).
 - Kill ring estilo Emacs (`Ctrl+K`, `Ctrl+U`, `Ctrl+W`, `Ctrl+Y` yank, `Alt+Y` yank-pop).
 - Wrapping por ancho de celdas (`unicode-width`, CJK doble ancho, marcas combinadas, emoji ZWJ) y preedit IME.
@@ -29,7 +29,7 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 `LineEditor::handle_vertical_key` implementa el comportamiento clásico de shell por recencia:
 1. **Prioridad del popup**: Si el popup de autocompletado está abierto, **↑/↓** navegan las sugerencias del popup y nunca disparan el historial.
 2. **Buffer vacío o entrada recuperada sin editar**: **↑** carga comandos anteriores por recencia (`last_used_at` DESC, deduplicado). **↓** avanza hacia entradas más recientes y al pasar la más reciente restaura el buffer vacío.
-3. **Texto manual o entrada editada**: En cuanto el usuario escribe manualmente o modifica una entrada recuperada, **↑/↓** dejan de navegar el historial (mueven el cursor entre líneas en multilínea o no hacen nada en línea simple).
+3. **Texto manual o entrada editada**: En cuanto el usuario escribe manualmente o modifica una entrada recuperada, **↑/↓** dejan de navegar el historial (mueven el cursor entre líneas lógicas y filas envueltas visualmente; `Shift+↑/↓` extiende la selección) o no hacen nada si el buffer cabe en una fila.
 4. **Persistencia y fallback**: Usa consultas de recientes del historial SQLite cuando está habilitado (Fase 5) y recurre automáticamente a `SessionHistory` en memoria con la misma semántica cuando el historial persistente está desactivado.
 
 
@@ -38,7 +38,7 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - El panel de terminal activo adquiere el foco de teclado tras el primer frame y en cambios de pestaña/panel, clics y al cerrar Ajustes. `render` nunca modifica el foco.
 - El editor del prompt reenvía toda tecla no gestionada al pipeline de texto/IME de GPUI en lugar de descartarla, y `EntityInputHandler` implementa rangos UTF-16 con selección y commits de preedit.
 - Los atajos de la aplicación provienen del `keymap` configurable en `config.toml`. El modo TUI raw solo respeta bindings marcados `active_in_raw_mode`; las teclas estándar de TUI con un solo modificador (`Ctrl+C`, `Ctrl+D`, `Ctrl+Z`, etc.) nunca se capturan.
-- Los eventos de ratón, rueda y selección se enrutan solo al grid raw del terminal; las superficies de prompt/bloques nunca filtran eventos de ratón al PTY.
+- Los eventos de ratón, rueda y selección del grid raw se enrutan solo fuera del modo prompt/bloques; seleccionar salida/comandos del stream o texto del compositor nunca filtra eventos de ratón al PTY. Los atajos de edición (`Ctrl+A/C/X/V`, `Shift+flechas`, borrado por palabra, ↑/↓ visual) se gestionan solo en `handle_editor_key_down`; las TUI raw/de pantalla alterna como opencode siguen recibiendo esas teclas sin cambios.
 
 
 ## Superficie unificada estilo Warp
@@ -52,7 +52,7 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 
 ## Stream de bloques estilo Warp, dock inferior y modo contraseña
 
-- Las sesiones de shell normales renderizan un **stream virtualizado y desplazable de bloques de comando**: cada bloque muestra una cabecera de contexto (`cwd`, rama Git, duración, estado de salida y acciones copiar/colapsar), la línea de comando resaltada y la salida con estilos ANSI. Mientras el comando corre, sus filas de salida se capturan en vivo por lotes pequeños (límite ~24 ms / 40 fps) y se finalizan en `OSC 133;D`; las salidas grandes se acotan con aviso localizado de truncado. Las TUI de pantalla alterna siempre usan el grid nativo raw.
+- Las sesiones de shell normales renderizan un **stream virtualizado y desplazable de bloques de comando**: cada bloque muestra una cabecera de contexto (`cwd`, rama Git, duración, estado de salida y acciones copiar/colapsar), la línea de comando resaltada y la salida con estilos ANSI. Mientras el comando corre, sus filas de salida se capturan en vivo por lotes pequeños (límite ~24 ms / 40 fps) y se finalizan en `OSC 133;D`; las salidas grandes se acotan con aviso localizado de truncado. Las TUI de pantalla alterna siempre usan el grid nativo raw. Arrastrar con el ratón selecciona texto parcial de comandos/salidas entre varios bloques (doble clic palabra, triple clic línea, `Shift+clic` extiende); `Ctrl+C`/`Ctrl+Shift+C` copia la selección activa, incluida la del input del compositor.
 - El dock inferior de comandos es **de ancho completo y plano** (solo borde superior, sin márgenes flotantes, tarjeta redondeada ni sombra). Permanece acoplado en modo shell normal: editor activo en `PromptReady`, estado “Ejecutando…” deshabilitado mientras corren comandos y campo de contraseña enmascarado cuando se detecta un prompt de contraseña.
 - La franja de contexto muestra el `cwd` acortado y, dentro de un repositorio Git, **solo el nombre de la rama** (o hash corto en detached HEAD) leído directamente de `.git/HEAD`/worktrees sin lanzar `git`.
 - Los **prompts de contraseña** (`sudo`, `su`, `passwd`, `ssh`, `git`, `gpg`, inglés/español/comunes) fuera de pantalla alterna cambian el dock a modo contraseña enmascarado: la entrada se muestra con `*`, admite edición/IME/pegar/backspace/`Ctrl+U`/`Ctrl+W`, se envía con `Enter`, se cancela con `Ctrl+C`, nunca se escribe en el grid/historial/bloques/logs y no se puede copiar al portapapeles.

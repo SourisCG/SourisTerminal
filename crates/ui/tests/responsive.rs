@@ -2,9 +2,10 @@ use std::time::{Duration, Instant};
 
 use souris_ui::components::scrollbar::compute_scrollbar_geometry;
 use souris_ui::layout::responsive::{
-    ResizeCoalescer, TabDensity, ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout,
-    fit_tab_widths, header_char_budget, tab_drag_swap_target, tab_natural_width,
-    tab_title_char_budget, tab_wheel_step,
+    ResizeCoalescer, TAB_INACTIVE_MAX_WIDTH, TAB_MAX_WIDTH, TAB_MIN_WIDTH, TabDensity,
+    ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout, fit_tab_widths,
+    header_char_budget, tab_drag_swap_target, tab_natural_width, tab_title_char_budget,
+    tab_wheel_step, tab_width_for_title_width,
 };
 use souris_ui::panes::splits::{
     LayoutRect, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, PaneId, SplitAxis, SplitNode,
@@ -140,7 +141,7 @@ fn pty_resize_is_deferred_only_when_prompt_grid_is_hidden() {
 fn chrome_style_tab_widths_flex_between_min_and_max_and_truncate_dynamically() {
     let full = compute_tab_bar_layout(900.0, 3);
     assert_eq!(full.density, TabDensity::Full);
-    assert_eq!(full.tab_width, 160.0);
+    assert_eq!(full.tab_width, TAB_MAX_WIDTH);
     let compact = compute_tab_bar_layout(450.0, 4);
     assert_eq!(compact.density, TabDensity::Compact);
     assert!(compact.tab_width >= 84.0 && compact.tab_width <= 220.0);
@@ -162,10 +163,26 @@ fn compact_content_aware_tab_widths_avoid_oversized_short_titles() {
     let short = tab_natural_width(6, 7.0);
     let long = tab_natural_width(80, 7.0);
     assert!((84.0..=120.0).contains(&short));
-    assert_eq!(long, 160.0);
+    assert_eq!(long, TAB_INACTIVE_MAX_WIDTH);
     let fitted = fit_tab_widths(800.0, &[short, short], false);
     assert_eq!(fitted, vec![short, short]);
     let squeezed = fit_tab_widths(320.0, &[short, short, short], true);
     assert!(squeezed.iter().all(|w| *w >= 84.0 && *w <= short));
     assert!(squeezed.iter().sum::<f32>() <= 320.0);
+}
+
+#[test]
+fn chrome_like_long_title_fits_preserve_compact_widths_and_favor_active_tab() {
+    let active = tab_width_for_title_width(240.0, true);
+    let inactive = tab_width_for_title_width(240.0, false);
+    assert_eq!(active, TAB_MAX_WIDTH);
+    assert_eq!(inactive, TAB_INACTIVE_MAX_WIDTH);
+
+    let roomy = fit_tab_widths(900.0, &[active, inactive, inactive], false);
+    assert_eq!(roomy, vec![active, inactive, inactive]);
+
+    let squeezed = fit_tab_widths(400.0, &[active, inactive, inactive], false);
+    assert!(squeezed.iter().all(|width| *width >= TAB_MIN_WIDTH));
+    assert!(squeezed[0] > squeezed[1]);
+    assert!(squeezed.iter().sum::<f32>() <= 400.0 + 0.05);
 }

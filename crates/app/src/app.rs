@@ -65,7 +65,7 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
     };
     let i18n = I18n::new(locale_override)?;
     let theme_preset = ThemePreset::from_id(&cfg.theme);
-    let window_title = i18n.t(MessageId::AppTitle);
+    let window_title = cfg.window_title();
 
     let shell_program = match &cfg.shell {
         Some(shell) if !shell.trim().is_empty() => shell.clone(),

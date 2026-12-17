@@ -53,7 +53,7 @@ use crate::components::scrollbar::{compute_overflow_scrollbar_geometry, render_s
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{
     ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout, fit_tab_widths,
-    tab_wheel_step, tab_width_for_title_width,
+    tab_title_truncated, tab_wheel_step, tab_width_for_title_width,
 };
 use crate::panes::splits::{
     LayoutRect, MAX_SPLIT_RATIO, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, MIN_SPLIT_RATIO, PaneId,
@@ -61,9 +61,10 @@ use crate::panes::splits::{
 };
 use crate::panes::tabs::{TabId, TabManager, TabState, hidden_tab_indices, visible_tab_window};
 use crate::tab_strip::{
-    AnimatedStrip, StripRect, StripTransition, TAB_CLOSE_DURATION, TAB_CLOSE_SIZE,
-    TAB_CONTENT_PADDING_X, TAB_ICON_SIZE, TAB_ITEM_HEIGHT, TAB_ITEM_TOP, TAB_MOTION_DURATION,
-    TAB_STRIP_HEIGHT, ease_out_cubic, lerp_strip_rect, tab_drag_insertion_index,
+    AnimatedStrip, StripRect, StripTransition, TAB_ACCENT_DOT_SIZE, TAB_APPEAR_DURATION,
+    TAB_CLOSE_DURATION, TAB_CLOSE_SIZE, TAB_CONTENT_GAP, TAB_CONTENT_PADDING_X, TAB_ICON_SIZE,
+    TAB_ITEM_HEIGHT, TAB_ITEM_TOP, TAB_ITEMS_START_X, TAB_MOTION_DURATION, TAB_STRIP_HEIGHT,
+    TAB_STRIP_INSET_X, ease_out_cubic, lerp_strip_rect, tab_drag_insertion_index,
     tab_silhouette_background,
 };
 use crate::tab_title::{MAX_TAB_TITLE_CHARS, normalize_custom_tab_title, resolve_tab_title};
@@ -181,7 +182,7 @@ impl Render for TabDragGhost {
                     .items_center()
                     .w_full()
                     .h_full()
-                    .gap(px(6.0))
+                    .gap(px(TAB_CONTENT_GAP))
                     .px(px(TAB_CONTENT_PADDING_X))
                     .text_size(px(12.0))
                     .text_color(self.theme.foreground)
@@ -260,6 +261,31 @@ fn strip_motion_id(key: StripItemKey, generation: u64) -> u64 {
     hasher.finish()
 }
 
+struct TabTitleTooltip {
+    title: String,
+    theme: Theme,
+}
+
+impl Render for TabTitleTooltip {
+    fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let viewport = window.viewport_size();
+        let vw = f32::from(viewport.width);
+        let max_width = (vw * 0.4).clamp(180.0, 420.0).min((vw - 24.0).max(140.0));
+        div()
+            .max_w(px(max_width))
+            .px(px(9.0))
+            .py(px(6.0))
+            .rounded(px(6.0))
+            .bg(self.theme.surface_elevated)
+            .border_1()
+            .border_color(self.theme.border)
+            .shadow_xl()
+            .text_size(px(12.0))
+            .text_color(self.theme.foreground)
+            .child(self.title.clone())
+    }
+}
+
 struct SplitDragGhost;
 
 impl Render for SplitDragGhost {
@@ -283,6 +309,8 @@ pub struct SourisRootView {
     theme: Theme,
     options: RootViewOptions,
     tabs: TabManager,
+    applied_window_title: Option<String>,
+    settling_tabs: Vec<TabId>,
     panes: HashMap<PaneId, Entity<TerminalView>>,
     split_container_bounds: Rc<RefCell<SplitBoundsMap>>,
     pane_subscriptions: HashMap<PaneId, gpui::Subscription>,
@@ -377,6 +405,8 @@ impl SourisRootView {
             theme,
             options,
             tabs,
+            applied_window_title: None,
+            settling_tabs: Vec::new(),
             panes,
             split_container_bounds: Rc::new(RefCell::new(HashMap::new())),
             pane_subscriptions,
@@ -1077,7 +1107,10 @@ impl SourisRootView {
         cx: &mut Context<Self>,
     ) {
         let cwd = self.new_terminal_cwd(mode, cx);
-        let (_tab_id, pane_id) = self.tabs.add_tab();
+        let (tab_id, pane_id) = self.tabs.add_tab();
+        if !self.settling_tabs.contains(&tab_id) {
+            self.settling_tabs.push(tab_id);
+        }
         let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
         entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
         self.subscribe_pane(pane_id, &entity, cx);
@@ -1087,6 +1120,32 @@ impl SourisRootView {
         self.tab_overflow_open = false;
         self.focus_active_pane(window, cx);
         cx.notify();
+        cx.spawn(async move |this, cx| {
+            let deadline = Instant::now() + Duration::from_millis(1_500);
+            loop {
+                let timer = cx.background_executor().timer(Duration::from_millis(120));
+                timer.await;
+                let keep_going = this.update(cx, |view, cx| {
+                    if !view.settling_tabs.contains(&tab_id) {
+                        return false;
+                    }
+                    let ready = view.panes.get(&pane_id).is_some_and(|pane| {
+                        matches!(pane.read(cx).prompt_state(), Some(PromptState::PromptReady))
+                    });
+                    if ready || Instant::now() >= deadline {
+                        view.settling_tabs.retain(|id| *id != tab_id);
+                        cx.notify();
+                        false
+                    } else {
+                        true
+                    }
+                });
+                if !matches!(keep_going, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     /// Splits the currently focused pane horizontally or vertically.
@@ -1868,11 +1927,13 @@ impl SourisRootView {
         if self.dragging_tab.is_some() && !cx.has_active_drag() {
             self.dragging_tab = None;
         }
+        let live_tab_ids: Vec<TabId> = self.tabs.tabs().iter().map(|tab| tab.id).collect();
+        self.settling_tabs.retain(|id| live_tab_ids.contains(id));
         let active_idx = self.tabs.active_index();
         let multi_tab = self.tabs.tabs().len() > 1;
         let total_tab_count = self.tabs.tabs().len();
         let total_view_tabs = total_tab_count + usize::from(self.settings_open);
-        let tabs_budget = (tab_bar_budget - 40.0).max(84.0);
+        let tabs_budget = (tab_bar_budget - 60.0).max(84.0);
         let tab_layout = compute_tab_bar_layout(tabs_budget, total_view_tabs);
         let visible_tabs = tab_layout.visible_tabs.max(1).min(total_tab_count);
         let (start_tab, end_tab) = visible_tab_window(total_tab_count, active_idx, visible_tabs);
@@ -1909,6 +1970,7 @@ impl SourisRootView {
             tab: TabState,
             raw_title: String,
             renaming_draft: Option<String>,
+            measured_title_width: f32,
             natural_width: f32,
         }
         let mut entries: Vec<VisibleTabRender> = Vec::new();
@@ -1931,12 +1993,14 @@ impl SourisRootView {
                 None => raw_title.clone(),
             };
             let measured = measure_text(&measure_source);
+            let is_active = !self.settings_active && idx == active_idx;
             entries.push(VisibleTabRender {
                 idx,
                 tab: tab.clone(),
                 raw_title,
                 renaming_draft,
-                natural_width: tab_width_for_title_width(measured),
+                measured_title_width: measured,
+                natural_width: tab_width_for_title_width(measured, is_active),
             });
         }
         let natural_widths: Vec<f32> = entries.iter().map(|entry| entry.natural_width).collect();
@@ -1944,7 +2008,7 @@ impl SourisRootView {
             fit_tab_widths(tabs_budget, &natural_widths, !hidden_indices.is_empty());
 
         let mut targets: Vec<(StripItemKey, StripRect)> = Vec::new();
-        let mut cursor_x = 4.0_f32;
+        let mut cursor_x = TAB_ITEMS_START_X;
         for (entry, width) in entries.iter().zip(fitted_widths.iter().copied()) {
             let rect = StripRect::new(cursor_x, width);
             targets.push((StripItemKey::Tab(entry.tab.id), rect));
@@ -1953,7 +2017,8 @@ impl SourisRootView {
         let settings_label = self.i18n.t(MessageId::SettingsTitle);
         let has_settings = self.settings_open;
         if has_settings {
-            let width = tab_width_for_title_width(measure_text(&settings_label));
+            let width =
+                tab_width_for_title_width(measure_text(&settings_label), self.settings_active);
             let rect = StripRect::new(cursor_x, width);
             targets.push((StripItemKey::Settings, rect));
             cursor_x += width;
@@ -1975,9 +2040,14 @@ impl SourisRootView {
 
         self.visible_tab_ids = entries.iter().map(|entry| entry.tab.id).collect();
         let target_rects: HashMap<StripItemKey, StripRect> = targets.iter().copied().collect();
+        let settling_ids = self.settling_tabs.clone();
         let motions: HashMap<StripItemKey, StripTransition> = self
             .tab_animator
-            .prepare(Instant::now(), &targets)
+            .prepare_with_snap(Instant::now(), &targets, |key| match key {
+                StripItemKey::Tab(id) => settling_ids.contains(id),
+                StripItemKey::NewTab => !settling_ids.is_empty(),
+                StripItemKey::Settings | StripItemKey::Overflow => false,
+            })
             .into_iter()
             .collect();
 
@@ -2020,6 +2090,23 @@ impl SourisRootView {
                         cx.notify();
                     }
                 }),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top(px(0.0))
+                    .left(px(TAB_STRIP_INSET_X))
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .child(
+                        div()
+                            .w(px(TAB_ACCENT_DOT_SIZE))
+                            .h(px(TAB_ACCENT_DOT_SIZE))
+                            .flex_none()
+                            .rounded(px(TAB_ACCENT_DOT_SIZE * 0.5))
+                            .bg(self.theme.accent),
+                    ),
             );
 
         for entry in entries {
@@ -2033,12 +2120,17 @@ impl SourisRootView {
             let is_hovered = self.hovered_tab == Some(tab_id);
             let is_dragging = self.dragging_tab == Some(tab_id);
             let is_renaming = entry.renaming_draft.is_some();
+            let is_settling = self.settling_tabs.contains(&tab_id);
             let tab_bg = if is_dragging {
-                self.theme.surface.opacity(0.32)
+                self.theme
+                    .background
+                    .blend(self.theme.surface.opacity(0.32))
             } else if is_active {
                 self.theme.surface_elevated
             } else if is_hovered {
-                self.theme.surface_elevated.opacity(0.72)
+                self.theme
+                    .background
+                    .blend(self.theme.surface_elevated.opacity(0.72))
             } else {
                 self.theme.surface
             };
@@ -2081,6 +2173,8 @@ impl SourisRootView {
                     .flex_none()
                     .into_any_element()
             };
+            let is_truncated =
+                !is_renaming && tab_title_truncated(entry.measured_title_width, target.width);
             let content = if is_dragging {
                 div().relative().w_full().h_full().into_any_element()
             } else {
@@ -2093,12 +2187,38 @@ impl SourisRootView {
                         .child(format!("{draft}▏"))
                         .into_any_element()
                 } else {
-                    div()
+                    let mut title_box = div()
+                        .relative()
+                        .flex()
                         .flex_1()
                         .min_w(px(0.0))
-                        .truncate()
-                        .child(entry.raw_title.clone())
-                        .into_any_element()
+                        .h_full()
+                        .items_center()
+                        .overflow_hidden()
+                        .child(
+                            div()
+                                .w_full()
+                                .min_w(px(0.0))
+                                .whitespace_nowrap()
+                                .overflow_hidden()
+                                .child(entry.raw_title.clone()),
+                        );
+                    if is_truncated {
+                        title_box = title_box.child(
+                            div()
+                                .absolute()
+                                .top(px(0.0))
+                                .right(px(0.0))
+                                .w(px(18.0))
+                                .h_full()
+                                .bg(gpui::linear_gradient(
+                                    90.0,
+                                    gpui::linear_color_stop(tab_bg.opacity(0.0), 0.0),
+                                    gpui::linear_color_stop(tab_bg, 1.0),
+                                )),
+                        );
+                    }
+                    title_box.into_any_element()
                 };
                 div()
                     .relative()
@@ -2107,7 +2227,7 @@ impl SourisRootView {
                     .items_center()
                     .w_full()
                     .h_full()
-                    .gap(px(6.0))
+                    .gap(px(TAB_CONTENT_GAP))
                     .px(px(TAB_CONTENT_PADDING_X))
                     .text_size(px(12.0))
                     .text_color(if is_active || is_hovered {
@@ -2198,13 +2318,35 @@ impl SourisRootView {
                         }
                     }));
             }
+            if is_truncated && !is_dragging {
+                let tooltip_title = entry.raw_title.clone();
+                let tooltip_theme = self.theme.clone();
+                tab_inner = tab_inner
+                    .hoverable_tooltip(move |_window, cx| {
+                        let title = tooltip_title.clone();
+                        let theme = tooltip_theme.clone();
+                        cx.new(|_| TabTitleTooltip { title, theme }).into()
+                    })
+                    .tooltip_show_delay(Duration::from_millis(320));
+            }
+            let tab_child = if is_settling {
+                tab_inner
+                    .with_animation(
+                        ("tab-appear", tab_id.0),
+                        Animation::new(TAB_APPEAR_DURATION).with_easing(ease_out_cubic),
+                        |element, delta| element.opacity(delta),
+                    )
+                    .into_any_element()
+            } else {
+                tab_inner.into_any_element()
+            };
             let base = div()
                 .absolute()
                 .top(px(0.0))
                 .h_full()
                 .left(px(target.x))
                 .w(px(target.width))
-                .child(tab_inner);
+                .child(tab_child);
             tab_strip = tab_strip.child(wrap_item(StripItemKey::Tab(tab_id), base, target));
         }
 
@@ -2263,7 +2405,7 @@ impl SourisRootView {
                         .items_center()
                         .w_full()
                         .h_full()
-                        .gap(px(6.0))
+                        .gap(px(TAB_CONTENT_GAP))
                         .px(px(TAB_CONTENT_PADDING_X))
                         .text_size(px(12.0))
                         .text_color(if is_active || is_hovered {
@@ -2408,7 +2550,7 @@ impl SourisRootView {
                         .items_center()
                         .w_full()
                         .h_full()
-                        .gap(px(6.0))
+                        .gap(px(TAB_CONTENT_GAP))
                         .px(px(TAB_CONTENT_PADDING_X))
                         .text_size(px(12.0))
                         .text_color(self.theme.foreground)
@@ -3025,12 +3167,17 @@ fn format_key_stroke(stroke: &KeyStrokeSpec) -> String {
 
 impl Render for SourisRootView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let window_title = self.prompt.display_name().to_owned();
+        if self.applied_window_title.as_deref() != Some(window_title.as_str()) {
+            window.set_window_title(&window_title);
+            self.applied_window_title = Some(window_title);
+        }
         let viewport = window.viewport_size();
         let viewport_w: f32 = viewport.width.into();
         let viewport_h: f32 = viewport.height.into();
         let breakpoint = classify_breakpoint(viewport_w);
-        let tab_bar_budget = (viewport_w - 280.0).max(160.0);
-        let tabs_budget = (tab_bar_budget - 40.0).max(84.0);
+        let tab_bar_budget = (viewport_w - 240.0).max(160.0);
+        let tabs_budget = (tab_bar_budget - 60.0).max(84.0);
         let total_view_tabs = self.tabs.tabs().len() + usize::from(self.settings_open);
         let tab_layout = compute_tab_bar_layout(tabs_budget, total_view_tabs);
 

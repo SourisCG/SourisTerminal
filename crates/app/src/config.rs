@@ -102,6 +102,12 @@ impl AppConfig {
         Self::config_dir().map(|dir| dir.join("config.toml"))
     }
 
+    /// Returns the OS window title, which follows the configured profile name
+    /// (`Souris` by default) rather than a separate hardcoded app title.
+    pub fn window_title(&self) -> String {
+        self.prompt.clone().sanitized().display_name().to_owned()
+    }
+
     /// Parses configuration from a TOML string and clamps out-of-range values.
     pub fn from_toml_str(input: &str) -> Result<Self, ConfigError> {
         let mut cfg: Self = toml::from_str(input)?;

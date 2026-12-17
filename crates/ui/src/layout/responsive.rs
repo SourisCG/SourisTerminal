@@ -49,14 +49,16 @@ pub struct TabBarLayout {
 /// Solves how many tabs fit in `available_width` and at what density (`Full`, `Compact`, `Overflow`).
 /// Compact default tab minimum width (logical px).
 pub const TAB_MIN_WIDTH: f32 = 84.0;
-/// Maximum natural content-aware tab width (logical px); avoids oversized tabs.
-pub const TAB_MAX_WIDTH: f32 = 160.0;
+/// Maximum natural width for the active Chrome-style tab (logical px).
+pub const TAB_MAX_WIDTH: f32 = 220.0;
+/// Maximum natural width for inactive tabs (keeps long names compact like Chrome/Warp).
+pub const TAB_INACTIVE_MAX_WIDTH: f32 = 180.0;
 /// Width reserved for the overflow pill.
 pub const TAB_OVERFLOW_BADGE_WIDTH: f32 = 44.0;
 /// Horizontal gap between Chrome-style tabs (they sit flush against each other).
 pub const TAB_GAP: f32 = 0.0;
 /// Fixed horizontal chrome around a tab title (icon, close slot, and padding).
-pub const TAB_CHROME_WIDTH: f32 = 68.0;
+pub const TAB_CHROME_WIDTH: f32 = 56.0;
 
 pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarLayout {
     let max_tab_width = TAB_MAX_WIDTH;
@@ -113,13 +115,20 @@ pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarL
 }
 
 /// Computes a compact content-aware tab width from measured title text width.
-pub fn tab_width_for_title_width(title_width: f32) -> f32 {
+/// The active tab may claim more room (Chrome/Warp-style) while inactive long
+/// titles stay more compact.
+pub fn tab_width_for_title_width(title_width: f32, active: bool) -> f32 {
     let measured = if title_width.is_finite() && title_width > 0.0 {
         title_width
     } else {
         0.0
     };
-    (measured + TAB_CHROME_WIDTH).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH)
+    let max_width = if active {
+        TAB_MAX_WIDTH
+    } else {
+        TAB_INACTIVE_MAX_WIDTH
+    };
+    (measured + TAB_CHROME_WIDTH).clamp(TAB_MIN_WIDTH, max_width)
 }
 
 /// Computes a compact content-aware tab width from title character count and glyph advance.
@@ -129,11 +138,13 @@ pub fn tab_natural_width(title_chars: usize, char_advance: f32) -> f32 {
     } else {
         7.0
     };
-    tab_width_for_title_width(title_chars as f32 * advance)
+    tab_width_for_title_width(title_chars as f32 * advance, false)
 }
 
-/// Fits visible tab widths into `available_width`, preserving compact short tabs
-/// and shrinking long ones evenly when space is tight.
+/// Fits visible tab widths into `available_width`. When everything fits, each
+/// compact content-aware width is preserved; under pressure, only the extra
+/// width above `TAB_MIN_WIDTH` is reduced proportionally so longer/active tabs
+/// shrink more than short ones (Chrome-style compression).
 pub fn fit_tab_widths(
     available_width: f32,
     natural_widths: &[f32],
@@ -149,11 +160,44 @@ pub fn fit_tab_widths(
         0.0
     };
     let usable = (available_width - gaps - overflow).max(0.0);
-    let share = (usable / natural_widths.len() as f32).max(TAB_MIN_WIDTH);
-    natural_widths
+    let desired: Vec<f32> = natural_widths
         .iter()
-        .map(|width| width.clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH).min(share))
+        .map(|width| {
+            let finite = if width.is_finite() {
+                *width
+            } else {
+                TAB_MIN_WIDTH
+            };
+            finite.clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH)
+        })
+        .collect();
+    let desired_sum: f32 = desired.iter().sum();
+    if desired_sum <= usable + 0.01 {
+        return desired;
+    }
+    let min_total = desired.len() as f32 * TAB_MIN_WIDTH;
+    if usable <= min_total + 0.01 {
+        return vec![TAB_MIN_WIDTH; desired.len()];
+    }
+    let reducible: f32 = desired.iter().map(|width| width - TAB_MIN_WIDTH).sum();
+    if reducible <= 0.001 {
+        return desired;
+    }
+    let ratio = ((desired_sum - usable) / reducible).clamp(0.0, 1.0);
+    desired
+        .iter()
+        .map(|width| (width - (width - TAB_MIN_WIDTH) * ratio).max(TAB_MIN_WIDTH))
         .collect()
+}
+
+/// Width available for the title text inside a tab of `tab_width`.
+pub fn tab_title_available_width(tab_width: f32) -> f32 {
+    (tab_width - TAB_CHROME_WIDTH).max(0.0)
+}
+
+/// Returns whether a measured title needs ellipsis/tooltip at `tab_width`.
+pub fn tab_title_truncated(measured_title_width: f32, tab_width: f32) -> bool {
+    measured_title_width > tab_title_available_width(tab_width) + 0.5
 }
 
 /// Character budget for a tab title at `tab_width` logical pixels (approx. ellipsis-safe).

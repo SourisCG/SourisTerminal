@@ -74,3 +74,20 @@ fn masked_password_parts_place_caret_at_unicode_cursor_position() {
     let cursor = "aé".len();
     assert_eq!(masked_password_parts(unicode, cursor), (2, 1));
 }
+
+#[test]
+fn prompt_display_name_drives_window_title_profile() {
+    assert_eq!(PromptConfig::default().sanitized().display_name(), "Souris");
+    let custom = PromptConfig {
+        name: "  Mi Terminal  ".to_owned(),
+        ..PromptConfig::default()
+    }
+    .sanitized();
+    assert_eq!(custom.display_name(), "Mi Terminal");
+    let empty = PromptConfig {
+        name: "   ".to_owned(),
+        ..PromptConfig::default()
+    }
+    .sanitized();
+    assert_eq!(empty.display_name(), DEFAULT_PROMPT_NAME);
+}

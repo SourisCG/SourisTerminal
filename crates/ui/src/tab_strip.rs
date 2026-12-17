@@ -22,15 +22,27 @@ pub const TAB_FOOT: f32 = 6.0;
 /// Rounded top corner radius of a tab shape.
 pub const TAB_RADIUS: f32 = 10.0;
 /// Horizontal padding inside the tab content row.
-pub const TAB_CONTENT_PADDING_X: f32 = 12.0;
+pub const TAB_CONTENT_PADDING_X: f32 = 9.0;
+/// Gap between icon, title, and close slot inside a tab.
+pub const TAB_CONTENT_GAP: f32 = 4.0;
 /// Width of the favicon/icon slot inside a tab.
 pub const TAB_ICON_SIZE: f32 = 14.0;
 /// Width of the close button/hit area inside a tab.
-pub const TAB_CLOSE_SIZE: f32 = 18.0;
+pub const TAB_CLOSE_SIZE: f32 = 16.0;
+/// Left inset of the accent dot at the start of the tab strip.
+pub const TAB_STRIP_INSET_X: f32 = 4.0;
+/// Diameter of the accent dot at the start of the tab strip.
+pub const TAB_ACCENT_DOT_SIZE: f32 = 8.0;
+/// Gap between the strip accent dot and the first tab.
+pub const TAB_ACCENT_DOT_GAP: f32 = 6.0;
+/// X position where the first tab starts (after the strip accent dot).
+pub const TAB_ITEMS_START_X: f32 = TAB_STRIP_INSET_X + TAB_ACCENT_DOT_SIZE + TAB_ACCENT_DOT_GAP;
 /// Duration of tab open/close/width/reorder motion.
 pub const TAB_MOTION_DURATION: Duration = Duration::from_millis(180);
 /// Duration of the closing-tab collapse ghost.
 pub const TAB_CLOSE_DURATION: Duration = Duration::from_millis(160);
+/// Subtle fade-in for newly created tabs (their geometric width snaps).
+pub const TAB_APPEAR_DURATION: Duration = Duration::from_millis(90);
 
 /// Horizontal position and width of a strip item in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -119,6 +131,22 @@ impl<K: Eq + Hash + Copy> AnimatedStrip<K> {
         now: Instant,
         targets: &[(K, StripRect)],
     ) -> Vec<(K, StripTransition)> {
+        self.prepare_with_snap(now, targets, |_| false)
+    }
+
+    /// Like [`Self::prepare`], but keys matching `snap` apply their new target
+    /// immediately without interpolation. This is used while a freshly opened
+    /// tab's shell is still settling its title so repeated title/cwd updates do
+    /// not cascade animations across the strip.
+    pub fn prepare_with_snap<F>(
+        &mut self,
+        now: Instant,
+        targets: &[(K, StripRect)],
+        snap: F,
+    ) -> Vec<(K, StripTransition)>
+    where
+        F: Fn(&K) -> bool,
+    {
         let first_layout = !self.initialized;
         let active_keys: std::collections::HashSet<K> =
             targets.iter().map(|(key, _)| *key).collect();
@@ -129,7 +157,33 @@ impl<K: Eq + Hash + Copy> AnimatedStrip<K> {
         for &(key, target) in targets {
             let previous_target = self.targets.get(&key).copied();
             let existing = self.transitions.get(&key).copied();
-            let transition = if previous_target == Some(target) {
+            let snap_key = !first_layout && snap(&key);
+            let transition = if snap_key {
+                if let Some(previous) = existing {
+                    if previous_target == Some(target) && previous.from == previous.to {
+                        previous
+                    } else {
+                        let transition = StripTransition {
+                            from: target,
+                            to: target,
+                            generation: previous.generation,
+                            started_at: now,
+                        };
+                        self.transitions.insert(key, transition);
+                        transition
+                    }
+                } else {
+                    let generation = self.alloc_generation();
+                    let transition = StripTransition {
+                        from: target,
+                        to: target,
+                        generation,
+                        started_at: now,
+                    };
+                    self.transitions.insert(key, transition);
+                    transition
+                }
+            } else if previous_target == Some(target) {
                 match existing {
                     Some(transition) => transition,
                     None => {
@@ -152,7 +206,7 @@ impl<K: Eq + Hash + Copy> AnimatedStrip<K> {
                         .map(|transition| transition.rect_at(now))
                         .unwrap_or(previous)
                 } else {
-                    // Newly appearing tab/control grows from its left anchor.
+                    // Newly appearing regular control grows from its left anchor.
                     StripRect::new(target.x, 0.0)
                 };
                 let generation = self.alloc_generation();

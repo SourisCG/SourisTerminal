@@ -164,3 +164,27 @@ start_directory = "home"
     let reparsed = AppConfig::from_toml_str(&roundtrip).unwrap();
     assert_eq!(reparsed.terminal, parsed.terminal);
 }
+
+#[test]
+fn window_title_follows_prompt_profile_name() {
+    let cfg = AppConfig::default();
+    assert_eq!(cfg.window_title(), "Souris");
+
+    let custom = AppConfig::from_toml_str(
+        r#"
+[prompt]
+name = "  Mi Terminal  "
+"#,
+    )
+    .unwrap();
+    assert_eq!(custom.window_title(), "Mi Terminal");
+
+    let empty = AppConfig::from_toml_str(
+        r#"
+[prompt]
+name = "   "
+"#,
+    )
+    .unwrap();
+    assert_eq!(empty.window_title(), "Souris");
+}

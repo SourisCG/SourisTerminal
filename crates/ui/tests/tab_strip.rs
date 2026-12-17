@@ -1,6 +1,9 @@
 use std::time::{Duration, Instant};
 
-use souris_ui::layout::responsive::{TAB_MAX_WIDTH, TAB_MIN_WIDTH, tab_width_for_title_width};
+use souris_ui::layout::responsive::{
+    TAB_INACTIVE_MAX_WIDTH, TAB_MAX_WIDTH, TAB_MIN_WIDTH, tab_title_truncated,
+    tab_width_for_title_width,
+};
 use souris_ui::tab_strip::{
     AnimatedStrip, StripRect, TAB_MOTION_DURATION, ease_out_cubic, lerp_strip_rect,
     tab_drag_insertion_index,
@@ -116,8 +119,95 @@ fn easing_lerp_and_drag_insertion_helpers_are_monotonic() {
 
 #[test]
 fn measured_title_widths_clamp_to_compact_chrome_bounds() {
-    assert_eq!(tab_width_for_title_width(0.0), TAB_MIN_WIDTH);
-    assert_eq!(tab_width_for_title_width(10_000.0), TAB_MAX_WIDTH);
-    let medium = tab_width_for_title_width(48.0);
-    assert!(medium > TAB_MIN_WIDTH && medium < TAB_MAX_WIDTH);
+    assert_eq!(tab_width_for_title_width(0.0, false), TAB_MIN_WIDTH);
+    assert_eq!(
+        tab_width_for_title_width(10_000.0, false),
+        TAB_INACTIVE_MAX_WIDTH
+    );
+    assert_eq!(tab_width_for_title_width(10_000.0, true), TAB_MAX_WIDTH);
+    let medium = tab_width_for_title_width(48.0, false);
+    assert!(medium > TAB_MIN_WIDTH && medium < TAB_INACTIVE_MAX_WIDTH);
+    assert!(tab_title_truncated(300.0, 160.0));
+    assert!(!tab_title_truncated(40.0, 160.0));
+}
+
+#[test]
+fn settling_new_tab_snaps_width_changes_without_restarting_motion() {
+    let mut strip = AnimatedStrip::<u8>::default();
+    let start = Instant::now();
+    let _ = strip.prepare(
+        start,
+        &[
+            (1, StripRect::new(18.0, 100.0)),
+            (2, StripRect::new(118.0, 30.0)),
+        ],
+    );
+
+    let created = start + Duration::from_millis(30);
+    let first = strip.prepare_with_snap(
+        created,
+        &[
+            (1, StripRect::new(18.0, 100.0)),
+            (9, StripRect::new(118.0, 140.0)),
+            (2, StripRect::new(268.0, 30.0)),
+        ],
+        |key| matches!(key, 9 | 2),
+    );
+    let new_tab = first
+        .iter()
+        .find(|(key, _)| *key == 9)
+        .map(|(_, motion)| *motion)
+        .unwrap();
+    assert_eq!(new_tab.from, StripRect::new(118.0, 140.0));
+    assert_eq!(new_tab.to, StripRect::new(118.0, 140.0));
+    let motion_generation = new_tab.generation;
+
+    // Title/cwd updates during shell startup snap while preserving the element ID.
+    let updated_at = created + Duration::from_millis(40);
+    let updated = strip.prepare_with_snap(
+        updated_at,
+        &[
+            (1, StripRect::new(18.0, 100.0)),
+            (9, StripRect::new(118.0, 176.0)),
+            (2, StripRect::new(304.0, 30.0)),
+        ],
+        |key| matches!(key, 9 | 2),
+    );
+    let snapped = updated
+        .iter()
+        .find(|(key, _)| *key == 9)
+        .map(|(_, motion)| *motion)
+        .unwrap();
+    assert_eq!(snapped.from, StripRect::new(118.0, 176.0));
+    assert_eq!(snapped.to, StripRect::new(118.0, 176.0));
+    assert_eq!(snapped.generation, motion_generation);
+    assert_eq!(
+        strip.rect_at(&9, updated_at),
+        Some(StripRect::new(118.0, 176.0))
+    );
+    let plus = updated
+        .iter()
+        .find(|(key, _)| *key == 2)
+        .map(|(_, motion)| *motion)
+        .unwrap();
+    assert_eq!(plus.from, plus.to);
+
+    // Once settled, subsequent title changes animate normally.
+    let settled_at = updated_at + Duration::from_millis(60);
+    let settled = strip.prepare(
+        settled_at,
+        &[
+            (1, StripRect::new(18.0, 100.0)),
+            (9, StripRect::new(118.0, 200.0)),
+            (2, StripRect::new(328.0, 30.0)),
+        ],
+    );
+    let animated = settled
+        .iter()
+        .find(|(key, _)| *key == 9)
+        .map(|(_, motion)| *motion)
+        .unwrap();
+    assert_eq!(animated.from, StripRect::new(118.0, 176.0));
+    assert_eq!(animated.to, StripRect::new(118.0, 200.0));
+    assert_ne!(animated.generation, motion_generation);
 }

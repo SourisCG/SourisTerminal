@@ -14,6 +14,7 @@ use crate::candidate::CompletionCandidate;
 use crate::context::CompletionContext;
 use crate::ranking::combine_and_rank;
 use crate::shell::ShellContext;
+use crate::sources::branches::BranchCompleter;
 use crate::sources::executables::ExecutableIndex;
 use crate::sources::history::query_history;
 use crate::sources::paths::PathCompleter;
@@ -64,7 +65,7 @@ pub struct CompletionEngine {
     worker_tx: Option<Sender<WorkerMsg>>,
     worker_thread: Option<JoinHandle<()>>,
     // Shared fallback for direct synchronous evaluation (tests & benches).
-    sync_state: Mutex<(PathCompleter, ExecutableIndex)>,
+    sync_state: Mutex<(PathCompleter, ExecutableIndex, BranchCompleter)>,
 }
 
 impl std::fmt::Debug for CompletionEngine {
@@ -101,7 +102,11 @@ impl CompletionEngine {
             latest_generation,
             worker_tx: Some(tx),
             worker_thread: Some(worker_thread),
-            sync_state: Mutex::new((PathCompleter::new(), ExecutableIndex::new())),
+            sync_state: Mutex::new((
+                PathCompleter::new(),
+                ExecutableIndex::new(),
+                BranchCompleter::new(),
+            )),
         }
     }
 
@@ -144,7 +149,8 @@ impl CompletionEngine {
         let ctx = CompletionContext::parse(line, cursor_byte);
         let hist = query_history(&self.history, &ctx, limit);
         let (specs, _) = query_specs_for(&self.registry, &ctx, shell);
-        let candidates = combine_and_rank(&ctx, hist, specs, Vec::new(), Vec::new(), limit);
+        let candidates =
+            combine_and_rank(&ctx, hist, Vec::new(), specs, Vec::new(), Vec::new(), limit);
         let ghost_suffix = candidates
             .first()
             .and_then(|c| c.ghost_suffix(&ctx.raw_prefix));
@@ -162,8 +168,8 @@ impl CompletionEngine {
             .sync_state
             .lock()
             .expect("completion sync lock poisoned");
-        let (paths, execs) = &mut *guard;
-        evaluate_full(&self.history, &self.registry, paths, execs, req)
+        let (paths, execs, branches) = &mut *guard;
+        evaluate_full(&self.history, &self.registry, paths, execs, branches, req)
     }
 
     /// Submits a cancellable background query (including debounced filesystem & PATH scan).
@@ -230,6 +236,7 @@ fn spawn_worker(
         .spawn(move || {
             let mut paths = PathCompleter::new();
             let mut execs = ExecutableIndex::new();
+            let mut branches = BranchCompleter::new();
 
             while let Ok(msg) = rx.recv() {
                 let (mut req, mut reply) = match msg {
@@ -262,7 +269,14 @@ fn spawn_worker(
                     continue;
                 }
 
-                let response = evaluate_full(&history, &registry, &mut paths, &mut execs, &req);
+                let response = evaluate_full(
+                    &history,
+                    &registry,
+                    &mut paths,
+                    &mut execs,
+                    &mut branches,
+                    &req,
+                );
                 if req.generation == latest_generation.load(Ordering::Acquire) {
                     let _ = reply.send(response);
                 }
@@ -276,11 +290,13 @@ fn evaluate_full(
     registry: &SpecRegistry,
     path_completer: &mut PathCompleter,
     exec_index: &mut ExecutableIndex,
+    branch_completer: &mut BranchCompleter,
     req: &CompletionRequest,
 ) -> CompletionResponse {
     let ctx = CompletionContext::parse(&req.line, req.cursor_byte);
     let hist_items = query_history(history, &ctx, req.limit);
     let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
+    let branch_result = branch_completer.query(&req.cwd, &ctx, req.limit);
 
     let looks_like_url = ctx.current_word.contains("://");
     let word_bytes = ctx.current_word.as_bytes();
@@ -291,7 +307,9 @@ fn evaluate_full(
         || ctx.current_word.starts_with('.')
         || ctx.current_word.starts_with("~/")
         || has_windows_drive_prefix;
-    let wants_paths = !looks_like_url && (hint.files || hint.directories_only || explicit_path);
+    let wants_paths = !looks_like_url
+        && !branch_result.branch_position
+        && (hint.files || hint.directories_only || explicit_path);
 
     let path_items = if wants_paths {
         path_completer.query(&req.cwd, &ctx, hint.directories_only)
@@ -307,7 +325,13 @@ fn evaluate_full(
         };
 
     let candidates = combine_and_rank(
-        &ctx, hist_items, spec_items, path_items, exec_items, req.limit,
+        &ctx,
+        hist_items,
+        branch_result.candidates,
+        spec_items,
+        path_items,
+        exec_items,
+        req.limit,
     );
     let ghost_suffix = candidates
         .first()

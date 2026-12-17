@@ -4,6 +4,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CandidateSource {
     History,
+    GitBranch,
     Spec,
     Path,
     Executable,
@@ -13,6 +14,7 @@ pub enum CandidateSource {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CandidateKind {
     History,
+    Branch,
     Subcommand,
     Flag,
     Path,

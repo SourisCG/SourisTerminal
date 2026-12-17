@@ -21,6 +21,9 @@ pub use engine::{
     CompletionEngine, CompletionRequest, CompletionResponse, DEFAULT_COMPLETION_LIMIT,
 };
 pub use shell::{ShellContext, ShellFlavor, ShellPlatform};
+pub use sources::branches::{
+    BranchCompleter, BranchCompletionResult, GitBranchArgContext, git_branch_argument_context,
+};
 pub use spec::loader::{SpecLoadError, load_spec_file, parse_spec_str};
 pub use spec::registry::SpecRegistry;
 pub use spec::schema::{

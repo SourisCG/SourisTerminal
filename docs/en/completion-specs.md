@@ -4,10 +4,11 @@
 
 ## Completion Sources & Ranking
 
-`crates/completion` combines four sources on a cancellable background worker (`AtomicU64` generation per keystroke + `20 ms` filesystem debounce), with an instant zero-I/O in-memory fast path for history and specs:
+`crates/completion` combines five sources on a cancellable background worker (`AtomicU64` generation per keystroke + `20 ms` filesystem debounce), with an instant zero-I/O in-memory fast path for history and specs:
 
 1. **Command History**: Exact literal prefix up to cursor, ordered by `usage_count DESC, last_used_at DESC` (no fuzzy matching). Always ranked first in command position.
 2. **JSON v1 Specs**: Nested subcommands, flags (`-f`, `--flag`), and typed arguments (`none`, `string`, `file`, `directory`, `executable`, `choice`) scored via `nucleo-matcher`.
+   - **Git Branches** (dynamic source): in branch-argument positions for `git checkout`, `switch`, `merge`, `rebase`, `cherry-pick`, `reset`, `branch -d/-D/-m/-M/-c/-C/--delete/--move/--copy/--set-upstream-to` and ref commands, reports cached local and remote branches read from `.git` refs/`packed-refs` (`HEAD`, loose refs, worktrees). Current/local branches rank ahead of remotes; fuzzy scoring uses `nucleo-matcher`; generic path completion is suppressed in branch position (routes still complete after `checkout --`). New-branch forms (`checkout -b`, `switch -c`) do not suggest existing branches. For `git switch`, a unique remote-only branch inserts its local tracking name; other ref-taking commands insert the full `origin/branch` ref.
 3. **Filesystem Paths**: Non-recursive bounded directory listing (max 512 entries, short-TTL cache, symlink-loop safe, hidden-file `.` filter, `~/` expansion, Windows WSL `\\wsl.localhost\<distro>\...` UNC mapping). Paths are only suggested when a spec declares a `file`/`directory` argument or the current token is an explicit path (`/`, `\`, `.`, `./`, `~/`, `C:\`); unknown commands never fall back to listing the current directory.
 4. **PATH Executables**: Cached `PATH` scan respecting Unix `+x` bits and Windows `PATHEXT` (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), scored via `nucleo-matcher`.
 

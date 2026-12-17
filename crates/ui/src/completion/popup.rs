@@ -178,6 +178,7 @@ pub fn should_auto_open(line: &str, candidates: &[CompletionCandidate]) -> bool 
         matches!(
             c.kind,
             CandidateKind::History
+                | CandidateKind::Branch
                 | CandidateKind::Subcommand
                 | CandidateKind::Flag
                 | CandidateKind::Choice
@@ -191,6 +192,7 @@ pub fn should_auto_open(line: &str, candidates: &[CompletionCandidate]) -> bool 
 pub fn localized_kind_label(kind: CandidateKind, i18n: &I18n) -> String {
     match kind {
         CandidateKind::History => i18n.t(MessageId::CompletionKindHistory),
+        CandidateKind::Branch => i18n.t(MessageId::CompletionKindBranch),
         CandidateKind::Subcommand | CandidateKind::Choice => i18n.t(MessageId::CompletionKindSpec),
         CandidateKind::Flag => i18n.t(MessageId::CompletionKindFlag),
         CandidateKind::Path => i18n.t(MessageId::CompletionKindPath),

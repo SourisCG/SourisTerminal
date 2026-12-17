@@ -27,7 +27,9 @@ use souris_line_editor::session_history::RecencyHistorySource;
 use souris_line_editor::wrap::display_width;
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
 use souris_shell_integration::{IntegrationInstall, ShellKind};
-use souris_terminal_core::blocks::{BlockId, BlockStatus, natural_content_cols};
+use souris_terminal_core::blocks::{
+    BlockId, BlockStatus, GitBranch, list_git_branches, natural_content_cols, resolve_git_repo,
+};
 use souris_terminal_core::engine::GridSnapshot;
 use souris_terminal_core::input::key::{encode_focus_event, encode_key};
 use souris_terminal_core::input::mouse::{
@@ -40,7 +42,7 @@ use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
-use crate::blocks::header::{render_block_header, render_command_block_card};
+use crate::blocks::header::{render_block_header, render_command_block_card, truncate_header_text};
 use crate::blocks::selection::{
     StreamLineKey, StreamLineKind, StreamPoint, StreamSelection, command_display_text,
     extract_text as extract_stream_text, line_keys as stream_line_keys,
@@ -61,6 +63,10 @@ use crate::editor::scroll::{
 };
 use crate::editor::view::{
     composer_wrap_cols, render_password_composer, render_prompt_composer, render_running_dock,
+};
+use crate::git_branch::{
+    BranchPopupAnchor, BranchPopupState, anchor_from_bounds, branch_switch_command,
+    compute_branch_popup_placement, git_shell_kind_for_pane, render_branch_popup,
 };
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
@@ -149,6 +155,8 @@ pub struct TerminalView {
     stream_dragging: bool,
     stream_drag_anchor: Option<StreamPoint>,
     context_menu: Option<ContextMenuState>,
+    git_branch_popup: BranchPopupState,
+    branch_pill_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
     composer_scroll_handle: ScrollHandle,
     composer_follow_state: Option<(usize, usize, usize, usize)>,
     composer_content_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
@@ -287,6 +295,8 @@ impl TerminalView {
             stream_dragging: false,
             stream_drag_anchor: None,
             context_menu: None,
+            git_branch_popup: BranchPopupState::default(),
+            branch_pill_bounds: Rc::new(RefCell::new(None)),
             composer_scroll_handle: ScrollHandle::new(),
             composer_follow_state: None,
             composer_content_bounds: Rc::new(RefCell::new(None)),
@@ -567,6 +577,7 @@ impl TerminalView {
         self.stream_dragging = false;
         self.stream_drag_anchor = None;
         self.context_menu = None;
+        self.git_branch_popup.dismiss();
         self.composer_follow_state = None;
         self.composer_scroll_handle
             .set_offset(point(px(0.0), px(0.0)));
@@ -698,6 +709,11 @@ impl TerminalView {
             }
         } else if blocks_changed {
             self.last_blocks_signature = Some(blocks_signature);
+            cx.notify();
+        }
+
+        if self.git_branch_popup.open && !self.is_editor_active() {
+            self.git_branch_popup.dismiss();
             cx.notify();
         }
 
@@ -994,6 +1010,70 @@ impl TerminalView {
                 return;
             }
         }
+        if self.git_branch_popup.open && self.is_editor_active() {
+            let key = normalized_context_key.as_str();
+            if key == "escape" {
+                self.git_branch_popup.dismiss();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if !mods.control && !mods.alt && !mods.platform {
+                match key {
+                    "enter" | "return" => {
+                        if let Some(branch) = self.git_branch_popup.selected_branch().cloned() {
+                            self.switch_to_git_branch(&branch, cx);
+                        } else {
+                            self.git_branch_popup.dismiss();
+                            cx.notify();
+                        }
+                    }
+                    "up" => {
+                        self.git_branch_popup.select_prev();
+                        cx.notify();
+                    }
+                    "down" => {
+                        self.git_branch_popup.select_next();
+                        cx.notify();
+                    }
+                    "backspace" => {
+                        self.git_branch_popup.pop_filter_char();
+                        cx.notify();
+                    }
+                    "space" => {
+                        self.git_branch_popup.push_filter_char(' ');
+                        cx.notify();
+                    }
+                    "tab" => {}
+                    _ => {
+                        let ch = event
+                            .keystroke
+                            .key_char
+                            .as_deref()
+                            .and_then(|text| {
+                                let mut chars = text.chars();
+                                match (chars.next(), chars.next()) {
+                                    (Some(ch), None) if !ch.is_control() => Some(ch),
+                                    _ => None,
+                                }
+                            })
+                            .or_else(|| {
+                                let mut chars = event.keystroke.key.chars();
+                                match (chars.next(), chars.next()) {
+                                    (Some(ch), None) if !ch.is_control() && ch != ' ' => Some(ch),
+                                    _ => None,
+                                }
+                            });
+                        if let Some(ch) = ch {
+                            self.git_branch_popup.push_filter_char(ch);
+                        }
+                        cx.notify();
+                    }
+                }
+                cx.stop_propagation();
+                return;
+            }
+        }
         let stroke =
             KeyStrokeSpec::from_parts(mods.control, mods.shift, mods.alt, &event.keystroke.key);
         let editor_active = self.is_editor_active();
@@ -1234,6 +1314,206 @@ impl TerminalView {
                 true
             }
         }
+    }
+
+    fn render_git_branch_pill(&self, branch: &str, cx: &mut Context<Self>) -> AnyElement {
+        let bounds_slot = Rc::clone(&self.branch_pill_bounds);
+        let on_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
+            *bounds_slot.borrow_mut() = Some(bounds);
+        });
+        let is_open = self.git_branch_popup.open;
+        div()
+            .id("git-branch-pill")
+            .relative()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(4.0))
+            .px(px(6.0))
+            .py(px(1.0))
+            .rounded(px(4.0))
+            .bg(if is_open {
+                self.theme.selection
+            } else {
+                self.theme.surface_elevated
+            })
+            .text_color(if is_open {
+                self.theme.foreground
+            } else {
+                self.theme.success
+            })
+            .cursor_pointer()
+            .hover(|style| {
+                style
+                    .bg(self.theme.border)
+                    .text_color(self.theme.foreground)
+            })
+            .on_mouse_down(
+                GpuiMouseButton::Left,
+                cx.listener(|view, _ev, window, cx| {
+                    cx.stop_propagation();
+                    window.focus(&view.focus_handle, cx);
+                    view.toggle_git_branch_popup(cx);
+                }),
+            )
+            .child("⎇")
+            .child(truncate_header_text(branch, 32))
+            .child(
+                div()
+                    .text_size(px(9.0))
+                    .text_color(self.theme.foreground_muted)
+                    .child("▾"),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .child(ViewportInputObserver::new(Some(on_bounds), None)),
+            )
+            .into_any_element()
+    }
+
+    fn toggle_git_branch_popup(&mut self, cx: &mut Context<Self>) {
+        if !self.is_editor_active() {
+            return;
+        }
+        if self.git_branch_popup.open {
+            self.git_branch_popup.dismiss();
+            cx.notify();
+            return;
+        }
+        self.completion_popup.dismiss();
+        self.context_menu = None;
+        let generation = self.git_branch_popup.open();
+        let cwd = self
+            .session
+            .as_ref()
+            .and_then(PtySession::cwd)
+            .map(PathBuf::from)
+            .or_else(|| std::env::current_dir().ok());
+        cx.notify();
+        let task = cx.background_executor().spawn(async move {
+            let Some(cwd) = cwd else {
+                return (generation, false, true, Vec::new());
+            };
+            let load_failed = !cwd.is_dir();
+            let repo_found = !load_failed && resolve_git_repo(&cwd).is_some();
+            let branches = if repo_found {
+                list_git_branches(&cwd)
+            } else {
+                Vec::new()
+            };
+            (generation, repo_found, load_failed, branches)
+        });
+        cx.spawn(async move |this, cx| {
+            let (generation, repo_found, load_failed, branches) = task.await;
+            let _ = this.update(cx, |view, cx| {
+                if view
+                    .git_branch_popup
+                    .apply_result(generation, repo_found, load_failed, branches)
+                {
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn dismiss_git_branch_popup(&mut self, cx: &mut Context<Self>) {
+        if self.git_branch_popup.open {
+            self.git_branch_popup.dismiss();
+            cx.notify();
+        }
+    }
+
+    fn scroll_git_branch_popup(&mut self, delta_rows: i32, cx: &mut Context<Self>) {
+        self.git_branch_popup.scroll_by(delta_rows);
+        cx.notify();
+    }
+
+    fn accept_git_branch_at(&mut self, branch_index: usize, cx: &mut Context<Self>) {
+        let Some(branch) = self.git_branch_popup.branches.get(branch_index).cloned() else {
+            return;
+        };
+        self.switch_to_git_branch(&branch, cx);
+    }
+
+    fn switch_to_git_branch(&mut self, branch: &GitBranch, cx: &mut Context<Self>) {
+        if !self.is_editor_active() {
+            self.git_branch_popup.dismiss();
+            cx.notify();
+            return;
+        }
+        let shell = git_shell_kind_for_pane(
+            self.session
+                .as_ref()
+                .and_then(PtySession::shell_flavor)
+                .as_deref(),
+            self.shell_kind,
+        );
+        match branch_switch_command(branch, &self.git_branch_popup.branches, shell) {
+            Ok(command) => {
+                self.git_branch_popup.dismiss();
+                self.completion_popup.dismiss();
+                self.context_menu = None;
+                self.apply_pending_pty_resize_before_input();
+                if let Some(session) = &self.session {
+                    let strategy = self.shell_kind.paste_strategy();
+                    let wire = encode_command_submission(
+                        &command,
+                        self.snapshot.modes.bracketed_paste,
+                        strategy,
+                    );
+                    session.begin_editor_submit(command);
+                    let _ = session.write_bytes(&wire);
+                }
+                cx.notify();
+            }
+            Err(err) => {
+                tracing::warn!(error = %err, branch = %branch.name, "failed to build git branch switch command");
+            }
+        }
+    }
+
+    fn render_git_branch_popup(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        let viewport = window.viewport_size();
+        let anchor = self
+            .branch_pill_bounds
+            .borrow()
+            .map(anchor_from_bounds)
+            .unwrap_or(BranchPopupAnchor {
+                x: 14.0,
+                y: f32::from(viewport.height) - 90.0,
+                width: 140.0,
+                height: 20.0,
+            });
+        let row_count = if self.git_branch_popup.loading
+            || self.git_branch_popup.load_failed
+            || !self.git_branch_popup.repo_found
+            || self.git_branch_popup.filtered.is_empty()
+        {
+            1
+        } else {
+            self.git_branch_popup.filtered.len()
+        };
+        let placement = compute_branch_popup_placement(
+            anchor,
+            f32::from(viewport.width),
+            f32::from(viewport.height),
+            row_count,
+        );
+        self.git_branch_popup
+            .set_visible_rows(placement.visible_rows);
+        render_branch_popup(
+            &self.git_branch_popup,
+            placement,
+            &self.theme,
+            &self.i18n,
+            cx,
+            Self::accept_git_branch_at,
+            Self::scroll_git_branch_popup,
+            Self::dismiss_git_branch_popup,
+        )
     }
 
     fn handle_editor_key_down(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) -> bool {
@@ -2240,6 +2520,7 @@ impl TerminalView {
         self.focused = focused;
         if !focused {
             self.context_menu = None;
+            self.git_branch_popup.dismiss();
         }
         if let Some(bytes) = encode_focus_event(focused, self.snapshot.modes.focus_in_out)
             && let Some(session) = &self.session
@@ -2880,11 +3161,20 @@ impl Render for TerminalView {
                     *composer_width_slot.borrow_mut() = Some(f32::from(bounds.size.width));
                     *composer_bounds_slot.borrow_mut() = Some(bounds);
                 });
+                let branch_control = if self.prompt_config.show_branch {
+                    session_branch
+                        .as_deref()
+                        .filter(|branch| !branch.is_empty())
+                        .map(|branch| self.render_git_branch_pill(branch, cx))
+                } else {
+                    None
+                };
                 let composer = render_prompt_composer(
                     &self.editor,
                     &self.prompt_config,
                     session_cwd.as_deref(),
                     session_branch.as_deref(),
+                    branch_control,
                     is_cont,
                     ghost.as_deref(),
                     composer_cols,
@@ -2968,6 +3258,11 @@ impl Render for TerminalView {
                 );
                 root = root.child(dock);
             }
+        }
+
+        if self.git_branch_popup.open && self.is_editor_active() {
+            let popup = self.render_git_branch_popup(window, cx);
+            root = root.child(popup);
         }
 
         if self.osc52_denied_banner {

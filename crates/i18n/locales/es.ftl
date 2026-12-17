@@ -102,11 +102,23 @@ prompt-password-hint-keys = Enter enviar · Ctrl+C cancelar
 completion-empty = Sin sugerencias
 completion-hint-keys = Tab aceptar · ↑↓ navegar · Esc cerrar
 completion-kind-history = Historial
+completion-kind-branch = Rama
 completion-kind-spec = Comando
 completion-kind-flag = Opción
 completion-kind-path = Ruta
 completion-kind-executable = Ejecutable
 completion-usage-count = { $count }×
+
+# Selector de rama Git
+git-branch-switch-title = Cambiar rama
+git-branch-search-placeholder = Filtrar ramas…
+git-branch-loading = Cargando ramas…
+git-branch-empty = No se encontraron ramas
+git-branch-none = No hay repositorio Git en esta carpeta
+git-branch-error = No se pudieron leer las ramas Git
+git-branch-current = Actual
+git-branch-remote = Remota
+git-branch-hint-keys = ↑↓ navegar · Enter cambiar · Esc cerrar
 
 # Errores y diálogos de seguridad
 error-pty-spawn = No se pudo iniciar el shell: { $reason }

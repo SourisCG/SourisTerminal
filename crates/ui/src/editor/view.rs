@@ -145,6 +145,7 @@ fn render_context_bar(
     prompt: &PromptConfig,
     cwd: Option<&str>,
     git_branch: Option<&str>,
+    branch_control: Option<AnyElement>,
     right_label: Option<&str>,
     theme: &Theme,
 ) -> AnyElement {
@@ -171,23 +172,25 @@ fn render_context_bar(
                 .child(truncate_header_text(&short, 56)),
         );
     }
-    if prompt.show_branch
-        && let Some(branch) = git_branch.filter(|b| !b.is_empty())
-    {
-        left = left.child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(4.0))
-                .px(px(6.0))
-                .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface_elevated)
-                .text_color(theme.success)
-                .child("⎇")
-                .child(truncate_header_text(branch, 32)),
-        );
+    if prompt.show_branch {
+        if let Some(control) = branch_control {
+            left = left.child(control);
+        } else if let Some(branch) = git_branch.filter(|b| !b.is_empty()) {
+            left = left.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(4.0))
+                    .px(px(6.0))
+                    .py(px(1.0))
+                    .rounded(px(4.0))
+                    .bg(theme.surface_elevated)
+                    .text_color(theme.success)
+                    .child("⎇")
+                    .child(truncate_header_text(branch, 32)),
+            );
+        }
     }
 
     let mut bar = div()
@@ -250,6 +253,7 @@ pub fn render_prompt_composer(
     prompt: &PromptConfig,
     cwd: Option<&str>,
     git_branch: Option<&str>,
+    branch_control: Option<AnyElement>,
     is_continuation: bool,
     ghost_suffix: Option<&str>,
     cols: usize,
@@ -303,6 +307,7 @@ pub fn render_prompt_composer(
         prompt,
         cwd,
         git_branch,
+        branch_control,
         Some(&hint_keys),
         theme,
     ));
@@ -566,6 +571,7 @@ pub fn render_password_composer(
         prompt,
         cwd,
         git_branch,
+        None,
         Some(&hint_keys),
         theme,
     ));
@@ -654,7 +660,9 @@ pub fn render_running_dock(
 ) -> AnyElement {
     let font_px = font_size.clamp(10.0, 28.0);
     let mut container = dock_container(theme);
-    container = container.child(render_context_bar(prompt, cwd, git_branch, None, theme));
+    container = container.child(render_context_bar(
+        prompt, cwd, git_branch, None, None, theme,
+    ));
     let mut row = div()
         .flex()
         .flex_row()

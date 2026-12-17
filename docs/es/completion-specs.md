@@ -4,10 +4,11 @@
 
 ## Fuentes y ranking combinado
 
-`crates/completion` combina cuatro fuentes en un hilo de trabajo cancelable (generación `AtomicU64` por tecla + debounce de `20 ms` para el sistema de archivos), más una ruta rápida sin E/S en memoria para historial y specs:
+`crates/completion` combina cinco fuentes en un hilo de trabajo cancelable (generación `AtomicU64` por tecla + debounce de `20 ms` para el sistema de archivos), más una ruta rápida sin E/S en memoria para historial y specs:
 
 1. **Historial de comandos**: Prefijo literal exacto hasta el cursor, ordenado por `usage_count DESC, last_used_at DESC` (sin fuzzy). Siempre primero en posición de comando.
 2. **Specs JSON v1**: Subcomandos anidados, opciones (`-f`, `--flag`) y argumentos tipados (`none`, `string`, `file`, `directory`, `executable`, `choice`) puntuados con `nucleo-matcher`.
+   - **Ramas Git** (fuente dinámica): en posiciones de argumento de rama para `git checkout`, `switch`, `merge`, `rebase`, `cherry-pick`, `reset`, `branch -d/-D/-m/-M/-c/-C/--delete/--move/--copy/--set-upstream-to` y comandos de refs, devuelve ramas locales y remotas cacheadas leídas de `.git` (`HEAD`, refs sueltas, `packed-refs`, worktrees). Las ramas actual/locales se ordenan antes que las remotas; el fuzzy usa `nucleo-matcher`; se suprimen rutas genéricas en posición de rama (las rutas siguen completándose tras `checkout --`). Las formas de rama nueva (`checkout -b`, `switch -c`) no sugieren ramas existentes. Para `git switch`, una rama remota única sin local inserta el nombre local de tracking; el resto de comandos inserta la ref completa `origin/rama`.
 3. **Rutas del sistema de archivos**: Listado acotado no recursivo (máximo 512 entradas, caché con TTL corto, seguro frente a bucles de symlinks, filtro de archivos ocultos `.`, expansión de `~/` y mapeo UNC WSL `\\wsl.localhost\<distro>\...`). Solo se sugieren rutas cuando un spec declara un argumento `file`/`directory` o el token actual es una ruta explícita (`/`, `\`, `.`, `./`, `~/`, `C:\`); los comandos desconocidos nunca caen al listado del directorio actual.
 4. **Ejecutables en `PATH`**: Escaneo cacheado de `PATH` respetando bits `+x` en Unix y `PATHEXT` en Windows (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), puntuado con `nucleo-matcher`.
 

@@ -10,6 +10,7 @@ pub mod completion;
 pub mod components;
 pub mod context_menu;
 pub mod editor;
+pub mod git_branch;
 pub mod keybindings;
 pub mod layout;
 pub mod panes;

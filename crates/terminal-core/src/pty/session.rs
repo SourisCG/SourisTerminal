@@ -663,6 +663,12 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     state_ref.active_block_last_capture = None;
                     state_ref.password_prompt = None;
                     state_ref.password_suppressed = None;
+                    // Commands such as `git switch`/`git checkout` can change HEAD
+                    // without emitting OSC 7; refresh the branch as soon as the
+                    // command finishes so the prompt pill stays accurate.
+                    if let Some(cwd) = state_ref.prompt_sm.cwd().map(ToOwned::to_owned) {
+                        state_ref.git_branch = git_branch_for_cwd(&cwd);
+                    }
                     let (output_rows, truncated) =
                         if let Some(start_abs) = state_ref.active_block_abs_start.take() {
                             let (cursor_col, _) = state_ref.engine.cursor_position();

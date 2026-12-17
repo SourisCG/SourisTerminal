@@ -5681,6 +5681,7 @@ dependencies = [
  "serde",
  "serde_json",
  "souris-command-history",
+ "souris-terminal-core",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",

@@ -102,11 +102,23 @@ prompt-password-hint-keys = Enter submit · Ctrl+C cancel
 completion-empty = No suggestions
 completion-hint-keys = Tab accept · ↑↓ navigate · Esc close
 completion-kind-history = History
+completion-kind-branch = Branch
 completion-kind-spec = Command
 completion-kind-flag = Flag
 completion-kind-path = Path
 completion-kind-executable = Executable
 completion-usage-count = { $count }×
+
+# Git branch switcher
+git-branch-switch-title = Switch branch
+git-branch-search-placeholder = Filter branches…
+git-branch-loading = Loading branches…
+git-branch-empty = No branches found
+git-branch-none = No Git repository in this folder
+git-branch-error = Could not read Git branches
+git-branch-current = Current
+git-branch-remote = Remote
+git-branch-hint-keys = ↑↓ navigate · Enter switch · Esc close
 
 # Errors & security dialogs
 error-pty-spawn = Failed to start shell: { $reason }

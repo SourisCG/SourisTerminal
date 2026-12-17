@@ -50,6 +50,7 @@ pub fn fuzzy_score(needle: &str, haystack: &str) -> Option<u32> {
 pub fn combine_and_rank(
     ctx: &CompletionContext,
     history: Vec<CompletionCandidate>,
+    branches: Vec<CompletionCandidate>,
     specs: Vec<CompletionCandidate>,
     paths: Vec<CompletionCandidate>,
     executables: Vec<CompletionCandidate>,
@@ -78,17 +79,23 @@ pub fn combine_and_rank(
     // Tier 1: History (already strictly frequency DESC, recency DESC — never re-sorted).
     push_dedup(history);
 
-    // Tier 2: Specs (sorted by nucleo score DESC, then label ASC).
+    // Tier 2: Git branches (locals before remotes, fuzzy score DESC, label ASC).
+    let mut branches_sorted = branches;
+    branches_sorted
+        .sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
+    push_dedup(branches_sorted);
+
+    // Tier 3: Specs (sorted by nucleo score DESC, then label ASC).
     let mut specs_sorted = specs;
     specs_sorted.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(specs_sorted);
 
-    // Tier 3: Filesystem paths.
+    // Tier 4: Filesystem paths.
     let mut paths_sorted = paths;
     paths_sorted.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(paths_sorted);
 
-    // Tier 4: PATH executables.
+    // Tier 5: PATH executables.
     let mut execs_sorted = executables;
     execs_sorted.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(execs_sorted);
@@ -97,6 +104,7 @@ pub fn combine_and_rank(
     debug_assert!(out.iter().all(|c| matches!(
         c.source,
         CandidateSource::History
+            | CandidateSource::GitBranch
             | CandidateSource::Spec
             | CandidateSource::Path
             | CandidateSource::Executable

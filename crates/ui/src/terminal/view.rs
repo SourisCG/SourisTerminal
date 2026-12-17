@@ -47,8 +47,8 @@ use crate::editor::view::{
     composer_wrap_cols, render_password_composer, render_prompt_composer, render_running_dock,
 };
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
-use crate::layout::responsive::resize_settle_ready;
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
+use crate::layout::responsive::{resize_settle_ready, scale_width_for_viewport};
 use crate::prompt::{PromptConfig, masked_password_parts};
 use crate::terminal::grid_element::{
     GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
@@ -117,15 +117,14 @@ pub struct TerminalView {
     focus_handle: FocusHandle,
     text_cache: Rc<RefCell<GlyphRunCache>>,
     last_bounds: ObservedBounds,
-    pending_pty_resize: Option<(usize, usize)>,
+    last_pty_size: Option<(usize, usize)>,
     resize_settle_requested_at: Option<Instant>,
     resize_settle_running: bool,
+    last_viewport_width: Option<f32>,
     block_scroll_handle: ScrollHandle,
     last_stream_signature: (usize, usize),
     block_row_cache: BlockRowCache,
     composer_width: Rc<RefCell<Option<f32>>>,
-    last_composer_width: Option<f32>,
-    last_observed_bounds: Option<(f32, f32, f32)>,
     caret_visible: bool,
     caret_blink_running: bool,
 }
@@ -233,15 +232,14 @@ impl TerminalView {
             focus_handle: cx.focus_handle(),
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
             last_bounds: Rc::new(RefCell::new(None)),
-            pending_pty_resize: None,
+            last_pty_size: None,
             resize_settle_requested_at: None,
             resize_settle_running: false,
+            last_viewport_width: None,
             block_scroll_handle: ScrollHandle::new(),
             last_stream_signature: (0, 0),
             block_row_cache: HashMap::new(),
             composer_width: Rc::new(RefCell::new(None)),
-            last_composer_width: None,
-            last_observed_bounds: None,
             caret_visible: true,
             caret_blink_running: false,
         }
@@ -702,7 +700,6 @@ impl TerminalView {
         );
         if next_dims != self.grid_dims {
             self.grid_dims = next_dims;
-            self.pending_pty_resize = Some((next_dims.cols, next_dims.rows));
             self.schedule_resize_settle(cx);
         }
     }
@@ -712,6 +709,39 @@ impl TerminalView {
             let (w_px, h_px) = GridDimensions { cols, rows }.pixel_size(self.metrics);
             let _ = session.resize(cols, rows, w_px, h_px);
         }
+    }
+
+    fn apply_final_pty_resize(&mut self) {
+        let bounds_opt = *self.last_bounds.borrow();
+        let Some((bounds, scale)) = bounds_opt else {
+            return;
+        };
+        if (scale - self.metrics.scale_factor).abs() > 0.001 {
+            self.metrics = CellMetrics::compute(
+                self.base_font_size,
+                self.measured_advance_ratio,
+                1.25,
+                scale,
+                self.metrics.zoom,
+            );
+            self.text_cache.borrow_mut().clear();
+        }
+        let width: f32 = bounds.size.width.into();
+        let height: f32 = bounds.size.height.into();
+        let dims = GridDimensions::from_viewport(
+            width,
+            height,
+            GRID_PADDING_X,
+            GRID_PADDING_Y,
+            self.metrics,
+        );
+        self.grid_dims = dims;
+        let size = (dims.cols, dims.rows);
+        if self.last_pty_size == Some(size) {
+            return;
+        }
+        self.last_pty_size = Some(size);
+        self.apply_pty_resize(dims.cols, dims.rows);
     }
 
     fn schedule_resize_settle(&mut self, cx: &mut Context<Self>) {
@@ -724,7 +754,7 @@ impl TerminalView {
             loop {
                 let timer = cx.background_executor().timer(Duration::from_millis(40));
                 timer.await;
-                let keep_going = this.update(cx, |view, cx| {
+                let keep_going = this.update(cx, |view, _cx| {
                     let Some(requested) = view.resize_settle_requested_at else {
                         view.resize_settle_running = false;
                         return false;
@@ -734,10 +764,7 @@ impl TerminalView {
                     }
                     view.resize_settle_requested_at = None;
                     view.resize_settle_running = false;
-                    if let Some((cols, rows)) = view.pending_pty_resize.take() {
-                        view.apply_pty_resize(cols, rows);
-                    }
-                    cx.notify();
+                    view.apply_final_pty_resize();
                     false
                 });
                 if !matches!(keep_going, Ok(true)) {
@@ -1677,20 +1704,9 @@ impl Render for TerminalView {
         self.sync_resize_from_bounds(cx);
         self.update_focus_state(self.focus_handle.is_focused(window));
         self.ensure_caret_blink(cx);
-        let observed_key = self
-            .last_bounds
-            .borrow()
-            .map(|(b, scale)| (f32::from(b.size.width), f32::from(b.size.height), scale));
-        if observed_key.is_some() && observed_key != self.last_observed_bounds {
-            self.last_observed_bounds = observed_key;
-            self.schedule_resize_settle(cx);
-        }
-        let observed_composer_width = *self.composer_width.borrow();
-        if observed_composer_width.is_some() && observed_composer_width != self.last_composer_width
-        {
-            self.last_composer_width = observed_composer_width;
-            self.schedule_resize_settle(cx);
-        }
+        let current_viewport_width = f32::from(window.viewport_size().width);
+        let previous_viewport_width = self.last_viewport_width;
+        self.last_viewport_width = Some(current_viewport_width);
 
         if let Some(reason) = &self.spawn_error {
             let err_msg = self
@@ -1773,10 +1789,15 @@ impl Render for TerminalView {
                 Some((self.focus_handle.clone(), cx.entity())),
             );
 
-            let stream_width: f32 = self
+            let observed_stream_width: f32 = self
                 .last_bounds
                 .borrow()
                 .map_or(800.0, |(b, _)| f32::from(b.size.width));
+            let stream_width = scale_width_for_viewport(
+                observed_stream_width,
+                previous_viewport_width.unwrap_or(current_viewport_width),
+                current_viewport_width,
+            );
             let available = (stream_width - 2.0 * GRID_PADDING_X).max(1.0);
 
             let mut output_blocks = Vec::with_capacity(blocks.len());
@@ -1977,11 +1998,26 @@ impl Render for TerminalView {
                     .session
                     .as_ref()
                     .is_some_and(PtySession::is_continuation);
-                let panel_width: f32 = self
+                let observed_panel_width: f32 = self
                     .last_bounds
                     .borrow()
                     .map_or(720.0, |(b, _)| f32::from(b.size.width));
-                let input_box_width = self.composer_width.borrow().unwrap_or(panel_width);
+                let panel_width = scale_width_for_viewport(
+                    observed_panel_width,
+                    previous_viewport_width.unwrap_or(current_viewport_width),
+                    current_viewport_width,
+                );
+                let input_box_width = self
+                    .composer_width
+                    .borrow()
+                    .map(|width| {
+                        scale_width_for_viewport(
+                            width,
+                            previous_viewport_width.unwrap_or(current_viewport_width),
+                            current_viewport_width,
+                        )
+                    })
+                    .unwrap_or(panel_width);
                 let font_px = self.metrics.font_size.clamp(10.0, 28.0);
                 let font = Font {
                     family: SharedString::from(active_font.clone()),
@@ -2023,12 +2059,19 @@ impl Render for TerminalView {
                 root = root.child(composer);
 
                 if self.completion_popup.is_open() {
-                    let (vp_w, grid_h) = self
-                        .last_bounds
-                        .borrow()
-                        .map_or((720.0_f32, 520.0_f32), |(b, _)| {
-                            (b.size.width.into(), b.size.height.into())
-                        });
+                    let (vp_w, grid_h) =
+                        self.last_bounds
+                            .borrow()
+                            .map_or((720.0_f32, 520.0_f32), |(b, _)| {
+                                (
+                                    scale_width_for_viewport(
+                                        f32::from(b.size.width),
+                                        previous_viewport_width.unwrap_or(current_viewport_width),
+                                        current_viewport_width,
+                                    ),
+                                    b.size.height.into(),
+                                )
+                            });
                     let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len();
                     let line_h = (self.metrics.font_size * 1.25).max(18.0);
                     let composer_height = 58.0_f32 + (wrapped_lines.max(1) as f32 * (line_h + 2.0));

@@ -272,3 +272,20 @@ pub const RESIZE_SETTLE_QUIET: Duration = Duration::from_millis(90);
 pub fn resize_settle_ready(requested_at: Instant, now: Instant) -> bool {
     now.saturating_duration_since(requested_at) >= RESIZE_SETTLE_QUIET
 }
+
+/// Scales a previously observed pane/content width from the previous window
+/// viewport width to the current one, providing synchronous layout during live
+/// resize before GPUI's next prepaint updates exact bounds.
+pub fn scale_width_for_viewport(
+    last_width: f32,
+    last_viewport_width: f32,
+    current_viewport_width: f32,
+) -> f32 {
+    if last_width <= 0.0 {
+        return last_width.max(0.0);
+    }
+    if last_viewport_width <= 0.0 || current_viewport_width <= 0.0 {
+        return last_width;
+    }
+    last_width * (current_viewport_width / last_viewport_width)
+}

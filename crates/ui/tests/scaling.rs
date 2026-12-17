@@ -20,3 +20,13 @@ fn scaled_metrics_scale_font_and_cells_uniformly() {
     assert!((scaled.cell_width - base.cell_width * 0.5).abs() < 0.001);
     assert!((scaled.cell_height - base.cell_height * 0.5).abs() < 0.001);
 }
+
+#[test]
+fn effective_width_scales_synchronously_with_viewport_ratio() {
+    use souris_ui::layout::responsive::scale_width_for_viewport;
+    assert_eq!(scale_width_for_viewport(800.0, 1000.0, 1000.0), 800.0);
+    assert!((scale_width_for_viewport(800.0, 1000.0, 500.0) - 400.0).abs() < 0.001);
+    assert!((scale_width_for_viewport(800.0, 1000.0, 1250.0) - 1000.0).abs() < 0.001);
+    assert_eq!(scale_width_for_viewport(0.0, 1000.0, 500.0), 0.0);
+    assert_eq!(scale_width_for_viewport(800.0, 0.0, 500.0), 800.0);
+}

@@ -1,6 +1,8 @@
 //! VSCode-style floating autocompletion popover state and GPUI rendering.
 
-use gpui::{AnyElement, Context, Hsla, div, prelude::*, px};
+use std::time::Duration;
+
+use gpui::{AnyElement, Context, Render, Window, div, prelude::*, px};
 use souris_completion::{CandidateKind, CompletionCandidate, CompletionResponse};
 use souris_i18n::{I18n, MessageId};
 
@@ -132,13 +134,87 @@ pub fn localized_kind_label(kind: CandidateKind, i18n: &I18n) -> String {
     }
 }
 
-fn kind_icon_and_color(kind: CandidateKind, theme: &Theme) -> (&'static str, Hsla) {
-    match kind {
-        CandidateKind::History => ("H", theme.warning),
-        CandidateKind::Subcommand | CandidateKind::Choice => ("C", theme.accent),
-        CandidateKind::Flag => ("F", theme.ansi[5]),
-        CandidateKind::Path => ("P", theme.ansi[6]),
-        CandidateKind::Executable => ("X", theme.success),
+/// Data shown in the hover tooltip for one completion candidate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompletionHoverDetails {
+    pub title: String,
+    pub kind: String,
+    pub description: Option<String>,
+    pub usage: Option<String>,
+}
+
+/// Builds localized hover metadata for a candidate: kind, optional description, and usage count.
+pub fn hover_details(candidate: &CompletionCandidate, i18n: &I18n) -> CompletionHoverDetails {
+    CompletionHoverDetails {
+        title: candidate.label.clone(),
+        kind: localized_kind_label(candidate.kind, i18n),
+        description: candidate.description.clone(),
+        usage: candidate.usage_count.map(|count| {
+            i18n.t_args(
+                MessageId::CompletionUsageCount,
+                &[("count", count.to_string())],
+            )
+        }),
+    }
+}
+
+struct CompletionDetailView {
+    details: CompletionHoverDetails,
+    theme: Theme,
+    font_family: String,
+}
+
+impl Render for CompletionDetailView {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let mut panel = div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .max_w(px(360.0))
+            .p(px(8.0))
+            .rounded(px(6.0))
+            .bg(self.theme.surface_elevated)
+            .border_1()
+            .border_color(self.theme.border)
+            .shadow_xl()
+            .text_size(px(12.0))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(6.0))
+                    .child(
+                        div()
+                            .font_family(self.font_family.clone())
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_color(self.theme.foreground)
+                            .child(self.details.title.clone()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(10.0))
+                            .text_color(self.theme.foreground_muted)
+                            .child(self.details.kind.clone()),
+                    ),
+            );
+        if let Some(description) = &self.details.description {
+            panel = panel.child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.foreground_muted)
+                    .child(description.clone()),
+            );
+        }
+        if let Some(usage) = &self.details.usage {
+            panel = panel.child(
+                div()
+                    .text_size(px(10.0))
+                    .text_color(self.theme.success)
+                    .child(usage.clone()),
+            );
+        }
+        panel
     }
 }
 
@@ -195,25 +271,40 @@ pub fn render_completion_popup<V: 'static>(
         } else {
             theme.surface_elevated
         };
-        let (glyph, badge_color) = kind_icon_and_color(cand.kind, theme);
         let label = truncate_header_text(&cand.label, 42);
+        let details = hover_details(cand, i18n);
+        let tooltip_theme = theme.clone();
+        let tooltip_font = font_family.to_owned();
 
-        let mut left = div().flex().flex_row().items_center().gap(px(8.0));
-        left = left
-            .child(
-                div()
-                    .w(px(18.0))
-                    .h(px(18.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(4.0))
-                    .bg(theme.surface)
-                    .text_size(px(10.0))
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .text_color(badge_color)
-                    .child(glyph),
-            )
+        let item = div()
+            .id(("completion-item", idx))
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .px(px(8.0))
+            .py(px(4.0))
+            .rounded(px(5.0))
+            .bg(row_bg)
+            .border_l_2()
+            .border_color(if is_selected { theme.accent } else { row_bg })
+            .cursor_pointer()
+            .hover(|s| s.bg(theme.border))
+            .on_click(cx.listener(move |view, _ev, _win, cx| {
+                on_accept(view, idx, cx);
+            }))
+            .tooltip(move |_window, cx| {
+                let details = details.clone();
+                let theme = tooltip_theme.clone();
+                let font_family = tooltip_font.clone();
+                cx.new(|_| CompletionDetailView {
+                    details,
+                    theme,
+                    font_family,
+                })
+                .into()
+            })
+            .tooltip_show_delay(Duration::from_millis(180))
             .child(
                 div()
                     .font_family(font_family.to_owned())
@@ -226,77 +317,18 @@ pub fn render_completion_popup<V: 'static>(
                     .child(label),
             );
 
-        let mut right = div().flex().flex_row().items_center().gap(px(6.0));
-        if let Some(desc) = &cand.description {
-            right = right.child(
-                div()
-                    .text_size(px(11.0))
-                    .text_color(theme.foreground_muted)
-                    .child(truncate_header_text(desc, 34)),
-            );
-        }
-        if let Some(count) = cand.usage_count {
-            let count_text = i18n.t_args(
-                MessageId::CompletionUsageCount,
-                &[("count", count.to_string())],
-            );
-            right = right.child(
-                div()
-                    .px(px(5.0))
-                    .py(px(1.0))
-                    .rounded(px(3.0))
-                    .bg(theme.surface)
-                    .text_size(px(10.0))
-                    .text_color(theme.success)
-                    .child(count_text),
-            );
-        }
-
-        let mut item = div()
-            .id(("completion-item", idx))
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .gap(px(10.0))
-            .px(px(7.0))
-            .py(px(4.0))
-            .rounded(px(5.0))
-            .bg(row_bg)
-            .border_l_2()
-            .border_color(if is_selected { theme.accent } else { row_bg })
-            .cursor_pointer()
-            .hover(|s| s.bg(theme.border))
-            .on_click(cx.listener(move |view, _ev, _win, cx| {
-                on_accept(view, idx, cx);
-            }))
-            .child(left)
-            .child(right);
-
-        if is_selected {
-            item = item.text_color(theme.foreground);
-        }
         list = list.child(item);
     }
 
     panel = panel.child(list);
 
-    // Bottom detail & keybinding hint strip (VSCode IntelliSense style).
+    // Bottom keybinding hint strip.
     let hint_keys = i18n.t(MessageId::CompletionHintKeys);
-    let selected_info = state.selected_candidate().map(|c| {
-        let kind = localized_kind_label(c.kind, i18n);
-        if let Some(desc) = &c.description {
-            format!("{kind} · {}", truncate_header_text(desc, 48))
-        } else {
-            kind
-        }
-    });
-
-    let mut footer = div()
+    let footer = div()
         .flex()
         .flex_row()
         .items_center()
-        .justify_between()
+        .justify_end()
         .gap(px(8.0))
         .px(px(10.0))
         .py(px(4.0))
@@ -304,12 +336,8 @@ pub fn render_completion_popup<V: 'static>(
         .border_t_1()
         .border_color(theme.border)
         .text_size(px(10.5))
-        .text_color(theme.foreground_muted);
-
-    if let Some(info) = selected_info {
-        footer = footer.child(div().truncate().child(info));
-    }
-    footer = footer.child(div().whitespace_nowrap().child(hint_keys));
+        .text_color(theme.foreground_muted)
+        .child(div().whitespace_nowrap().child(hint_keys));
     panel = panel.child(footer);
 
     panel.into_any_element()

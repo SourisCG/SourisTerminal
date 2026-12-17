@@ -14,9 +14,6 @@ pub struct ExpectedArgHint {
     pub files: bool,
     pub directories_only: bool,
     pub executables: bool,
-    /// True when an active spec owns this argument position, suppressing the
-    /// legacy "unknown command -> list home directory paths" fallback.
-    pub suppress_paths: bool,
 }
 
 /// Evaluates [`SpecRegistry`] for `ctx` and returns matched spec candidates plus
@@ -82,7 +79,6 @@ pub fn query_specs_for(
     let Some(root_spec) = registry.get_for_shell(cmd_name, shell) else {
         return (out, hint);
     };
-    hint.suppress_paths = true;
 
     // Walk nested subcommands matching non-flag tokens in `preceding_args`.
     let mut active_flags: &[FlagSpec] = &root_spec.flags;

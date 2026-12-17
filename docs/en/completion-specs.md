@@ -8,7 +8,7 @@
 
 1. **Command History**: Exact literal prefix up to cursor, ordered by `usage_count DESC, last_used_at DESC` (no fuzzy matching). Always ranked first in command position.
 2. **JSON v1 Specs**: Nested subcommands, flags (`-f`, `--flag`), and typed arguments (`none`, `string`, `file`, `directory`, `executable`, `choice`) scored via `nucleo-matcher`.
-3. **Filesystem Paths**: Non-recursive bounded directory listing (max 512 entries, short-TTL cache, symlink-loop safe, hidden-file `.` filter, `~/` expansion, Windows WSL `\\wsl.localhost\<distro>\...` UNC mapping).
+3. **Filesystem Paths**: Non-recursive bounded directory listing (max 512 entries, short-TTL cache, symlink-loop safe, hidden-file `.` filter, `~/` expansion, Windows WSL `\\wsl.localhost\<distro>\...` UNC mapping). Paths are only suggested when a spec declares a `file`/`directory` argument or the current token is an explicit path (`/`, `\`, `.`, `./`, `~/`, `C:\`); unknown commands never fall back to listing the current directory.
 4. **PATH Executables**: Cached `PATH` scan respecting Unix `+x` bits and Windows `PATHEXT` (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), scored via `nucleo-matcher`.
 
 Candidates are deduplicated across sources by resulting command line while preserving the highest-priority source metadata (including history usage counters).
@@ -20,6 +20,7 @@ Candidates are deduplicated across sources by resulting command line while prese
 - **`Up` / `Down`**: Navigates popup rows (always takes priority over prompt Up/Down history while popup is open).
 - **`Tab` / `Enter` (when popup open) / `Right` (at end with ghost text)**: Accepts the selected suggestion.
 - **`Esc`**: Dismisses the popup without altering input.
+- **Display**: Popup rows show only the candidate text to insert. Kind, description, and history usage count are displayed in a hover tooltip only (VS Code-style), never inline in the row or persistent footer.
 
 ## Authoring Custom JSON v1 Specs
 

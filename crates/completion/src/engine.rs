@@ -283,18 +283,15 @@ fn evaluate_full(
     let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
 
     let looks_like_url = ctx.current_word.contains("://");
-    let wants_paths = !looks_like_url
-        && (hint.files
-            || hint.directories_only
-            || hint.executables
-            || ctx.current_word.contains('/')
-            || ctx.current_word.contains('\\')
-            || ctx.current_word.starts_with('.')
-            || ctx.current_word.starts_with("~/")
-            || (!ctx.is_command_position
-                && !ctx.is_flag_position
-                && spec_items.is_empty()
-                && !hint.suppress_paths));
+    let word_bytes = ctx.current_word.as_bytes();
+    let has_windows_drive_prefix =
+        word_bytes.len() >= 2 && word_bytes[0].is_ascii_alphabetic() && word_bytes[1] == b':';
+    let explicit_path = ctx.current_word.contains('/')
+        || ctx.current_word.contains('\\')
+        || ctx.current_word.starts_with('.')
+        || ctx.current_word.starts_with("~/")
+        || has_windows_drive_prefix;
+    let wants_paths = !looks_like_url && (hint.files || hint.directories_only || explicit_path);
 
     let path_items = if wants_paths {
         path_completer.query(&req.cwd, &ctx, hint.directories_only)

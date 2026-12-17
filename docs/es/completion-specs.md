@@ -8,7 +8,7 @@
 
 1. **Historial de comandos**: Prefijo literal exacto hasta el cursor, ordenado por `usage_count DESC, last_used_at DESC` (sin fuzzy). Siempre primero en posición de comando.
 2. **Specs JSON v1**: Subcomandos anidados, opciones (`-f`, `--flag`) y argumentos tipados (`none`, `string`, `file`, `directory`, `executable`, `choice`) puntuados con `nucleo-matcher`.
-3. **Rutas del sistema de archivos**: Listado acotado no recursivo (máximo 512 entradas, caché con TTL corto, seguro frente a bucles de symlinks, filtro de archivos ocultos `.`, expansión de `~/` y mapeo UNC WSL `\\wsl.localhost\<distro>\...`).
+3. **Rutas del sistema de archivos**: Listado acotado no recursivo (máximo 512 entradas, caché con TTL corto, seguro frente a bucles de symlinks, filtro de archivos ocultos `.`, expansión de `~/` y mapeo UNC WSL `\\wsl.localhost\<distro>\...`). Solo se sugieren rutas cuando un spec declara un argumento `file`/`directory` o el token actual es una ruta explícita (`/`, `\`, `.`, `./`, `~/`, `C:\`); los comandos desconocidos nunca caen al listado del directorio actual.
 4. **Ejecutables en `PATH`**: Escaneo cacheado de `PATH` respetando bits `+x` en Unix y `PATHEXT` en Windows (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), puntuado con `nucleo-matcher`.
 
 Los candidatos se deduplican entre fuentes conservando el origen de mayor prioridad (incluyendo los contadores de uso del historial).
@@ -20,6 +20,7 @@ Los candidatos se deduplican entre fuentes conservando el origen de mayor priori
 - **`↑` / `↓`**: Navega los elementos del popup (siempre tiene prioridad sobre el historial ↑/↓ mientras el popup está abierto).
 - **`Tab` / `Enter` (con popup abierto) / `→` (al final con ghost text)**: Acepta la sugerencia seleccionada.
 - **`Esc`**: Cierra el popup sin modificar el texto.
+- **Visualización**: Las filas del popup muestran solo el texto del candidato a insertar. El tipo, la descripción y el contador de uso del historial aparecen únicamente en un tooltip al hacer hover (estilo VS Code), nunca inline en la fila ni en un pie persistente.
 
 ## Cómo añadir especificaciones JSON v1 personalizadas
 

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use souris_ui::components::scrollbar::compute_scrollbar_geometry;
 use souris_ui::layout::responsive::{
     ResizeCoalescer, TabDensity, ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout,
-    header_char_budget,
+    header_char_budget, tab_drag_swap_target, tab_title_char_budget, tab_wheel_step,
 };
 use souris_ui::panes::splits::{
     LayoutRect, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, PaneId, SplitAxis, SplitNode,
@@ -133,4 +133,25 @@ fn pty_resize_is_deferred_only_when_prompt_grid_is_hidden() {
     assert!(!should_defer_pty_resize(true, false));
     assert!(!should_defer_pty_resize(false, true));
     assert!(!should_defer_pty_resize(false, false));
+}
+
+#[test]
+fn chrome_style_tab_widths_flex_between_min_and_max_and_truncate_dynamically() {
+    let full = compute_tab_bar_layout(900.0, 3);
+    assert_eq!(full.density, TabDensity::Full);
+    assert_eq!(full.tab_width, 220.0);
+    let compact = compute_tab_bar_layout(450.0, 4);
+    assert_eq!(compact.density, TabDensity::Compact);
+    assert!(compact.tab_width >= 84.0 && compact.tab_width <= 220.0);
+    let overflow = compute_tab_bar_layout(300.0, 8);
+    assert_eq!(overflow.density, TabDensity::Overflow);
+    assert!(overflow.tab_width >= 84.0);
+    assert!(tab_title_char_budget(220.0) > tab_title_char_budget(90.0));
+
+    assert_eq!(tab_drag_swap_target(10.0, Some(20.0), Some(80.0)), Some(-1));
+    assert_eq!(tab_drag_swap_target(85.0, Some(20.0), Some(80.0)), Some(1));
+    assert_eq!(tab_drag_swap_target(50.0, Some(20.0), Some(80.0)), None);
+    assert_eq!(tab_wheel_step(0.4), 0);
+    assert_eq!(tab_wheel_step(1.0), 1);
+    assert_eq!(tab_wheel_step(-1.0), -1);
 }

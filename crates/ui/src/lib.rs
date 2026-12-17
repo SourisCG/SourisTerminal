@@ -25,11 +25,13 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use gpui::{
-    AnyElement, Bounds, Context, Decorations, DragMoveEvent, Entity, FocusHandle, Focusable,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Render, ResizeEdge, Window,
-    WindowControlArea, anchored, deferred, div, point, prelude::*, px, relative,
+    Animation, AnimationExt, AnyElement, Bounds, Context, Decorations, DragMoveEvent, Entity,
+    FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Render,
+    ResizeEdge, ScrollDelta, ScrollEvent, Window, WindowControlArea, anchored, deferred, div,
+    point, prelude::*, px, relative,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
@@ -48,7 +50,10 @@ use crate::blocks::header::truncate_header_text;
 use crate::components::button::{ghost_icon_button, toolbar_button};
 use crate::components::scrollbar::{compute_overflow_scrollbar_geometry, render_scrollbar};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
-use crate::layout::responsive::{ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout};
+use crate::layout::responsive::{
+    ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout, tab_drag_swap_target,
+    tab_wheel_step,
+};
 use crate::panes::splits::{
     LayoutRect, MAX_SPLIT_RATIO, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, MIN_SPLIT_RATIO, PaneId,
     SPLIT_DIVIDER_PX, SplitAxis, SplitNode, SplitStep, split_ratio_from_pointer,
@@ -197,6 +202,11 @@ pub struct SourisRootView {
     tab_overflow_open: bool,
     tab_overflow_position: Option<gpui::Point<Pixels>>,
     tab_overflow_scroll_handle: gpui::ScrollHandle,
+    hovered_tab: Option<TabId>,
+    tab_bounds: Rc<RefCell<HashMap<TabId, Bounds<Pixels>>>>,
+    visible_tab_ids: Vec<TabId>,
+    tab_scroll_accum: f32,
+    tab_drag_ready: bool,
 }
 
 impl std::fmt::Debug for SourisRootView {
@@ -283,6 +293,11 @@ impl SourisRootView {
             tab_overflow_open: false,
             tab_overflow_position: None,
             tab_overflow_scroll_handle: gpui::ScrollHandle::new(),
+            hovered_tab: None,
+            tab_bounds: Rc::new(RefCell::new(HashMap::new())),
+            visible_tab_ids: Vec::new(),
+            tab_scroll_accum: 0.0,
+            tab_drag_ready: true,
         }
     }
 
@@ -759,22 +774,98 @@ impl SourisRootView {
         }
     }
 
-    fn reorder_tab_by_id(&mut self, dragged: TabId, target: TabId, cx: &mut Context<Self>) {
-        if dragged == target {
+    fn handle_tab_drag_move(
+        &mut self,
+        event: &DragMoveEvent<TabDrag>,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.renaming_tab.is_some() || !self.tab_drag_ready {
             return;
         }
-        let tabs = self.tabs.tabs();
-        let Some(from) = tabs.iter().position(|tab| tab.id == dragged) else {
+        let drag = event.drag(cx).clone();
+        let Some(position_index) = self
+            .visible_tab_ids
+            .iter()
+            .position(|id| *id == drag.tab_id)
+        else {
             return;
         };
-        let Some(to) = tabs.iter().position(|tab| tab.id == target) else {
+        let pointer_x = f32::from(event.event.position.x);
+        let (left_center, right_center) = {
+            let bounds = self.tab_bounds.borrow();
+            let center = |id: TabId| {
+                bounds
+                    .get(&id)
+                    .map(|b| f32::from(b.origin.x) + f32::from(b.size.width) * 0.5)
+            };
+            let left = if position_index > 0 {
+                center(self.visible_tab_ids[position_index - 1])
+            } else {
+                None
+            };
+            let right = self
+                .visible_tab_ids
+                .get(position_index + 1)
+                .and_then(|id| center(*id));
+            (left, right)
+        };
+        let Some(direction) = tab_drag_swap_target(pointer_x, left_center, right_center) else {
             return;
         };
-        if self.tabs.move_tab(from, to) {
+        let Some(from) = self
+            .tabs
+            .tabs()
+            .iter()
+            .position(|tab| tab.id == drag.tab_id)
+        else {
+            return;
+        };
+        let to = if direction < 0 {
+            from.saturating_sub(1)
+        } else {
+            from + 1
+        };
+        if from != to && self.tabs.move_tab(from, to) {
+            self.hovered_tab = None;
             self.close_tab_popups();
-            self.renaming_tab = None;
+            self.tab_drag_ready = false;
             cx.notify();
         }
+    }
+
+    fn handle_tab_strip_scroll(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.renaming_tab.is_some() {
+            return;
+        }
+        let delta_down = match event.delta {
+            ScrollDelta::Lines(lines) => -lines.y,
+            ScrollDelta::Pixels(pixels) => -f32::from(pixels.y) / 20.0,
+        };
+        if delta_down.abs() < 0.001 {
+            return;
+        }
+        self.tab_scroll_accum += delta_down;
+        let step = tab_wheel_step(self.tab_scroll_accum);
+        if step != 0 {
+            let total = self.tabs.tabs().len();
+            if total > 1 {
+                let next = (self.tabs.active_index() as isize + step as isize)
+                    .rem_euclid(total as isize) as usize;
+                self.settings_active = false;
+                self.close_tab_popups();
+                self.tabs.select_tab(next);
+                self.focus_active_pane(window, cx);
+                cx.notify();
+            }
+            self.tab_scroll_accum -= step as f32;
+        }
+        cx.stop_propagation();
     }
 
     fn new_terminal_cwd(&self, mode: StartDirectory, cx: &mut Context<Self>) -> Option<PathBuf> {
@@ -2219,8 +2310,16 @@ impl Render for SourisRootView {
             .i18n
             .t_args(MessageId::StatusZoom, &[("percent", zoom_pct.to_string())]);
 
-        // Adaptive tab strip honoring computed visible/overflow count.
-        let mut tab_strip = div().flex().flex_row().items_center().gap(px(4.0));
+        // Adaptive Chrome-style tab strip honoring computed visible/overflow count.
+        let mut tab_strip = div()
+            .id("tab-strip")
+            .relative()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(4.0))
+            .on_scroll(cx.listener(Self::handle_tab_strip_scroll))
+            .on_drag_move::<TabDrag>(cx.listener(Self::handle_tab_drag_move));
         tab_strip = tab_strip.child(
             div()
                 .w(px(8.0))
@@ -2240,6 +2339,17 @@ impl Render for SourisRootView {
             self.tab_overflow_open = false;
             self.tab_overflow_position = None;
         }
+        self.visible_tab_ids = self
+            .tabs
+            .tabs()
+            .iter()
+            .skip(start_tab)
+            .take(end_tab.saturating_sub(start_tab))
+            .map(|tab| tab.id)
+            .collect();
+        self.tab_bounds.borrow_mut().clear();
+        self.tab_drag_ready = true;
+        let tab_width = tab_layout.tab_width;
         for (idx, tab) in self
             .tabs
             .tabs()
@@ -2250,15 +2360,8 @@ impl Render for SourisRootView {
         {
             let is_active = !self.settings_active && idx == active_idx;
             let raw_title = self.tab_title(tab, cx);
-            let label = truncate_header_text(
-                &raw_title,
-                if breakpoint == ViewportBreakpoint::Compact {
-                    12
-                } else {
-                    20
-                },
-            );
             let tab_id = tab.id;
+            let is_hovered = self.hovered_tab == Some(tab_id);
             let renaming_draft = self
                 .renaming_tab
                 .as_ref()
@@ -2267,33 +2370,79 @@ impl Render for SourisRootView {
             let drag_title = truncate_header_text(&raw_title, 32);
             let drag_theme = self.theme.clone();
             let label_el = if let Some(draft) = &renaming_draft {
-                let text = format!("{draft}▏");
                 div()
-                    .px(px(2.0))
-                    .min_w(px(40.0))
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .truncate()
                     .text_color(self.theme.accent)
-                    .child(text)
+                    .child(format!("{draft}▏"))
                     .into_any_element()
             } else {
-                div().child(label).into_any_element()
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .truncate()
+                    .child(raw_title.clone())
+                    .into_any_element()
             };
+            let show_close = multi_tab && renaming_draft.is_none() && (is_active || is_hovered);
+            let mut close_slot = div()
+                .w(px(16.0))
+                .h(px(16.0))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center();
+            if show_close {
+                let close_button = div()
+                    .id(("tab-close-btn", tab_id.0))
+                    .w(px(16.0))
+                    .h(px(16.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(4.0))
+                    .text_size(px(11.0))
+                    .text_color(self.theme.foreground_muted)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(self.theme.border).text_color(self.theme.foreground))
+                    .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                        cx.stop_propagation();
+                    })
+                    .on_click(cx.listener(move |view, _ev, window, cx| {
+                        cx.stop_propagation();
+                        view.close_tab_at(idx, window, cx);
+                    }))
+                    .child("×")
+                    .with_animation(
+                        ("tab-close-reveal", tab_id.0),
+                        Animation::new(Duration::from_millis(90)),
+                        |element, delta| element.opacity(delta),
+                    );
+                close_slot = close_slot.child(close_button);
+            }
             let mut tab_pill = div()
                 .id(("tab-item", tab.id.0))
+                .relative()
                 .flex()
+                .flex_none()
                 .flex_row()
                 .items_center()
-                .gap(px(6.0))
-                .px(px(10.0))
+                .w(px(tab_width))
+                .gap(px(4.0))
+                .px(px(8.0))
                 .py(px(4.0))
-                .rounded(px(6.0))
-                .bg(if is_active {
+                .rounded_t(px(9.0))
+                .bg(if is_active || is_hovered {
                     self.theme.surface_elevated
                 } else {
                     self.theme.surface
                 })
                 .border_b_2()
                 .border_color(if is_active {
-                    self.theme.accent
+                    self.theme.surface_elevated
+                } else if is_hovered {
+                    self.theme.border
                 } else {
                     self.theme.surface
                 })
@@ -2305,6 +2454,17 @@ impl Render for SourisRootView {
                 })
                 .cursor_pointer()
                 .hover(|s| s.bg(self.theme.surface_elevated))
+                .on_hover(cx.listener(move |view, hovered: &bool, _window, cx| {
+                    let next = if *hovered {
+                        Some(tab_id)
+                    } else {
+                        view.hovered_tab.filter(|id| *id != tab_id)
+                    };
+                    if view.hovered_tab != next {
+                        view.hovered_tab = next;
+                        cx.notify();
+                    }
+                }))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
@@ -2313,14 +2473,18 @@ impl Render for SourisRootView {
                         }
                     }),
                 )
+                .on_mouse_down(
+                    MouseButton::Middle,
+                    cx.listener(move |view, _ev: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        view.close_tab_at(idx, window, cx);
+                    }),
+                )
                 .on_drag(TabDrag { tab_id }, move |_drag, _offset, _window, cx| {
                     let label = drag_title.clone();
                     let theme = drag_theme.clone();
                     cx.new(|_| TabDragGhost { label, theme })
                 })
-                .on_drop::<TabDrag>(cx.listener(move |view, drag: &TabDrag, _window, cx| {
-                    view.reorder_tab_by_id(drag.tab_id, tab_id, cx);
-                }))
                 .on_click(cx.listener(move |view, _ev, window, cx| {
                     view.settings_active = false;
                     view.close_tab_popups();
@@ -2328,7 +2492,8 @@ impl Render for SourisRootView {
                     view.focus_active_pane(window, cx);
                     cx.notify();
                 }))
-                .child(label_el);
+                .child(label_el)
+                .child(close_slot);
 
             if renaming_draft.is_some() {
                 tab_pill =
@@ -2342,25 +2507,32 @@ impl Render for SourisRootView {
                         }
                     }));
             }
-            if multi_tab && renaming_draft.is_none() {
-                tab_pill = tab_pill.child(
-                    div()
-                        .id(("tab-close-btn", tab.id.0))
-                        .px(px(3.0))
-                        .rounded(px(3.0))
-                        .text_size(px(11.0))
-                        .text_color(self.theme.foreground_muted)
-                        .hover(|s| s.bg(self.theme.border).text_color(self.theme.foreground))
-                        .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
-                            cx.stop_propagation();
-                        })
-                        .on_click(cx.listener(move |view, _ev, window, cx| {
-                            cx.stop_propagation();
-                            view.close_tab_at(idx, window, cx);
-                        }))
-                        .child("×"),
-                );
+            if is_active {
+                let indicator = div()
+                    .absolute()
+                    .left(px(6.0))
+                    .right(px(6.0))
+                    .bottom(px(0.0))
+                    .h(px(2.0))
+                    .rounded(px(1.0))
+                    .bg(self.theme.accent)
+                    .with_animation(
+                        ("tab-active-indicator", tab_id.0),
+                        Animation::new(Duration::from_millis(120)),
+                        |element, delta| element.opacity(delta),
+                    );
+                tab_pill = tab_pill.child(indicator);
             }
+            let bounds_slot = Rc::clone(&self.tab_bounds);
+            let on_tab_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
+                bounds_slot.borrow_mut().insert(tab_id, bounds);
+            });
+            tab_pill = tab_pill.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .child(ViewportInputObserver::new(Some(on_tab_bounds), None)),
+            );
             tab_strip = tab_strip.child(tab_pill);
         }
         if self.settings_open {

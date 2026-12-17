@@ -48,8 +48,8 @@ pub struct TabBarLayout {
 
 /// Solves how many tabs fit in `available_width` and at what density (`Full`, `Compact`, `Overflow`).
 pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarLayout {
-    const FULL_TAB_WIDTH: f32 = 168.0;
-    const MIN_COMPACT_TAB_WIDTH: f32 = 96.0;
+    const MAX_TAB_WIDTH: f32 = 220.0;
+    const MIN_TAB_WIDTH: f32 = 84.0;
     const OVERFLOW_BADGE_WIDTH: f32 = 44.0;
     const TAB_GAP: f32 = 4.0;
 
@@ -58,24 +58,24 @@ pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarL
             density: TabDensity::Full,
             visible_tabs: 0,
             hidden_tabs: 0,
-            tab_width: FULL_TAB_WIDTH,
+            tab_width: MAX_TAB_WIDTH,
         };
     }
 
-    let width = available_width.max(MIN_COMPACT_TAB_WIDTH);
+    let width = available_width.max(MIN_TAB_WIDTH);
     let gaps = (tab_count.saturating_sub(1) as f32) * TAB_GAP;
     let per_tab = ((width - gaps) / tab_count as f32).max(1.0);
 
-    if per_tab >= FULL_TAB_WIDTH {
+    if per_tab >= MAX_TAB_WIDTH {
         return TabBarLayout {
             density: TabDensity::Full,
             visible_tabs: tab_count,
             hidden_tabs: 0,
-            tab_width: FULL_TAB_WIDTH,
+            tab_width: MAX_TAB_WIDTH,
         };
     }
 
-    if per_tab >= MIN_COMPACT_TAB_WIDTH {
+    if per_tab >= MIN_TAB_WIDTH {
         return TabBarLayout {
             density: TabDensity::Compact,
             visible_tabs: tab_count,
@@ -84,21 +84,56 @@ pub fn compute_tab_bar_layout(available_width: f32, tab_count: usize) -> TabBarL
         };
     }
 
-    let usable = (width - OVERFLOW_BADGE_WIDTH).max(MIN_COMPACT_TAB_WIDTH);
-    let visible = ((usable + TAB_GAP) / (MIN_COMPACT_TAB_WIDTH + TAB_GAP))
+    let usable = (width - OVERFLOW_BADGE_WIDTH).max(MIN_TAB_WIDTH);
+    let visible = ((usable + TAB_GAP) / (MIN_TAB_WIDTH + TAB_GAP))
         .floor()
         .max(1.0) as usize;
     let visible = visible.min(tab_count);
     let hidden = tab_count.saturating_sub(visible);
     let final_gaps = (visible.saturating_sub(1) as f32) * TAB_GAP;
-    let tab_width =
-        ((usable - final_gaps) / visible as f32).clamp(MIN_COMPACT_TAB_WIDTH, FULL_TAB_WIDTH);
+    let tab_width = ((usable - final_gaps) / visible as f32).clamp(MIN_TAB_WIDTH, MAX_TAB_WIDTH);
 
     TabBarLayout {
         density: TabDensity::Overflow,
         visible_tabs: visible,
         hidden_tabs: hidden,
         tab_width,
+    }
+}
+
+/// Character budget for a tab title at `tab_width` logical pixels (approx. ellipsis-safe).
+pub fn tab_title_char_budget(tab_width: f32) -> usize {
+    let usable = (tab_width - 44.0).max(16.0);
+    ((usable / 7.0).floor() as usize).max(4)
+}
+
+/// Returns whether a live tab drag should swap left (`-1`) or right (`+1`) with a neighbor.
+pub fn tab_drag_swap_target(
+    pointer_x: f32,
+    left_center: Option<f32>,
+    right_center: Option<f32>,
+) -> Option<i8> {
+    if let Some(left) = left_center
+        && pointer_x < left
+    {
+        return Some(-1);
+    }
+    if let Some(right) = right_center
+        && pointer_x > right
+    {
+        return Some(1);
+    }
+    None
+}
+
+/// Accumulates wheel delta and returns a tab-navigation step (`-1`, `0`, or `+1`).
+pub fn tab_wheel_step(accumulated_delta: f32) -> i32 {
+    if accumulated_delta >= 1.0 {
+        1
+    } else if accumulated_delta <= -1.0 {
+        -1
+    } else {
+        0
     }
 }
 

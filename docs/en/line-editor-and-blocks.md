@@ -48,3 +48,11 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - The completion popup uses the shared responsive placement solver (flip/clamp/scroll), and the composer shares terminal font metrics, zoom, and DPI scaling.
 - Tabs close all owned panes and processes, overflow strips keep the active tab visible and cycle hidden tabs on click, and split panes enforce minimum sizes.
 - Active prompt state drives the status bar (PromptReady, Running, Raw TUI, Native shell fallback, Exited), and deferred PTY resizes flush automatically after coalescing.
+
+
+## Warp-Style Block Stream, Bottom Dock & Password Mode
+
+- Normal shell sessions render a virtualized, scrollable **command block stream**: each block shows a context header (`cwd`, Git branch, duration, exit status, copy/collapse actions), the highlighted command line, and ANSI-styled output. While a command runs, its output rows are captured live in small streaming batches (`~24 ms`/40 fps cap) and finalized on `OSC 133;D`; large outputs are bounded with a localized truncation notice. Alternate-screen TUIs always use the raw native grid.
+- The bottom command dock is **full-width and flat** (top border only, no floating margins, rounded card, or shadow). It stays docked in normal shell mode: active editor in `PromptReady`, a disabled “Running…” state while commands execute, and the masked password field when a password prompt is detected.
+- The context strip shows the shortened `cwd` and, when inside a Git repository, **only the branch name** (or short detached hash) read directly from `.git/HEAD`/worktree metadata without spawning `git`.
+- **Password prompts** (`sudo`, `su`, `passwd`, `ssh`, `git`, `gpg`, English/Spanish/common prompts) outside alt-screen switch the dock into masked password mode: input is shown as `*`, supports editing/IME/paste/backspace/`Ctrl+U`/`Ctrl+W`, submits with `Enter`, cancels with `Ctrl+C`, is never written into the grid/history/blocks/logs, and cannot be copied to the clipboard.

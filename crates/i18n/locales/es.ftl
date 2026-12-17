@@ -60,6 +60,11 @@ block-duration-s = { $seconds } s
 prompt-placeholder = Escribe un comando…
 prompt-continuation = Continuación (PS2)
 prompt-hint-keys = Shift+Enter nueva línea · Ctrl+Space completar
+prompt-run-commands = Ejecuta comandos
+prompt-running = Ejecutando…
+prompt-password = Contraseña
+prompt-password-placeholder = Escribe la contraseña…
+prompt-password-hint-keys = Enter enviar · Ctrl+C cancelar
 
 # Autocompletado
 completion-empty = Sin sugerencias

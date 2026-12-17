@@ -274,3 +274,47 @@ PROMPT_COMMAND=(_ble_omp_like_hook)
     );
     let _ = session.write_bytes(b"exit 0\r");
 }
+
+#[test]
+fn live_bash_streams_block_output_chunks_before_command_finishes() {
+    if !Path::new("/bin/bash").exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let opts = LaunchOptions {
+        base_dir: Some(tmp.path().to_path_buf()),
+        cwd: Some(tmp.path().to_path_buf()),
+        skip_user_rc: true,
+        cols: 100,
+        rows: 30,
+        ..LaunchOptions::default()
+    };
+    let (spec, _guard) = IntegrationInstall::prepare_command("/bin/bash", &opts).unwrap();
+    let session = PtySession::spawn(spec, PtySessionConfig::default(), None).unwrap();
+    assert!(wait_until(Duration::from_secs(5), || {
+        session.editor_active() && session.prompt_state() == PromptState::PromptReady
+    }));
+
+    let cmd = "for i in 1 2 3; do echo STREAM$i; sleep 0.25; done";
+    session.begin_editor_submit(cmd.to_owned());
+    session.write_bytes(format!("{cmd}\r").as_bytes()).unwrap();
+
+    let saw_partial = wait_until(Duration::from_secs(4), || {
+        session.blocks().last().is_some_and(|b| {
+            b.status == BlockStatus::Running
+                && b.output_plain_text().contains("STREAM1")
+                && !b.output_plain_text().contains("STREAM3")
+        })
+    });
+    assert!(
+        saw_partial,
+        "expected live partial block output while command runs; blocks={:?}",
+        session.blocks()
+    );
+    assert!(wait_until(Duration::from_secs(5), || {
+        session.blocks().last().is_some_and(|b| {
+            b.status == BlockStatus::Succeeded && b.output_plain_text().contains("STREAM3")
+        })
+    }));
+    let _ = session.write_bytes(b"exit 0\r");
+}

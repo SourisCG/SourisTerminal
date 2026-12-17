@@ -5,9 +5,7 @@ use souris_i18n::{I18n, MessageId};
 use souris_line_editor::LineEditor;
 use souris_terminal_core::engine::CellSnapshot;
 
-use crate::blocks::header::{
-    prompt_rows_to_plain_text, render_styled_prompt_inline, shorten_home_path, truncate_header_text,
-};
+use crate::blocks::header::{prompt_rows_to_plain_text, shorten_home_path, truncate_header_text};
 use crate::theme::Theme;
 
 /// Lightweight syntax token category for live shell command highlighting.
@@ -107,13 +105,93 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
     }
 }
 
-/// Renders the custom Warp-style prompt composer docked below the native grid
-/// whenever shell integration reports `PromptReady` (never in raw TUI / alt-screen).
+/// Renders the flat, full-width context strip shared by all bottom-dock states.
+fn render_context_bar(
+    cwd: Option<&str>,
+    git_branch: Option<&str>,
+    prompt_fallback: Option<&str>,
+    right_label: Option<&str>,
+    theme: &Theme,
+) -> AnyElement {
+    let mut left = div().flex().flex_row().items_center().gap(px(8.0));
+    if let Some(dir) = cwd {
+        let short = shorten_home_path(dir);
+        left = left.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .text_color(theme.accent)
+                .font_weight(gpui::FontWeight::MEDIUM)
+                .child("▸")
+                .child(truncate_header_text(&short, 56)),
+        );
+    } else if let Some(label) = prompt_fallback.filter(|l| !l.is_empty()) {
+        left = left.child(
+            div()
+                .text_color(theme.foreground_muted)
+                .child(truncate_header_text(label, 48)),
+        );
+    }
+    if let Some(branch) = git_branch.filter(|b| !b.is_empty()) {
+        left = left.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .px(px(6.0))
+                .py(px(1.0))
+                .rounded(px(4.0))
+                .bg(theme.surface_elevated)
+                .text_color(theme.success)
+                .child("⎇")
+                .child(truncate_header_text(branch, 32)),
+        );
+    }
+
+    let mut bar = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .w_full()
+        .text_size(px(10.5));
+    bar = bar.child(left);
+    if let Some(right) = right_label {
+        bar = bar.child(
+            div()
+                .text_color(theme.foreground_muted)
+                .whitespace_nowrap()
+                .child(right.to_owned()),
+        );
+    }
+    bar.into_any_element()
+}
+
+fn dock_container(theme: &Theme) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(5.0))
+        .w_full()
+        .px(px(12.0))
+        .py(px(8.0))
+        .bg(theme.surface)
+        .border_t_1()
+        .border_color(theme.border)
+}
+
+/// Renders the full-width Warp-style prompt dock whenever shell integration
+/// reports `PromptReady` (never in raw TUI / alt-screen).
 #[allow(clippy::too_many_arguments)]
 pub fn render_prompt_composer(
     editor: &LineEditor,
     captured_prompt_rows: &[Vec<CellSnapshot>],
     cwd: Option<&str>,
+    git_branch: Option<&str>,
     is_continuation: bool,
     ghost_suffix: Option<&str>,
     cols: usize,
@@ -124,20 +202,15 @@ pub fn render_prompt_composer(
     i18n: &I18n,
 ) -> AnyElement {
     let captured_prompt = prompt_rows_to_plain_text(captured_prompt_rows);
-    let styled_prompt = if !is_continuation {
-        render_styled_prompt_inline(captured_prompt_rows, font_family, theme)
-    } else {
+    let prompt_fallback = if is_continuation {
+        Some(i18n.t(MessageId::PromptContinuation))
+    } else if captured_prompt.is_empty() {
         None
-    };
-    let prompt_label = if is_continuation {
-        i18n.t(MessageId::PromptContinuation)
-    } else if !captured_prompt.is_empty() {
-        truncate_header_text(&captured_prompt, cols.clamp(12, 48))
     } else {
-        "$".to_owned()
+        Some(truncate_header_text(&captured_prompt, 48))
     };
 
-    let placeholder = i18n.t(MessageId::PromptPlaceholder);
+    let placeholder = i18n.t(MessageId::PromptRunCommands);
     let hint_keys = i18n.t(MessageId::PromptHintKeys);
     let display_text = editor.display_text_with_preedit();
     let wrapped = editor.wrap_lines(cols.max(16), 0);
@@ -150,62 +223,26 @@ pub fn render_prompt_composer(
     let font_px = font_size.clamp(10.0, 28.0);
     let caret_height = (font_px * 1.25).max(16.0);
 
-    let mut container = div()
-        .flex()
-        .flex_col()
-        .gap(px(5.0))
-        .mx(px(10.0))
-        .mb(px(8.0))
-        .px(px(11.0))
-        .py(px(8.0))
-        .rounded(px(9.0))
-        .bg(theme.surface)
-        .border_1()
-        .border_color(if focused { theme.accent } else { theme.border })
-        .shadow_sm();
-
-    let mut header = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .gap(px(8.0))
-        .text_size(px(10.5));
-
-    let mut left_meta = div().flex().flex_row().items_center().gap(px(8.0));
-    if let Some(dir) = cwd {
-        let short = shorten_home_path(dir);
-        left_meta = left_meta.child(
-            div()
-                .px(px(6.0))
-                .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface_elevated)
-                .text_color(theme.accent)
-                .font_weight(gpui::FontWeight::MEDIUM)
-                .child(truncate_header_text(&short, 44)),
-        );
-    }
-    if let Some(styled) = styled_prompt {
-        left_meta = left_meta.child(styled);
-    } else {
-        left_meta = left_meta.child(div().text_color(theme.foreground_muted).child(prompt_label));
-    }
-    header = header
-        .child(left_meta)
-        .child(div().text_color(theme.foreground_muted).child(hint_keys));
-    container = container.child(header);
+    let mut container = dock_container(theme);
+    container = container.child(render_context_bar(
+        cwd,
+        git_branch,
+        prompt_fallback.as_deref(),
+        Some(&hint_keys),
+        theme,
+    ));
 
     let mut input_box = div()
         .flex()
         .flex_col()
         .gap(px(2.0))
-        .px(px(9.0))
-        .py(px(6.0))
-        .rounded(px(6.0))
-        .bg(theme.surface_elevated)
+        .w_full()
+        .px(px(10.0))
+        .py(px(7.0))
+        .rounded(px(4.0))
+        .bg(theme.background)
         .border_1()
-        .border_color(theme.border)
+        .border_color(if focused { theme.accent } else { theme.border })
         .font_family(font_family.to_owned())
         .text_size(px(font_px));
 
@@ -218,7 +255,12 @@ pub fn render_prompt_composer(
     };
 
     if display_text.is_empty() {
-        let mut empty_row = div().flex().flex_row().items_center().gap(px(4.0));
+        let mut empty_row = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .min_h(px(caret_height));
         empty_row = empty_row.child(
             div()
                 .text_color(theme.accent)
@@ -263,7 +305,6 @@ pub fn render_prompt_composer(
                 None
             };
 
-            // Tokenize the full logical line so wrapped rows preserve command/string/flag colors.
             let row_start = row.byte_start.min(display_text.len());
             let line_start = display_text[..row_start].rfind('\n').map_or(0, |nl| nl + 1);
             let line_end = display_text[line_start..]
@@ -365,6 +406,140 @@ pub fn render_prompt_composer(
     }
 
     container = container.child(input_box);
+    container.into_any_element()
+}
+
+/// Renders the masked password input inside the same full-width bottom dock.
+#[allow(clippy::too_many_arguments)]
+pub fn render_password_composer(
+    password_chars: usize,
+    prompt_text: &str,
+    cwd: Option<&str>,
+    git_branch: Option<&str>,
+    font_family: &str,
+    font_size: f32,
+    focused: bool,
+    theme: &Theme,
+    i18n: &I18n,
+) -> AnyElement {
+    let hint_keys = i18n.t(MessageId::PromptPasswordHintKeys);
+    let placeholder = i18n.t(MessageId::PromptPasswordPlaceholder);
+    let label = i18n.t(MessageId::PromptPassword);
+    let font_px = font_size.clamp(10.0, 28.0);
+    let caret_height = (font_px * 1.25).max(16.0);
+
+    let mut container = dock_container(theme);
+    container = container.child(render_context_bar(
+        cwd,
+        git_branch,
+        None,
+        Some(&hint_keys),
+        theme,
+    ));
+
+    let mut row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .w_full()
+        .px(px(10.0))
+        .py(px(7.0))
+        .rounded(px(4.0))
+        .bg(theme.background)
+        .border_1()
+        .border_color(if focused { theme.warning } else { theme.border })
+        .font_family(font_family.to_owned())
+        .text_size(px(font_px));
+
+    row = row.child(
+        div()
+            .px(px(6.0))
+            .py(px(1.0))
+            .rounded(px(3.0))
+            .bg(theme.surface_elevated)
+            .text_size(px(10.5))
+            .text_color(theme.warning)
+            .child(label),
+    );
+    if !prompt_text.is_empty() {
+        row = row.child(
+            div()
+                .text_color(theme.foreground_muted)
+                .child(truncate_header_text(prompt_text, 54)),
+        );
+    }
+    row = row.child(
+        div()
+            .w(px(2.0))
+            .h(px(caret_height))
+            .rounded(px(1.0))
+            .bg(theme.cursor),
+    );
+    if password_chars == 0 {
+        row = row.child(div().text_color(theme.foreground_muted).child(placeholder));
+    } else {
+        row = row.child(
+            div()
+                .text_color(theme.foreground)
+                .whitespace_nowrap()
+                .child("*".repeat(password_chars.min(4096))),
+        );
+    }
+    container = container.child(row);
+    container.into_any_element()
+}
+
+/// Renders the always-visible context dock while a command is running or the
+/// shell integration is unavailable (raw fallback grid remains above).
+#[allow(clippy::too_many_arguments)]
+pub fn render_running_dock(
+    cwd: Option<&str>,
+    git_branch: Option<&str>,
+    status_text: &str,
+    shell_flavor: Option<&str>,
+    font_family: &str,
+    font_size: f32,
+    theme: &Theme,
+) -> AnyElement {
+    let font_px = font_size.clamp(10.0, 28.0);
+    let mut container = dock_container(theme);
+    container = container.child(render_context_bar(cwd, git_branch, None, None, theme));
+    let mut row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .w_full()
+        .px(px(10.0))
+        .py(px(7.0))
+        .rounded(px(4.0))
+        .bg(theme.background)
+        .border_1()
+        .border_color(theme.border)
+        .font_family(font_family.to_owned())
+        .text_size(px(font_px))
+        .text_color(theme.foreground_muted);
+    row = row.child(
+        div()
+            .text_color(theme.accent)
+            .font_weight(gpui::FontWeight::BOLD)
+            .child("❯"),
+    );
+    row = row.child(div().child(status_text.to_owned()));
+    if let Some(flavor) = shell_flavor {
+        row = row.child(
+            div()
+                .px(px(6.0))
+                .py(px(1.0))
+                .rounded(px(3.0))
+                .bg(theme.surface_elevated)
+                .text_size(px(10.5))
+                .text_color(theme.accent)
+                .child(truncate_header_text(flavor, 24)),
+        );
+    }
+    container = container.child(row);
     container.into_any_element()
 }
 

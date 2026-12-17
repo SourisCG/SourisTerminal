@@ -48,3 +48,11 @@ Raw/NoPrompt ↔ PromptRendering (133;A) → PromptReady (133;B) → Submitting 
 - El popup de autocompletado usa el solver responsive compartido (flip/clamp/scroll), y el compositor comparte métricas de fuente, zoom y DPI con el terminal.
 - Cerrar una pestaña cierra todos sus paneles y procesos, el desbordamiento mantiene visible la pestaña activa y cicla pestañas ocultas al pulsar, y los splits respetan tamaños mínimos.
 - El estado activo del prompt alimenta la barra de estado (PromptReady, Running, TUI raw, fallback de shell nativo, Exited), y los resizes diferidos del PTY se aplican automáticamente tras el coalescing.
+
+
+## Stream de bloques estilo Warp, dock inferior y modo contraseña
+
+- Las sesiones de shell normales renderizan un **stream virtualizado y desplazable de bloques de comando**: cada bloque muestra una cabecera de contexto (`cwd`, rama Git, duración, estado de salida y acciones copiar/colapsar), la línea de comando resaltada y la salida con estilos ANSI. Mientras el comando corre, sus filas de salida se capturan en vivo por lotes pequeños (límite ~24 ms / 40 fps) y se finalizan en `OSC 133;D`; las salidas grandes se acotan con aviso localizado de truncado. Las TUI de pantalla alterna siempre usan el grid nativo raw.
+- El dock inferior de comandos es **de ancho completo y plano** (solo borde superior, sin márgenes flotantes, tarjeta redondeada ni sombra). Permanece acoplado en modo shell normal: editor activo en `PromptReady`, estado “Ejecutando…” deshabilitado mientras corren comandos y campo de contraseña enmascarado cuando se detecta un prompt de contraseña.
+- La franja de contexto muestra el `cwd` acortado y, dentro de un repositorio Git, **solo el nombre de la rama** (o hash corto en detached HEAD) leído directamente de `.git/HEAD`/worktrees sin lanzar `git`.
+- Los **prompts de contraseña** (`sudo`, `su`, `passwd`, `ssh`, `git`, `gpg`, inglés/español/comunes) fuera de pantalla alterna cambian el dock a modo contraseña enmascarado: la entrada se muestra con `*`, admite edición/IME/pegar/backspace/`Ctrl+U`/`Ctrl+W`, se envía con `Enter`, se cancela con `Ctrl+C`, nunca se escribe en el grid/historial/bloques/logs y no se puede copiar al portapapeles.

@@ -47,3 +47,26 @@ fn captures_styled_output_rows_across_scrollback_and_toggles_collapse() {
     assert!(list.toggle_collapsed(id));
     assert!(list.latest().unwrap().collapsed);
 }
+
+#[test]
+fn updates_running_block_output_live_before_finishing() {
+    let mut list = CommandBlockList::new(5);
+    let id = list.start_block("stream", None, Vec::new(), 0);
+    let row = |text: &str| {
+        vec![souris_terminal_core::engine::CellSnapshot {
+            ch: text.chars().next().unwrap_or(' '),
+            zerowidth: Vec::new(),
+            style: Default::default(),
+            wide: false,
+            wide_spacer: false,
+            hyperlink: None,
+        }]
+    };
+    assert!(list.update_active_output(vec![row("a")], 0));
+    assert_eq!(list.latest().unwrap().status, BlockStatus::Running);
+    assert_eq!(list.latest().unwrap().output_plain_text(), "a");
+    assert!(list.update_active_output(vec![row("a"), row("b")], 0));
+    assert_eq!(list.latest().unwrap().output_plain_text(), "a\nb");
+    assert_eq!(list.finish_active(Some(0), 2), Some(id));
+    assert!(!list.update_active_output(vec![row("c")], 0));
+}

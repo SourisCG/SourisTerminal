@@ -50,6 +50,7 @@ pub fn prompt_rows_to_plain_text(rows: &[Vec<CellSnapshot>]) -> String {
 
 /// Renders captured shell prompt cells (`133;A→B`) inline preserving their real
 /// ANSI/256/truecolor foreground colors and bold/italic attributes.
+#[allow(dead_code)]
 pub(crate) fn render_styled_prompt_inline(
     rows: &[Vec<CellSnapshot>],
     font_family: &str,
@@ -197,8 +198,8 @@ pub fn render_block_header<V: 'static>(
     row.into_any_element()
 }
 
-/// Renders a full Warp-style command block card containing metadata header,
-/// syntax-highlighted command, quick actions, and ANSI-colored output rows.
+/// Renders a full-width, flat Warp-style command block with context header,
+/// command line, and live ANSI-styled output rows.
 #[allow(clippy::too_many_arguments)]
 pub fn render_command_block_card<V: 'static>(
     block: &CommandBlock,
@@ -211,18 +212,16 @@ pub fn render_command_block_card<V: 'static>(
     on_toggle_collapse: impl Fn(&mut V, BlockId, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let (badge_text, badge_color) = block_status_badge(block, i18n, theme);
-    let rail_color = match block.status {
-        BlockStatus::Running => theme.accent,
-        BlockStatus::Succeeded => theme.success,
-        BlockStatus::Failed(_) => theme.error,
-        BlockStatus::CompletedUnknown => theme.border,
-    };
     let duration_text = format_block_duration(block, i18n);
     let cwd_text = block
         .cwd
         .as_deref()
         .map(shorten_home_path)
-        .map(|c| truncate_header_text(&c, 34));
+        .map(|c| truncate_header_text(&c, 44));
+    let branch_text = block
+        .git_branch
+        .as_deref()
+        .map(|b| truncate_header_text(b, 28));
     let cmd_display = truncate_header_text(&block.command, max_cmd_chars);
     let copy_cmd_label = i18n.t(MessageId::BlockCopyCommand);
     let copy_out_label = i18n.t(MessageId::BlockCopyOutput);
@@ -241,10 +240,13 @@ pub fn render_command_block_card<V: 'static>(
         .items_center()
         .justify_between()
         .gap(px(8.0))
+        .w_full()
         .px(px(12.0))
-        .py(px(8.0))
-        .bg(theme.surface_elevated)
-        .text_size(px(12.0));
+        .py(px(4.0))
+        .bg(theme.surface)
+        .border_b_1()
+        .border_color(theme.border)
+        .text_size(px(10.5));
 
     let mut left = div()
         .flex()
@@ -252,45 +254,46 @@ pub fn render_command_block_card<V: 'static>(
         .items_center()
         .gap(px(8.0))
         .overflow_hidden();
-
     if let Some(cwd) = cwd_text {
         left = left.child(
             div()
-                .px(px(6.0))
-                .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface)
-                .text_size(px(11.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
                 .text_color(theme.accent)
+                .child("▸")
                 .child(cwd),
         );
     }
-
-    left = left.child(
-        div()
-            .font_family(font_family.to_owned())
-            .text_size(px(font_size.clamp(11.0, 16.0)))
-            .child(render_highlighted_command(&cmd_display, theme)),
-    );
-
-    let mut right = div().flex().flex_row().items_center().gap(px(6.0));
-    if let Some(dur) = duration_text {
-        right = right.child(
+    if let Some(branch) = branch_text {
+        left = left.child(
             div()
-                .text_size(px(11.0))
-                .text_color(theme.foreground_muted)
-                .child(dur),
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .px(px(5.0))
+                .py(px(1.0))
+                .rounded(px(3.0))
+                .bg(theme.surface_elevated)
+                .text_color(theme.success)
+                .child("⎇")
+                .child(branch),
         );
     }
 
+    let mut right = div().flex().flex_row().items_center().gap(px(6.0));
+    if let Some(dur) = duration_text {
+        right = right.child(div().text_color(theme.foreground_muted).child(dur));
+    }
     right = right
         .child(
             div()
                 .px(px(6.0))
                 .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface)
-                .text_size(px(11.0))
+                .rounded(px(3.0))
+                .bg(theme.surface_elevated)
                 .text_color(badge_color)
                 .child(badge_text),
         )
@@ -303,7 +306,6 @@ pub fn render_command_block_card<V: 'static>(
                 cx.write_to_clipboard(ClipboardItem::new_string(command_for_copy.clone()));
             },
         ));
-
     if has_output {
         let output_for_copy = block.output_plain_text();
         right = right
@@ -326,25 +328,44 @@ pub fn render_command_block_card<V: 'static>(
                 },
             ));
     }
-
     header = header.child(left).child(right);
+
+    let command_row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .w_full()
+        .px(px(12.0))
+        .py(px(5.0))
+        .bg(theme.surface)
+        .border_b_1()
+        .border_color(theme.border)
+        .font_family(font_family.to_owned())
+        .text_size(px(font_size.clamp(11.0, 20.0)))
+        .child(
+            div()
+                .text_color(theme.accent)
+                .font_weight(gpui::FontWeight::BOLD)
+                .child("❯"),
+        )
+        .child(render_highlighted_command(&cmd_display, theme));
 
     let mut body_col = div()
         .flex()
         .flex_col()
-        .flex_1()
-        .overflow_hidden()
-        .child(header);
+        .w_full()
+        .child(header)
+        .child(command_row);
 
     if !block.collapsed && has_output {
         let mut output_box = div()
             .flex()
             .flex_col()
-            .px(px(12.0))
-            .py(px(8.0))
-            .bg(theme.surface)
-            .border_t_1()
-            .border_color(theme.border)
+            .w_full()
+            .px(px(14.0))
+            .py(px(6.0))
+            .bg(theme.background)
             .font_family(font_family.to_owned())
             .text_size(px(font_size.clamp(11.0, 20.0)));
 
@@ -370,15 +391,11 @@ pub fn render_command_block_card<V: 'static>(
 
     div()
         .flex()
-        .flex_row()
+        .flex_col()
         .w_full()
-        .rounded(px(8.0))
         .bg(theme.surface)
-        .border_1()
+        .border_b_1()
         .border_color(theme.border)
-        .shadow_xs()
-        .overflow_hidden()
-        .child(div().w(px(3.0)).bg(rail_color))
         .child(body_col)
         .into_any_element()
 }

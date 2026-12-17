@@ -38,3 +38,4 @@
 - `shell-integration/tests/shells/{bash,zsh}.rs` run live PTY fixtures with customized `.bashrc` (`PROMPT_COMMAND` arrays/functions/aliases) and `.zshenv` changing `ZDOTDIR`.
 - `completion/tests/shell_filtering.rs` validates the bundled 240+ command corpus and verifies PowerShell cmdlets never appear in bash/zsh, cmd builtins never appear in PowerShell, and WSL bash hides Windows-only commands.
 - `ui/tests/input_routing.rs` verifies configurable keymap normalization and raw-mode TUI key isolation.
+- `terminal-core/tests/password_prompt.rs` covers password prompt detection, `.git/HEAD` branch parsing, and a live PTY password round-trip; `blocks.rs` and `shell-integration/tests/shells/bash.rs` verify live streaming output chunks before command completion.

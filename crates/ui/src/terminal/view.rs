@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use gpui::{
     Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, Font, IntoElement,
     KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, SharedString, UTF16Selection,
-    Window, div, point, prelude::*, px, size,
+    MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle, SharedString,
+    UTF16Selection, Window, div, point, prelude::*, px, size,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::{
@@ -37,16 +37,18 @@ use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 
-use crate::blocks::header::render_block_header;
+use crate::blocks::header::{render_block_header, render_command_block_card};
 use crate::completion::ghost_text::compute_ghost_text;
 use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
 use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
-use crate::editor::view::render_prompt_composer;
+use crate::editor::view::{render_password_composer, render_prompt_composer, render_running_dock};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::ResizeCoalescer;
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
-use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement};
+use crate::terminal::grid_element::{
+    GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
+};
 use crate::terminal::input::{
     convert_modifiers, convert_mouse_button, key_down_to_input, key_up_to_input,
 };
@@ -81,6 +83,8 @@ pub struct TerminalView {
     seen_blocked_osc52_reads: u64,
     snapshot: Arc<GridSnapshot>,
     editor: LineEditor,
+    password_editor: LineEditor,
+    password_prompt: Option<String>,
     history: Arc<HistoryStore>,
     completion: Arc<CompletionEngine>,
     completion_popup: CompletionPopupState,
@@ -101,6 +105,8 @@ pub struct TerminalView {
     last_bounds: ObservedBounds,
     resize_coalescer: ResizeCoalescer,
     resize_flush_scheduled: bool,
+    block_scroll_handle: ScrollHandle,
+    last_stream_signature: (usize, usize),
 }
 
 impl std::fmt::Debug for TerminalView {
@@ -184,6 +190,8 @@ impl TerminalView {
             seen_blocked_osc52_reads: 0,
             snapshot: initial_snapshot,
             editor: LineEditor::new(),
+            password_editor: LineEditor::new(),
+            password_prompt: None,
             history,
             completion,
             completion_popup: CompletionPopupState::default(),
@@ -204,6 +212,8 @@ impl TerminalView {
             last_bounds: Rc::new(RefCell::new(None)),
             resize_coalescer: ResizeCoalescer::new(Duration::from_millis(32)),
             resize_flush_scheduled: false,
+            block_scroll_handle: ScrollHandle::new(),
+            last_stream_signature: (0, 0),
         }
     }
 
@@ -258,7 +268,38 @@ impl TerminalView {
 
     /// Returns `true` when the prompt composer/block surface owns keyboard and mouse input.
     pub fn is_prompt_surface_active(&self) -> bool {
-        self.is_editor_active()
+        self.is_editor_active() || self.is_password_mode()
+    }
+
+    /// Returns `true` when a detected password prompt owns the bottom dock.
+    pub fn is_password_mode(&self) -> bool {
+        self.password_prompt.is_some() && !self.snapshot.modes.alt_screen
+    }
+
+    /// Returns `true` when the Warp-style block stream replaces the raw grid.
+    pub fn is_block_stream_active(&self) -> bool {
+        if self.snapshot.modes.alt_screen || !self.shell_kind.supports_full_integration() {
+            return false;
+        }
+        let Some(session) = &self.session else {
+            return false;
+        };
+        if !session.integration_detected() {
+            return false;
+        }
+        let eager = matches!(
+            self.shell_kind,
+            ShellKind::Bash | ShellKind::Zsh | ShellKind::Pwsh | ShellKind::Wsl
+        );
+        let state = session.prompt_state();
+        let has_blocks = !session.blocks().is_empty();
+        if session.seen_command_start() || has_blocks {
+            return true;
+        }
+        // Before the first C marker: bash/zsh/WSL/pwsh use the block stream
+        // immediately; shells without a reliable pre-exec hook (PS 5.1 / cmd)
+        // stay on the raw grid until a C marker is actually observed.
+        eager && matches!(state, PromptState::PromptReady) && session.blocks().is_empty()
     }
 
     /// Detects the active shell/platform context for shell-aware completion filtering.
@@ -333,6 +374,9 @@ impl TerminalView {
 
     /// Copies active grid selection (or editor selection) to the OS clipboard.
     pub fn copy_selection(&self, cx: &mut Context<Self>) {
+        if self.is_password_mode() {
+            return;
+        }
         if self.is_editor_active()
             && let Some(selected) = self.editor.selected_text()
         {
@@ -356,6 +400,15 @@ impl TerminalView {
         let Some(text) = item.text() else {
             return;
         };
+        if self.is_password_mode() {
+            let clean: String = souris_terminal_core::input::paste::sanitize_paste(&text, true)
+                .chars()
+                .filter(|c| *c != '\n' && *c != '\r' && !c.is_control())
+                .collect();
+            self.password_editor.insert_str(&clean);
+            cx.notify();
+            return;
+        }
         if self.is_editor_active() {
             let clean = souris_terminal_core::input::paste::sanitize_paste(&text, true);
             self.editor.insert_str(&clean);
@@ -375,6 +428,8 @@ impl TerminalView {
             old.shutdown();
         }
         self.editor.clear();
+        self.password_editor.clear();
+        self.password_prompt = None;
         self.completion_popup.dismiss();
         self.osc52_denied_banner = false;
         self.seen_blocked_osc52_reads = 0;
@@ -455,8 +510,29 @@ impl TerminalView {
             self.history.record(&executed);
         }
 
+        let next_password = session.password_prompt();
+        let entering_password = self.password_prompt.is_none() && next_password.is_some();
+        if self.password_prompt != next_password {
+            self.password_prompt = next_password;
+            if self.password_prompt.is_some() {
+                self.completion_popup.dismiss();
+                self.selection = None;
+                self.selecting = false;
+                if entering_password || self.password_editor.text().is_empty() {
+                    self.password_editor.clear();
+                }
+            } else {
+                self.password_editor.clear();
+            }
+            cx.notify();
+        }
+
         if let Some(snap) = session.take_snapshot(false) {
             self.snapshot = Arc::new(snap);
+            if self.snapshot.modes.alt_screen {
+                self.password_prompt = None;
+                self.password_editor.clear();
+            }
             if !self.is_editor_active() {
                 self.completion_popup.dismiss();
             }
@@ -646,10 +722,14 @@ impl TerminalView {
         let stroke =
             KeyStrokeSpec::from_parts(mods.control, mods.shift, mods.alt, &event.keystroke.key);
         let editor_active = self.is_editor_active();
-        if let Some(action) = self.keymap.resolve(&stroke, !editor_active) {
+        let password_active = self.is_password_mode();
+        let modal = editor_active || password_active;
+        if let Some(action) = self.keymap.resolve(&stroke, !modal) {
             match action {
                 AppAction::Copy => {
-                    self.copy_selection(cx);
+                    if !password_active {
+                        self.copy_selection(cx);
+                    }
                     cx.stop_propagation();
                     return;
                 }
@@ -683,6 +763,13 @@ impl TerminalView {
             }
         }
 
+        if password_active {
+            if self.handle_password_key_down(event, cx) {
+                cx.stop_propagation();
+            }
+            return;
+        }
+
         // Strict TUI invariant: custom editor & completion popup ONLY active in PromptReady.
         if editor_active {
             if self.handle_editor_key_down(event, cx) {
@@ -705,6 +792,150 @@ impl TerminalView {
         {
             let _ = session.write_bytes(&bytes);
             cx.stop_propagation();
+        }
+    }
+
+    fn submit_password(&mut self, cx: &mut Context<Self>) {
+        let secret = self.password_editor.text().to_owned();
+        if let Some(session) = &self.session {
+            session.mark_password_submitted();
+            let mut wire = secret.as_bytes().to_vec();
+            wire.push(b'\r');
+            let _ = session.write_bytes(&wire);
+        }
+        self.password_editor.clear();
+        self.password_prompt = None;
+        cx.notify();
+    }
+
+    fn handle_password_key_down(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) -> bool {
+        let mods = event.keystroke.modifiers;
+        let normalized = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+        let key = normalized.as_str();
+        let shift = mods.shift;
+
+        if mods.control && !mods.alt && !mods.shift && key == "c" {
+            if let Some(session) = &self.session {
+                session.mark_password_submitted();
+                let _ = session.write_bytes(&[0x03]);
+            }
+            self.password_editor.clear();
+            self.password_prompt = None;
+            cx.notify();
+            return true;
+        }
+        if mods.control && !mods.alt {
+            match key {
+                "u" if !shift => {
+                    self.password_editor.kill_to_line_start();
+                    cx.notify();
+                    return true;
+                }
+                "w" if !shift => {
+                    self.password_editor.delete_word_backward();
+                    cx.notify();
+                    return true;
+                }
+                "a" if !shift => {
+                    self.password_editor.move_line_start(false);
+                    cx.notify();
+                    return true;
+                }
+                "e" if !shift => {
+                    self.password_editor.move_line_end(false);
+                    cx.notify();
+                    return true;
+                }
+                "left" => {
+                    self.password_editor.move_word_left(shift);
+                    cx.notify();
+                    return true;
+                }
+                "right" => {
+                    self.password_editor.move_word_right(shift);
+                    cx.notify();
+                    return true;
+                }
+                _ => {}
+            }
+        }
+
+        match key {
+            "enter" | "return" => {
+                self.submit_password(cx);
+                true
+            }
+            "escape" => {
+                self.password_editor.clear();
+                cx.notify();
+                true
+            }
+            "left" => {
+                self.password_editor.move_left(shift);
+                cx.notify();
+                true
+            }
+            "right" => {
+                self.password_editor.move_right(shift);
+                cx.notify();
+                true
+            }
+            "home" => {
+                self.password_editor.move_line_start(shift);
+                cx.notify();
+                true
+            }
+            "end" => {
+                self.password_editor.move_line_end(shift);
+                cx.notify();
+                true
+            }
+            "backspace" => {
+                self.password_editor.backspace();
+                cx.notify();
+                true
+            }
+            "delete" => {
+                self.password_editor.delete_forward();
+                cx.notify();
+                true
+            }
+            "space" if !mods.control && !mods.alt => {
+                self.password_editor.insert_str(" ");
+                cx.notify();
+                true
+            }
+            _ => {
+                let allow_text =
+                    !mods.platform && ((!mods.control && !mods.alt) || (mods.control && mods.alt));
+                if allow_text {
+                    if let Some(text) = &event.keystroke.key_char
+                        && !text.is_empty()
+                    {
+                        self.password_editor.insert_str(text);
+                        cx.notify();
+                        return true;
+                    }
+                    if !mods.control && !mods.alt {
+                        let mut chars = key.chars();
+                        if let (Some(ch), None) = (chars.next(), chars.next())
+                            && !ch.is_control()
+                        {
+                            let inserted = if shift && ch.is_ascii_alphabetic() {
+                                ch.to_ascii_uppercase()
+                            } else {
+                                ch
+                            };
+                            let mut buf = [0u8; 4];
+                            self.password_editor
+                                .insert_str(inserted.encode_utf8(&mut buf));
+                            cx.notify();
+                            return true;
+                        }
+                    }
+                }
+                true
+            }
         }
     }
 
@@ -1004,7 +1235,7 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus_handle, cx);
-        if self.is_prompt_surface_active() {
+        if self.is_prompt_surface_active() || self.is_block_stream_active() {
             self.selecting = false;
             return;
         }
@@ -1053,7 +1284,7 @@ impl TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.is_prompt_surface_active() {
+        if self.is_prompt_surface_active() || self.is_block_stream_active() {
             return;
         }
         let (col, row) = self.pointer_to_cell(event.position);
@@ -1094,7 +1325,7 @@ impl TerminalView {
         _window: &mut Window,
         _cx: &mut Context<Self>,
     ) {
-        if self.is_prompt_surface_active() {
+        if self.is_prompt_surface_active() || self.is_block_stream_active() {
             self.selecting = false;
             return;
         }
@@ -1127,7 +1358,10 @@ impl TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.is_editor_active() || self.is_prompt_surface_active() {
+        if self.is_editor_active()
+            || self.is_prompt_surface_active()
+            || self.is_block_stream_active()
+        {
             return;
         }
         let delta_y: f32 = match event.delta {
@@ -1270,6 +1504,14 @@ impl EntityInputHandler for TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.is_password_mode() {
+            if !text.is_empty() {
+                let clean: String = text.chars().filter(|c| !c.is_control()).collect();
+                self.password_editor.insert_str(&clean);
+                cx.notify();
+            }
+            return;
+        }
         if self.is_editor_active() {
             if self.editor.preedit().is_some() {
                 if text.is_empty() {
@@ -1308,6 +1550,9 @@ impl EntityInputHandler for TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.is_password_mode() {
+            return;
+        }
         if self.is_editor_active() {
             if new_text.is_empty() {
                 self.editor.clear_preedit();
@@ -1386,20 +1631,6 @@ impl Render for TerminalView {
 
         let bounds_slot = Rc::clone(&self.last_bounds);
         let active_font = self.active_font_family().to_owned();
-        let observer_slot = Rc::clone(&bounds_slot);
-        let grid = TerminalGridElement::new(
-            Arc::clone(&self.snapshot),
-            self.theme.clone(),
-            active_font.clone(),
-            self.metrics,
-            self.selection,
-            self.focused,
-            Rc::clone(&self.text_cache),
-            Some(Rc::new(move |bounds, scale| {
-                *observer_slot.borrow_mut() = Some((bounds, scale));
-            })),
-            Some((self.focus_handle.clone(), cx.entity())),
-        );
 
         let mut root = div()
             .id("terminal-viewport")
@@ -1423,112 +1654,265 @@ impl Render for TerminalView {
             .on_mouse_up(GpuiMouseButton::Right, cx.listener(Self::handle_mouse_up))
             .on_scroll(cx.listener(Self::handle_scroll_wheel));
 
-        // Unified Warp-style surface: the native terminal grid is always the single
-        // source of truth for scrollback/output, with an inline block header above it.
-        if !self.snapshot.modes.alt_screen
-            && let Some(session) = &self.session
-            && let Some(latest_block) = session.blocks().last()
-        {
-            let header = render_block_header(
-                latest_block,
-                &self.theme,
-                &self.i18n,
-                self.grid_dims.cols.saturating_sub(24).max(16),
-                cx,
-            );
-            root = root.child(header);
-        }
+        let block_stream = self.is_block_stream_active();
 
-        let sb_geom = compute_scrollbar_geometry(
-            self.snapshot.rows,
-            self.snapshot.history_size,
-            self.snapshot.display_offset,
-        );
-        let track_h = self
-            .last_bounds
-            .borrow()
-            .map_or(320.0, |(b, _)| b.size.height.into());
-        root = root.child(
-            div()
+        if block_stream {
+            let blocks = self
+                .session
+                .as_ref()
+                .map(PtySession::blocks)
+                .unwrap_or_default();
+            let total_rows: usize = blocks
+                .iter()
+                .map(|b| if b.collapsed { 0 } else { b.output_rows.len() })
+                .sum();
+            let running = blocks
+                .last()
+                .is_some_and(|b| b.status == souris_terminal_core::blocks::BlockStatus::Running);
+            let signature = (blocks.len(), total_rows + usize::from(running));
+            if signature != self.last_stream_signature {
+                self.last_stream_signature = signature;
+                self.block_scroll_handle.scroll_to_bottom();
+            }
+
+            let observer_slot = Rc::clone(&bounds_slot);
+            let observer = ViewportInputObserver::new(
+                Some(Rc::new(move |bounds, scale| {
+                    *observer_slot.borrow_mut() = Some((bounds, scale));
+                })),
+                Some((self.focus_handle.clone(), cx.entity())),
+            );
+
+            let mut stream = div()
+                .id("warp-block-stream")
                 .flex()
-                .flex_row()
+                .flex_col()
                 .flex_1()
                 .min_h(px(0.0))
                 .w_full()
-                .child(
+                .overflow_y_scroll()
+                .track_scroll(&self.block_scroll_handle);
+
+            if blocks.is_empty() {
+                let welcome = self.i18n.t(MessageId::EmptyBlockWelcome);
+                let hint = self.i18n.t(MessageId::EmptyBlockHint);
+                stream = stream.child(
                     div()
+                        .flex()
+                        .flex_col()
                         .flex_1()
-                        .min_w(px(0.0))
-                        .min_h(px(0.0))
-                        .size_full()
-                        .child(grid),
-                )
-                .child(render_scrollbar(sb_geom, track_h, &self.theme)),
-        );
+                        .items_center()
+                        .justify_center()
+                        .gap(px(6.0))
+                        .py(px(48.0))
+                        .child(
+                            div()
+                                .text_size(px(15.0))
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .text_color(self.theme.foreground)
+                                .child(welcome),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(self.theme.foreground_muted)
+                                .child(hint),
+                        ),
+                );
+            } else {
+                let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+                for block in &blocks {
+                    stream = stream.child(render_command_block_card(
+                        block,
+                        &active_font,
+                        self.metrics.font_size,
+                        &self.theme,
+                        &self.i18n,
+                        max_cmd_chars,
+                        cx,
+                        Self::toggle_block_collapsed,
+                    ));
+                }
+            }
 
-        if self.is_editor_active()
-            && let Some(session) = &self.session
-        {
-            let ghost = compute_ghost_text(
-                self.editor.text(),
-                self.editor.cursor_offset(),
-                self.completion_popup.selected_candidate(),
+            root = root.child(
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .w_full()
+                    .overflow_hidden()
+                    .child(div().absolute().inset_0().child(observer))
+                    .child(stream),
             );
-            let prompt_rows = session.captured_prompt_rows();
-            let cwd = session.cwd();
-            let is_cont = session.is_continuation();
-            let composer_cols = self.grid_dims.cols.saturating_sub(2).max(16);
-            let composer = render_prompt_composer(
-                &self.editor,
-                &prompt_rows,
-                cwd.as_deref(),
-                is_cont,
-                ghost.as_deref(),
-                composer_cols,
-                &active_font,
-                self.metrics.font_size,
+        } else {
+            let observer_slot = Rc::clone(&bounds_slot);
+            let grid = TerminalGridElement::new(
+                Arc::clone(&self.snapshot),
+                self.theme.clone(),
+                active_font.clone(),
+                self.metrics,
+                self.selection,
                 self.focused,
-                &self.theme,
-                &self.i18n,
+                Rc::clone(&self.text_cache),
+                Some(Rc::new(move |bounds, scale| {
+                    *observer_slot.borrow_mut() = Some((bounds, scale));
+                })),
+                Some((self.focus_handle.clone(), cx.entity())),
             );
-            root = root.child(composer);
 
-            if self.completion_popup.is_open() {
-                let (vp_w, grid_h) = self
-                    .last_bounds
-                    .borrow()
-                    .map_or((720.0_f32, 520.0_f32), |(b, _)| {
-                        (b.size.width.into(), b.size.height.into())
-                    });
-                let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len();
-                let line_h = (self.metrics.font_size * 1.25).max(18.0);
-                let composer_height = 78.0_f32 + (wrapped_lines.max(1) as f32 * (line_h + 2.0));
-                let vp_h = grid_h + composer_height;
-                let cursor_col = self.editor.visual_cursor(composer_cols, 0).1;
-                let anchor_x = 34.0 + cursor_col as f32 * self.metrics.cell_width;
-                let anchor_y = (grid_h - 4.0).max(0.0);
-                let placement = compute_popup_placement(PopupPlacementRequest {
-                    anchor_x,
-                    anchor_y,
-                    anchor_line_height: line_h,
-                    viewport_width: vp_w,
-                    viewport_height: vp_h,
-                    desired_width: 460.0,
-                    item_count: self.completion_popup.candidates.len(),
-                    item_height: 27.0,
-                    max_visible_items: crate::completion::popup::MAX_POPUP_VISIBLE_ROWS,
-                    margin: 8.0,
-                });
-                let popup = render_completion_popup(
-                    &self.completion_popup,
-                    &active_font,
-                    placement,
+            if !self.snapshot.modes.alt_screen
+                && let Some(session) = &self.session
+                && let Some(latest_block) = session.blocks().last()
+            {
+                let header = render_block_header(
+                    latest_block,
                     &self.theme,
                     &self.i18n,
+                    self.grid_dims.cols.saturating_sub(24).max(16),
                     cx,
-                    Self::accept_completion_at,
                 );
-                root = root.child(popup);
+                root = root.child(header);
+            }
+
+            let sb_geom = compute_scrollbar_geometry(
+                self.snapshot.rows,
+                self.snapshot.history_size,
+                self.snapshot.display_offset,
+            );
+            let track_h = self
+                .last_bounds
+                .borrow()
+                .map_or(320.0, |(b, _)| b.size.height.into());
+            root = root.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .w_full()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .min_h(px(0.0))
+                            .size_full()
+                            .child(grid),
+                    )
+                    .child(render_scrollbar(sb_geom, track_h, &self.theme)),
+            );
+        }
+
+        let session_cwd = self.session.as_ref().and_then(PtySession::cwd);
+        let session_branch = self.session.as_ref().and_then(PtySession::git_branch);
+        let session_flavor = self.session.as_ref().and_then(PtySession::shell_flavor);
+        let session_prompt_state = self.session.as_ref().map(PtySession::prompt_state);
+
+        if !self.snapshot.modes.alt_screen && self.session.is_some() {
+            if self.is_password_mode() {
+                let prompt_text = self.password_prompt.clone().unwrap_or_default();
+                let password_chars = self.password_editor.text().chars().count();
+                let composer = render_password_composer(
+                    password_chars,
+                    &prompt_text,
+                    session_cwd.as_deref(),
+                    session_branch.as_deref(),
+                    &active_font,
+                    self.metrics.font_size,
+                    self.focused,
+                    &self.theme,
+                    &self.i18n,
+                );
+                root = root.child(composer);
+            } else if self.is_editor_active() {
+                let ghost = compute_ghost_text(
+                    self.editor.text(),
+                    self.editor.cursor_offset(),
+                    self.completion_popup.selected_candidate(),
+                );
+                let prompt_rows = self
+                    .session
+                    .as_ref()
+                    .map(PtySession::captured_prompt_rows)
+                    .unwrap_or_default();
+                let is_cont = self
+                    .session
+                    .as_ref()
+                    .is_some_and(PtySession::is_continuation);
+                let composer_cols = self.grid_dims.cols.saturating_sub(2).max(16);
+                let composer = render_prompt_composer(
+                    &self.editor,
+                    &prompt_rows,
+                    session_cwd.as_deref(),
+                    session_branch.as_deref(),
+                    is_cont,
+                    ghost.as_deref(),
+                    composer_cols,
+                    &active_font,
+                    self.metrics.font_size,
+                    self.focused,
+                    &self.theme,
+                    &self.i18n,
+                );
+                root = root.child(composer);
+
+                if self.completion_popup.is_open() {
+                    let (vp_w, grid_h) = self
+                        .last_bounds
+                        .borrow()
+                        .map_or((720.0_f32, 520.0_f32), |(b, _)| {
+                            (b.size.width.into(), b.size.height.into())
+                        });
+                    let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len();
+                    let line_h = (self.metrics.font_size * 1.25).max(18.0);
+                    let composer_height = 58.0_f32 + (wrapped_lines.max(1) as f32 * (line_h + 2.0));
+                    let vp_h = grid_h + composer_height;
+                    let cursor_col = self.editor.visual_cursor(composer_cols, 0).1;
+                    let anchor_x = 34.0 + cursor_col as f32 * self.metrics.cell_width;
+                    let anchor_y = (grid_h - 4.0).max(0.0);
+                    let placement = compute_popup_placement(PopupPlacementRequest {
+                        anchor_x,
+                        anchor_y,
+                        anchor_line_height: line_h,
+                        viewport_width: vp_w,
+                        viewport_height: vp_h,
+                        desired_width: 460.0,
+                        item_count: self.completion_popup.candidates.len(),
+                        item_height: 27.0,
+                        max_visible_items: crate::completion::popup::MAX_POPUP_VISIBLE_ROWS,
+                        margin: 8.0,
+                    });
+                    let popup = render_completion_popup(
+                        &self.completion_popup,
+                        &active_font,
+                        placement,
+                        &self.theme,
+                        &self.i18n,
+                        cx,
+                        Self::accept_completion_at,
+                    );
+                    root = root.child(popup);
+                }
+            } else {
+                let status = match session_prompt_state {
+                    Some(PromptState::Running | PromptState::Submitting) if block_stream => {
+                        self.i18n.t(MessageId::PromptRunning)
+                    }
+                    _ if block_stream => self.i18n.t(MessageId::PromptRunning),
+                    _ => self.i18n.t(MessageId::StatusShellNative),
+                };
+                let dock = render_running_dock(
+                    session_cwd.as_deref(),
+                    session_branch.as_deref(),
+                    &status,
+                    session_flavor.as_deref(),
+                    &active_font,
+                    self.metrics.font_size,
+                    &self.theme,
+                );
+                root = root.child(dock);
             }
         }
 

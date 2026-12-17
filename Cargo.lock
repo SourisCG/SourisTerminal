@@ -5748,6 +5748,7 @@ dependencies = [
  "rio-vt",
  "rustc-hash 2.1.4",
  "serde",
+ "tempfile",
  "thiserror 2.0.21",
  "tracing",
 ]

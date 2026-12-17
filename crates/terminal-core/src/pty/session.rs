@@ -14,16 +14,19 @@ use std::io::{Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use flume::{Receiver, Sender};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
-use crate::blocks::{BlockId, CommandBlock, CommandBlockList};
+use crate::blocks::{BlockId, CommandBlock, CommandBlockList, git_branch_for_cwd};
 use crate::engine::{GridSnapshot, RioAdapter, TerminalEngine};
 use crate::input::paste::chunk_pty_write;
 use crate::policy::clipboard::ClipboardPolicy;
 use crate::policy::limits::ImageLimits;
-use crate::prompt::{PromptState, PromptStateMachine, PromptTransition};
+use crate::prompt::{
+    PasswordPrompt, PromptState, PromptStateMachine, PromptTransition, detect_password_prompt,
+};
 use crate::protocol::OscTap;
 use crate::pty::command::PtyCommandSpec;
 
@@ -80,6 +83,11 @@ struct SharedTerminalState {
     prompt_sm: PromptStateMachine,
     blocks: CommandBlockList,
     active_block_abs_start: Option<usize>,
+    active_block_last_capture: Option<Instant>,
+    password_prompt: Option<PasswordPrompt>,
+    password_suppressed: Option<(String, usize)>,
+    seen_command_start: bool,
+    git_branch: Option<String>,
     session_state: PtySessionState,
     executed_commands: Vec<String>,
 }
@@ -159,12 +167,28 @@ impl PtySession {
             config.image_limits,
         );
 
+        let initial_branch = spec
+            .cwd
+            .as_deref()
+            .map(|p| p.to_string_lossy().into_owned())
+            .or_else(|| {
+                std::env::current_dir()
+                    .ok()
+                    .map(|p| p.to_string_lossy().into_owned())
+            })
+            .and_then(|cwd| git_branch_for_cwd(&cwd));
+
         let shared = Arc::new(Mutex::new(SharedTerminalState {
             engine,
             osc_tap: OscTap::new(),
             prompt_sm: PromptStateMachine::new(),
             blocks: CommandBlockList::new(config.max_blocks),
             active_block_abs_start: None,
+            active_block_last_capture: None,
+            password_prompt: None,
+            password_suppressed: None,
+            seen_command_start: false,
+            git_branch: initial_branch,
             session_state: PtySessionState::Running,
             executed_commands: Vec::new(),
         }));
@@ -313,6 +337,51 @@ impl PtySession {
             .expect("pty shared state lock poisoned")
             .prompt_sm
             .editor_active()
+    }
+
+    /// Returns the current Git branch detected for this session's CWD.
+    pub fn git_branch(&self) -> Option<String> {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .git_branch
+            .clone()
+    }
+
+    /// Returns the active detected password prompt text, if any.
+    pub fn password_prompt(&self) -> Option<String> {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .password_prompt
+            .as_ref()
+            .map(|p| p.text.clone())
+    }
+
+    /// Marks the currently displayed password prompt as submitted so it is not
+    /// re-activated until the line changes or disappears.
+    pub fn mark_password_submitted(&self) {
+        let mut st = self.shared.lock().expect("pty shared state lock poisoned");
+        if let Some(prompt) = st.password_prompt.take() {
+            st.password_suppressed = Some((prompt.text, prompt.abs_row));
+        }
+    }
+
+    /// Returns whether an `OSC 133;C` pre-execution marker has been observed.
+    pub fn seen_command_start(&self) -> bool {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .seen_command_start
+    }
+
+    /// Returns whether shell integration markers have been observed.
+    pub fn integration_detected(&self) -> bool {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .prompt_sm
+            .integration_detected()
     }
 
     /// Marks the start of a command submission from the custom prompt editor.
@@ -575,17 +644,25 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     command_text,
                     output_start_row,
                 } => {
+                    state_ref.seen_command_start = true;
                     let cwd = state_ref.prompt_sm.cwd().map(ToOwned::to_owned);
                     let prompt_rows = state_ref.prompt_sm.captured_prompt_rows().to_vec();
                     if !command_text.trim().is_empty() {
                         state_ref.executed_commands.push(command_text.clone());
                     }
                     state_ref.active_block_abs_start = Some(state_ref.engine.absolute_cursor_row());
+                    state_ref.active_block_last_capture = None;
+                    if let Some(cwd_path) = cwd.as_deref() {
+                        state_ref.git_branch = git_branch_for_cwd(cwd_path);
+                    }
                     state_ref
                         .blocks
                         .start_block(&command_text, cwd, prompt_rows, output_start_row);
                 }
                 PromptTransition::CommandFinished { exit_code } => {
+                    state_ref.active_block_last_capture = None;
+                    state_ref.password_prompt = None;
+                    state_ref.password_suppressed = None;
                     let (output_rows, truncated) =
                         if let Some(start_abs) = state_ref.active_block_abs_start.take() {
                             let (cursor_col, _) = state_ref.engine.cursor_position();
@@ -621,6 +698,7 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     }
                 }
                 PromptTransition::CwdChanged(cwd) => {
+                    state_ref.git_branch = git_branch_for_cwd(&cwd);
                     state_ref.engine.set_cwd(&cwd);
                 }
                 PromptTransition::EnteredPromptReady { .. } | PromptTransition::EnteredRawMode => {}
@@ -635,5 +713,77 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
     let alt = st.engine.is_alt_screen();
     st.prompt_sm.set_alt_screen(alt);
 
+    // Live-stream output rows for the currently running block (~40fps cap).
+    if let Some(start_abs) = st.active_block_abs_start {
+        let now = Instant::now();
+        let due = st
+            .active_block_last_capture
+            .is_none_or(|last| now.saturating_duration_since(last) >= Duration::from_millis(24));
+        if due {
+            let (cursor_col, _) = st.engine.cursor_position();
+            let cur_abs = st.engine.absolute_cursor_row();
+            let (rows, truncated) = if cur_abs == start_abs && cursor_col == 0 {
+                (Vec::new(), 0)
+            } else {
+                let end_abs = if cursor_col > 0 {
+                    cur_abs
+                } else {
+                    cur_abs.saturating_sub(1)
+                };
+                st.engine.capture_absolute_range(start_abs, end_abs, 2_000)
+            };
+            st.blocks.update_active_output(rows, truncated);
+            st.active_block_last_capture = Some(now);
+        }
+    }
+
+    update_password_prompt_state(&mut st);
+
     st.engine.drain_pty_replies()
+}
+
+fn update_password_prompt_state(st: &mut SharedTerminalState) {
+    let alt_screen = st.engine.is_alt_screen();
+    let editor_active = st.prompt_sm.editor_active();
+    if alt_screen || editor_active {
+        st.password_prompt = None;
+        st.password_suppressed = None;
+        return;
+    }
+    let (cursor_col, cursor_row) = st.engine.cursor_position();
+    if cursor_col == 0 {
+        st.password_prompt = None;
+        st.password_suppressed = None;
+        return;
+    }
+    let mut cells = st.engine.capture_row_cells(cursor_row);
+    cells.truncate(cursor_col.saturating_add(1));
+    let mut text = String::with_capacity(cells.len());
+    for cell in cells {
+        if cell.wide_spacer {
+            continue;
+        }
+        text.push(cell.ch);
+        for zw in cell.zerowidth {
+            text.push(zw);
+        }
+    }
+    match detect_password_prompt(&text) {
+        Some(prompt_text) => {
+            let abs_row = st.engine.absolute_cursor_row();
+            let signature = (prompt_text.clone(), abs_row);
+            if st.password_suppressed.as_ref() == Some(&signature) {
+                st.password_prompt = None;
+            } else {
+                st.password_prompt = Some(PasswordPrompt {
+                    text: prompt_text,
+                    abs_row,
+                });
+            }
+        }
+        None => {
+            st.password_prompt = None;
+            st.password_suppressed = None;
+        }
+    }
 }

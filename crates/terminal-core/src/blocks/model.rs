@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 use crate::engine::snapshot::CellSnapshot;
 use crate::policy::sanitize::sanitize_cmdline;
 
+use super::git::git_branch_for_cwd;
+
 /// Monotonically increasing block identifier within a terminal session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BlockId(pub u64);
@@ -24,6 +26,7 @@ pub struct CommandBlock {
     pub id: BlockId,
     pub command: String,
     pub cwd: Option<String>,
+    pub git_branch: Option<String>,
     pub prompt_rows: Vec<Vec<CellSnapshot>>,
     pub output_rows: Vec<Vec<CellSnapshot>>,
     pub output_truncated_lines: usize,
@@ -48,6 +51,7 @@ impl CommandBlock {
         Self {
             id,
             command: sanitize_cmdline(command),
+            git_branch: cwd.as_deref().and_then(git_branch_for_cwd),
             cwd,
             prompt_rows,
             output_rows: Vec::new(),
@@ -66,6 +70,13 @@ impl CommandBlock {
     pub fn set_output(&mut self, rows: Vec<Vec<CellSnapshot>>, truncated_lines: usize) {
         self.output_rows = rows;
         self.output_truncated_lines = truncated_lines;
+    }
+
+    /// Updates captured output rows live while this block is still running.
+    pub fn update_output(&mut self, rows: Vec<Vec<CellSnapshot>>, truncated_lines: usize) {
+        if self.status == BlockStatus::Running {
+            self.set_output(rows, truncated_lines);
+        }
     }
 
     /// Extracts plain text from the captured output rows for clipboard copy.
@@ -135,6 +146,23 @@ impl CommandBlockList {
             self.blocks.drain(0..overflow);
         }
         id
+    }
+
+    /// Updates output rows of the most recent running block while streaming.
+    pub fn update_active_output(
+        &mut self,
+        output_rows: Vec<Vec<CellSnapshot>>,
+        truncated_lines: usize,
+    ) -> bool {
+        let Some(last) = self.blocks.last_mut() else {
+            return false;
+        };
+        if last.status == BlockStatus::Running {
+            last.update_output(output_rows, truncated_lines);
+            true
+        } else {
+            false
+        }
     }
 
     /// Finishes the most recent running block, if any.

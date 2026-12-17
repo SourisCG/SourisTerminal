@@ -101,10 +101,10 @@ color = "not-a-color"
 }
 
 #[test]
-fn window_size_defaults_to_konsole_80x24_and_is_configurable() {
+fn window_size_defaults_to_konsole_110x28_and_is_configurable() {
     let cfg = AppConfig::default();
-    assert_eq!(cfg.window.columns, 80);
-    assert_eq!(cfg.window.rows, 24);
+    assert_eq!(cfg.window.columns, 110);
+    assert_eq!(cfg.window.rows, 28);
 
     let parsed = AppConfig::from_toml_str(
         r#"

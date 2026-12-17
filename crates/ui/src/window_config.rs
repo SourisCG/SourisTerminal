@@ -1,6 +1,6 @@
 //! Configurable initial terminal grid size (columns × rows) and window sizing math.
 //!
-//! Defaults follow Konsole's standard initial terminal size: 80 columns × 24 rows.
+//! Defaults follow Konsole's current default initial terminal size: 110 columns × 28 rows.
 
 use std::fmt;
 use std::sync::Arc;
@@ -18,10 +18,10 @@ pub const MIN_WINDOW_ROWS: usize = 5;
 /// Maximum allowed terminal rows in `[window]`.
 pub const MAX_WINDOW_ROWS: usize = 200;
 
-/// Konsole-compatible default terminal columns.
-pub const DEFAULT_WINDOW_COLUMNS: usize = 80;
-/// Konsole-compatible default terminal rows.
-pub const DEFAULT_WINDOW_ROWS: usize = 24;
+/// Konsole-compatible default terminal columns (Konsole default since 2020).
+pub const DEFAULT_WINDOW_COLUMNS: usize = 110;
+/// Konsole-compatible default terminal rows (Konsole default since 2020).
+pub const DEFAULT_WINDOW_ROWS: usize = 28;
 
 /// Initial window/terminal size configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

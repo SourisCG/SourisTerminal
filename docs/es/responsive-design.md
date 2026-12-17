@@ -28,8 +28,8 @@ SourisTerminal concentra todos los cálculos de diseño responsive en funciones 
 - Redimensionar ventana/splits en vivo usa los anchos observados del frame anterior escalados sincrónicamente por la ratio del viewport, de modo que el último frame del drag ya pinta el wrap/escala final sin repintado posterior. Un debounce de settle de 90 ms coalesce el tamaño final; mientras `PromptReady` oculta el grid del PTY tras el stream de bloques, el resize del PTY se difiere hasta el siguiente envío de comando (sin wake-up, sin redibujado SIGWINCH del prompt y sin parpadeo final). Los snapshots de solo-resize que no cambian celdas/bloques visibles no generan repintados extra.
 
 
-## Tamaño inicial de ventana (80×24 compatible con Konsole)
+## Tamaño inicial de ventana (110×28 compatible con Konsole)
 
 - La ventana se abre con el tamaño inicial estándar de Konsole: **80 columnas × 24 filas** (`[window] columns = 80, rows = 24` en `config.toml`), convertido a píxeles lógicos de contenido usando las métricas reales de la fuente monoespaciada, el chrome de la app (barra de pestañas, barra de estado, dock y bordes) y acotado al área visible del monitor activo y al tamaño mínimo de ventana.
-- La pestaña de Ajustes incluye una sección **Ventana** con campos editables `Columnas` y `Filas` (20–500 columnas, 5–200 filas), **Aplicar tamaño** (redimensiona la ventana actual usando métricas/chrome medidos) y **Restablecer a 80×24**; los cambios se guardan en `config.toml` y se usan en siguientes arranques.
+- La pestaña de Ajustes incluye una sección **Ventana** con campos editables `Columnas` y `Filas` (20–500 columnas, 5–200 filas), **Aplicar tamaño** (redimensiona la ventana actual usando métricas/chrome medidos) y **Restablecer a 110×28**; los cambios se guardan en `config.toml` y se usan en siguientes arranques.
 - El cálculo usa píxeles lógicos de GPUI y la semántica de tamaño de contenido de `Window::resize` tanto en Win32 (marco nativo fuera del contenido, DPI PerMonitorV2) como en Wayland/X11 CSD, con `PlatformDisplay::visible_bounds()` excluyendo barra de tareas/dock.

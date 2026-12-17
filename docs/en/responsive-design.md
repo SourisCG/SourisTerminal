@@ -28,8 +28,8 @@ SourisTerminal keeps all responsive layout calculations inside pure, headless-te
 - Live window/split resizing uses the previous observed pane widths scaled synchronously by the viewport width ratio, so the final frame of a drag already paints the final wrap/scale with no trailing repaint. A 90 ms settle debounce coalesces the final size; while `PromptReady` hides the PTY grid behind the block stream, the PTY resize is deferred until the next command submission (no wake-up, no SIGWINCH prompt redraw, no end-of-resize blink). Resize-only snapshots that do not change visible cells/blocks do not trigger extra repaints.
 
 
-## Initial Window Size (Konsole-Compatible 80×24)
+## Initial Window Size (Konsole-Compatible 110×28)
 
 - The initial window opens at Konsole's standard initial terminal size: **80 columns × 24 rows** (`[window] columns = 80, rows = 24` in `config.toml`), converted to logical content pixels using the resolved monospace font metrics, in-app chrome (tab bar, status bar, dock, borders), and clamped to the active display's visible work area and minimum window size.
-- The Settings tab includes a **Window** section with editable `Columns` and `Rows` fields (20–500 columns, 5–200 rows), **Apply size** (resizes the current window using measured metrics/chrome), and **Reset to 80×24**; changes persist to `config.toml` and are used on subsequent launches.
+- The Settings tab includes a **Window** section with editable `Columns` and `Rows` fields (20–500 columns, 5–200 rows), **Apply size** (resizes the current window using measured metrics/chrome), and **Reset to 110×28**; changes persist to `config.toml` and are used on subsequent launches.
 - Sizing uses GPUI logical pixels and `Window::resize` content-size semantics on both Win32 (native frame outside content, PerMonitorV2 DPI) and Wayland/X11 CSD, with `PlatformDisplay::visible_bounds()` excluding taskbar/dock areas.

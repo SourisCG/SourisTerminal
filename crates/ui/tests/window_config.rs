@@ -6,11 +6,11 @@ use souris_ui::window_config::{
 };
 
 #[test]
-fn window_config_defaults_to_konsole_80x24_and_clamps() {
+fn window_config_defaults_to_konsole_110x28_and_clamps() {
     let default = WindowConfig::default();
     assert_eq!(default.columns, DEFAULT_WINDOW_COLUMNS);
     assert_eq!(default.rows, DEFAULT_WINDOW_ROWS);
-    assert_eq!((default.columns, default.rows), (80, 24));
+    assert_eq!((default.columns, default.rows), (110, 28));
 
     assert_eq!(
         WindowConfig {

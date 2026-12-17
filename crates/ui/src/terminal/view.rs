@@ -12,10 +12,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, Font, IntoElement,
-    KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle, SharedString,
-    UTF16Selection, Window, div, point, prelude::*, px, size,
+    AnyElement, Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, Font,
+    IntoElement, KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle,
+    SharedString, UTF16Selection, Window, anchored, deferred, div, point, prelude::*, px, size,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::{
@@ -50,6 +50,11 @@ use crate::completion::ghost_text::compute_ghost_text;
 use crate::completion::popup::{CompletionPopupState, render_completion_popup, should_auto_open};
 use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
+use crate::context_menu::{ContextMenuAction, ContextMenuTarget, items_for_target};
+use crate::editor::scroll::{
+    MAX_COMPOSER_VISIBLE_ROWS, clamp_composer_scroll_offset, composer_row_at_content_y,
+    ensure_composer_row_visible,
+};
 use crate::editor::view::{
     composer_wrap_cols, render_password_composer, render_prompt_composer, render_running_dock,
 };
@@ -74,6 +79,13 @@ use crate::terminal::text_cache::{GlyphRunCache, resolve_monospace_font};
 use crate::theme::Theme;
 
 type ObservedBounds = Rc<RefCell<Option<(Bounds<Pixels>, f32)>>>;
+
+#[derive(Debug, Clone, Copy)]
+struct ContextMenuState {
+    target: ContextMenuTarget,
+    position: Point<Pixels>,
+}
+
 #[derive(Clone)]
 struct BlockRowCacheEntry {
     version: u64,
@@ -125,6 +137,9 @@ pub struct TerminalView {
     stream_selection: Option<StreamSelection>,
     stream_dragging: bool,
     stream_drag_anchor: Option<StreamPoint>,
+    context_menu: Option<ContextMenuState>,
+    composer_scroll_handle: ScrollHandle,
+    composer_follow_state: Option<(usize, usize, usize, usize)>,
     composer_content_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
     composer_drag_anchor: Option<usize>,
     composer_cols_cache: usize,
@@ -256,6 +271,9 @@ impl TerminalView {
             stream_selection: None,
             stream_dragging: false,
             stream_drag_anchor: None,
+            context_menu: None,
+            composer_scroll_handle: ScrollHandle::new(),
+            composer_follow_state: None,
             composer_content_bounds: Rc::new(RefCell::new(None)),
             composer_drag_anchor: None,
             composer_cols_cache: 80,
@@ -465,16 +483,9 @@ impl TerminalView {
             cx.write_to_clipboard(ClipboardItem::new_string(selected.to_owned()));
             return;
         }
-        if let Some(selection) = self.stream_selection
-            && let Some(session) = &self.session
-        {
-            let blocks = session.blocks();
-            let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
-            let text = extract_stream_text(selection, &blocks, max_cmd_chars);
-            if !text.is_empty() {
-                cx.write_to_clipboard(ClipboardItem::new_string(text));
-                return;
-            }
+        if let Some(text) = self.stream_selection_plain_text() {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+            return;
         }
         if let Some(sel) = self.selection {
             let text = sel.extract_text(&self.snapshot);
@@ -530,6 +541,10 @@ impl TerminalView {
         self.stream_selection = None;
         self.stream_dragging = false;
         self.stream_drag_anchor = None;
+        self.context_menu = None;
+        self.composer_follow_state = None;
+        self.composer_scroll_handle
+            .set_offset(point(px(0.0), px(0.0)));
         self.osc52_denied_banner = false;
         self.seen_blocked_osc52_reads = 0;
 
@@ -928,6 +943,15 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         let mods = event.keystroke.modifiers;
+        let normalized_context_key = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+        if self.context_menu.is_some() {
+            self.context_menu = None;
+            cx.notify();
+            if normalized_context_key == "escape" {
+                cx.stop_propagation();
+                return;
+            }
+        }
         let stroke =
             KeyStrokeSpec::from_parts(mods.control, mods.shift, mods.alt, &event.keystroke.key);
         let editor_active = self.is_editor_active();
@@ -1346,6 +1370,10 @@ impl TerminalView {
                     self.stream_selection = None;
                     self.stream_dragging = false;
                     self.stream_drag_anchor = None;
+                    self.context_menu = None;
+                    self.composer_follow_state = None;
+                    self.composer_scroll_handle
+                        .set_offset(point(px(0.0), px(0.0)));
                     let cmd = self.editor.take_submission();
                     self.apply_pending_pty_resize_before_input();
                     if let Some(session) = &self.session {
@@ -1510,6 +1538,19 @@ impl TerminalView {
         )
     }
 
+    fn composer_scroll_top(&self) -> f32 {
+        (-f32::from(self.composer_scroll_handle.offset().y)).max(0.0)
+    }
+
+    fn stream_selection_plain_text(&self) -> Option<String> {
+        let selection = self.stream_selection?;
+        let session = self.session.as_ref()?;
+        let blocks = session.blocks();
+        let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+        let text = extract_stream_text(selection, &blocks, max_cmd_chars);
+        (!text.is_empty()).then_some(text)
+    }
+
     fn composer_hit_test(&self, pos: Point<Pixels>) -> Option<usize> {
         let bounds = (*self.composer_content_bounds.borrow())?;
         let left: f32 = bounds.origin.x.into();
@@ -1523,8 +1564,8 @@ impl TerminalView {
         }
         let cols = self.composer_cols_cache.max(16);
         let row_count = self.editor.wrap_lines(cols, 0).len().max(1);
-        let row = (((y - top).max(0.0) / self.composer_row_pitch.max(1.0)).floor() as usize)
-            .min(row_count.saturating_sub(1));
+        let content_y = (y - top).max(0.0) + self.composer_scroll_top();
+        let row = composer_row_at_content_y(content_y, self.composer_row_pitch, row_count);
         let prefix = if row == 0 {
             self.composer_first_prefix_width
         } else {
@@ -1706,6 +1747,117 @@ impl TerminalView {
         best.map(|(_, point)| point)
     }
 
+    fn perform_context_menu_action(&mut self, action: ContextMenuAction, cx: &mut Context<Self>) {
+        let Some(menu) = self.context_menu.take() else {
+            return;
+        };
+        match action {
+            ContextMenuAction::Copy => match menu.target {
+                ContextMenuTarget::Composer => {
+                    if let Some(text) = self.editor.selected_text() {
+                        cx.write_to_clipboard(ClipboardItem::new_string(text.to_owned()));
+                    }
+                }
+                ContextMenuTarget::Stream => {
+                    if let Some(text) = self.stream_selection_plain_text() {
+                        cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    }
+                }
+            },
+            ContextMenuAction::Cut => {
+                if menu.target == ContextMenuTarget::Composer
+                    && let Some(text) = self.editor.cut_selection()
+                {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    self.refresh_completions(false, cx);
+                    self.composer_follow_state = None;
+                }
+            }
+            ContextMenuAction::Paste => {
+                if menu.target == ContextMenuTarget::Composer {
+                    self.paste_from_clipboard(cx);
+                    self.composer_follow_state = None;
+                }
+            }
+            ContextMenuAction::SelectAll => {
+                if menu.target == ContextMenuTarget::Composer {
+                    self.editor.select_all();
+                    self.completion_popup.dismiss();
+                    self.composer_follow_state = None;
+                }
+            }
+        }
+        self.caret_visible = true;
+        cx.notify();
+    }
+
+    fn render_context_menu(&self, menu: ContextMenuState, cx: &mut Context<Self>) -> AnyElement {
+        let items = items_for_target(menu.target);
+        let mut panel = div()
+            .id("terminal-context-menu")
+            .flex()
+            .flex_col()
+            .min_w(px(168.0))
+            .p(px(4.0))
+            .gap(px(1.0))
+            .rounded(px(8.0))
+            .bg(self.theme.surface_elevated)
+            .border_1()
+            .border_color(self.theme.border)
+            .shadow_xl()
+            .text_size(px(12.0))
+            .occlude()
+            .on_mouse_down(GpuiMouseButton::Left, |_ev, _win, cx| {
+                cx.stop_propagation();
+            })
+            .on_mouse_down(GpuiMouseButton::Right, |_ev, _win, cx| {
+                cx.stop_propagation();
+            })
+            .on_mouse_down_out(cx.listener(|view, _ev, _win, cx| {
+                if view.context_menu.take().is_some() {
+                    cx.notify();
+                }
+            }));
+        for (idx, action) in items.iter().copied().enumerate() {
+            let label = match action {
+                ContextMenuAction::Cut => self.i18n.t(MessageId::MenuCut),
+                ContextMenuAction::Copy => self.i18n.t(MessageId::MenuCopy),
+                ContextMenuAction::Paste => self.i18n.t(MessageId::MenuPaste),
+                ContextMenuAction::SelectAll => self.i18n.t(MessageId::MenuSelectAll),
+            };
+            panel = panel.child(
+                div()
+                    .id(("context-menu-item", idx))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .w_full()
+                    .px(px(10.0))
+                    .py(px(6.0))
+                    .rounded(px(4.0))
+                    .cursor_pointer()
+                    .text_color(self.theme.foreground)
+                    .hover(|style| style.bg(self.theme.selection))
+                    .on_mouse_down(GpuiMouseButton::Left, |_ev, _win, cx| {
+                        cx.stop_propagation();
+                    })
+                    .on_click(cx.listener(move |view, _ev, window, cx| {
+                        view.perform_context_menu_action(action, cx);
+                        let handle = view.focus_handle.clone();
+                        window.focus(&handle, cx);
+                    }))
+                    .child(label),
+            );
+        }
+        deferred(
+            anchored()
+                .position(menu.position)
+                .snap_to_window_with_margin(px(6.0))
+                .child(panel),
+        )
+        .into_any_element()
+    }
+
     fn handle_mouse_down(
         &mut self,
         event: &MouseDownEvent,
@@ -1713,7 +1865,37 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus_handle, cx);
+        if event.button == GpuiMouseButton::Right {
+            let composer_target = !self.is_password_mode()
+                && self.is_editor_active()
+                && self.editor.selected_text().is_some()
+                && self.composer_hit_test(event.position).is_some();
+            let stream_target = !self.is_password_mode()
+                && !composer_target
+                && self.is_block_stream_active()
+                && self.stream_selection.is_some()
+                && self.stream_hit_test_exact(event.position).is_some();
+            if composer_target || stream_target {
+                self.context_menu = Some(ContextMenuState {
+                    target: if composer_target {
+                        ContextMenuTarget::Composer
+                    } else {
+                        ContextMenuTarget::Stream
+                    },
+                    position: event.position,
+                });
+                self.completion_popup.dismiss();
+                self.caret_visible = true;
+                cx.notify();
+                return;
+            }
+            self.context_menu = None;
+        }
+        if event.button == GpuiMouseButton::Left {
+            self.context_menu = None;
+        }
         if event.button == GpuiMouseButton::Left
+            && !self.is_password_mode()
             && self.is_editor_active()
             && let Some(offset) = self.composer_hit_test(event.position)
         {
@@ -1950,6 +2132,9 @@ impl TerminalView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.context_menu.take().is_some() {
+            cx.notify();
+        }
         if self.is_editor_active()
             || self.is_prompt_surface_active()
             || self.is_block_stream_active()
@@ -2011,6 +2196,9 @@ impl TerminalView {
             return;
         }
         self.focused = focused;
+        if !focused {
+            self.context_menu = None;
+        }
         if let Some(bytes) = encode_focus_event(focused, self.snapshot.modes.focus_in_out)
             && let Some(session) = &self.session
         {
@@ -2606,6 +2794,42 @@ impl Render for TerminalView {
                 self.composer_char_advance = char_advance;
                 self.composer_first_prefix_width = prefix_width;
                 self.composer_row_pitch = line_height + 2.0;
+                let wrapped_total_rows = self.editor.wrap_lines(composer_cols, 0).len().max(1);
+                let visible_rows = wrapped_total_rows.clamp(1, MAX_COMPOSER_VISIBLE_ROWS);
+                let follow_state = (
+                    self.editor.cursor_offset(),
+                    self.editor.text().len(),
+                    composer_cols,
+                    wrapped_total_rows,
+                );
+                if self.composer_follow_state != Some(follow_state) {
+                    self.composer_follow_state = Some(follow_state);
+                    let (cursor_row, _) = self.editor.visual_cursor(composer_cols, 0);
+                    let current_top = self.composer_scroll_top();
+                    let target_top = ensure_composer_row_visible(
+                        current_top,
+                        cursor_row,
+                        wrapped_total_rows,
+                        visible_rows,
+                        self.composer_row_pitch,
+                    );
+                    if (target_top - current_top).abs() > 0.5 {
+                        self.composer_scroll_handle
+                            .set_offset(point(px(0.0), px(-target_top)));
+                    }
+                } else {
+                    let current_top = self.composer_scroll_top();
+                    let clamped = clamp_composer_scroll_offset(
+                        current_top,
+                        wrapped_total_rows,
+                        visible_rows,
+                        self.composer_row_pitch,
+                    );
+                    if (clamped - current_top).abs() > 0.5 {
+                        self.composer_scroll_handle
+                            .set_offset(point(px(0.0), px(-clamped)));
+                    }
+                }
                 let composer_width_slot = Rc::clone(&self.composer_width);
                 let composer_bounds_slot = Rc::clone(&self.composer_content_bounds);
                 let on_input_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
@@ -2624,6 +2848,7 @@ impl Render for TerminalView {
                     self.metrics.font_size,
                     self.focused,
                     self.caret_visible,
+                    &self.composer_scroll_handle,
                     Some(on_input_bounds),
                     &self.theme,
                     &self.i18n,
@@ -2644,9 +2869,10 @@ impl Render for TerminalView {
                                     b.size.height.into(),
                                 )
                             });
-                    let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len();
-                    let line_h = (self.metrics.font_size * 1.25).max(18.0);
-                    let composer_height = 58.0_f32 + (wrapped_lines.max(1) as f32 * (line_h + 2.0));
+                    let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len().max(1);
+                    let visible_rows = wrapped_lines.clamp(1, MAX_COMPOSER_VISIBLE_ROWS);
+                    let line_h = self.composer_row_pitch.max(1.0);
+                    let composer_height = 55.0_f32 + (visible_rows as f32 * line_h);
                     let vp_h = grid_h + composer_height;
                     let cursor_col = self.editor.visual_cursor(composer_cols, 0).1;
                     let anchor_x = 34.0 + cursor_col as f32 * self.metrics.cell_width;
@@ -2757,6 +2983,9 @@ impl Render for TerminalView {
             );
         }
 
+        if let Some(menu) = self.context_menu {
+            root = root.child(self.render_context_menu(menu, cx));
+        }
         root.into_any_element()
     }
 }

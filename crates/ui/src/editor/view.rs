@@ -1,10 +1,15 @@
 //! Warp-style editable prompt composer view rendered strictly in `PromptReady`.
 
 use crate::blocks::header::{shorten_home_path, truncate_header_text};
+use crate::components::scrollbar::render_scrollbar;
+use crate::editor::scroll::{
+    COMPOSER_ROW_GAP, MAX_COMPOSER_VISIBLE_ROWS, composer_scrollbar_geometry,
+    max_composer_content_height,
+};
 use crate::prompt::PromptConfig;
 use crate::terminal::grid_element::{BoundsObserver, ViewportInputObserver};
 use crate::theme::Theme;
-use gpui::{AnyElement, Hsla, div, prelude::*, px};
+use gpui::{AnyElement, Hsla, ScrollHandle, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
 use souris_line_editor::LineEditor;
 
@@ -252,6 +257,7 @@ pub fn render_prompt_composer(
     font_size: f32,
     focused: bool,
     caret_visible: bool,
+    scroll_handle: &ScrollHandle,
     on_input_bounds: Option<BoundsObserver>,
     theme: &Theme,
     i18n: &I18n,
@@ -279,6 +285,18 @@ pub fn render_prompt_composer(
     let font_px = font_size.clamp(10.0, 28.0);
     let caret_height = (font_px * 1.25).max(16.0);
     let row_line_height = (font_px * std::f32::consts::GOLDEN_RATIO).round();
+    let total_rows = wrapped.len().max(1);
+    let visible_rows = total_rows.min(MAX_COMPOSER_VISIBLE_ROWS);
+    let max_content_height = max_composer_content_height(visible_rows, row_line_height);
+    let scroll_top = (-f32::from(scroll_handle.offset().y)).max(0.0);
+    let scroll_geometry = composer_scrollbar_geometry(
+        total_rows,
+        visible_rows,
+        scroll_top,
+        row_line_height + COMPOSER_ROW_GAP,
+    );
+    let visible_content_height = visible_rows as f32 * row_line_height
+        + visible_rows.saturating_sub(1) as f32 * COMPOSER_ROW_GAP;
 
     let mut container = dock_container(theme);
     container = container.child(render_context_bar(
@@ -305,10 +323,6 @@ pub fn render_prompt_composer(
         .text_size(px(font_px));
 
     let mut content = div().relative().flex().flex_col().gap(px(2.0)).w_full();
-    if let Some(callback) = on_input_bounds {
-        let observer = ViewportInputObserver::new(Some(callback), None);
-        content = content.child(div().absolute().inset_0().child(observer));
-    }
 
     let caret_color = if focused && caret_visible {
         theme.cursor
@@ -501,7 +515,26 @@ pub fn render_prompt_composer(
         }
     }
 
-    input_box = input_box.child(content);
+    let scroll_viewport = div()
+        .id("composer-scroll")
+        .flex()
+        .flex_col()
+        .w_full()
+        .max_h(px(max_content_height))
+        .overflow_y_scroll()
+        .track_scroll(scroll_handle)
+        .child(content);
+    let mut outer = div().relative().w_full().child(scroll_viewport);
+    if let Some(callback) = on_input_bounds {
+        let observer = ViewportInputObserver::new(Some(callback), None);
+        outer = outer.child(div().absolute().inset_0().child(observer));
+    }
+    if scroll_geometry.visible {
+        outer = outer.child(div().absolute().top(px(0.0)).right(px(0.0)).h_full().child(
+            render_scrollbar(scroll_geometry, visible_content_height, theme),
+        ));
+    }
+    input_box = input_box.child(outer);
     container = container.child(input_box);
     container.into_any_element()
 }

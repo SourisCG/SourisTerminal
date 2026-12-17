@@ -8,6 +8,7 @@
 pub mod blocks;
 pub mod completion;
 pub mod components;
+pub mod context_menu;
 pub mod editor;
 pub mod keybindings;
 pub mod layout;

@@ -23,11 +23,34 @@ use souris_ui::terminal::metrics::CellMetrics;
 use souris_ui::terminal::text_cache::resolve_monospace_font;
 use souris_ui::theme::ThemePreset;
 use souris_ui::window_config::{
-    WindowChrome, WindowConfig, WindowSettingsPersister, window_content_size_for_grid,
+    WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
+    window_content_size_for_grid,
 };
 use souris_ui::{RootViewOptions, SourisRootView};
 
 use crate::config::AppConfig;
+
+fn launch_window_content_size(
+    config: WindowConfig,
+    font_size: f32,
+    advance_ratio: f32,
+    scale_factor: f32,
+    max_size: Option<(f32, f32)>,
+) -> (f32, f32) {
+    let metrics = CellMetrics::compute(font_size, advance_ratio, 1.25, scale_factor, 1.0);
+    let chrome = WindowChrome::for_font_size(font_size);
+    let (width, height) =
+        window_content_size_for_grid(config.columns, config.rows, metrics, chrome);
+    let (max_width, max_height) = max_size.unwrap_or((0.0, 0.0));
+    clamp_window_content_size(
+        width,
+        height,
+        (max_width > 0.0).then_some(max_width),
+        (max_height > 0.0).then_some(max_height),
+        MIN_WINDOW_WIDTH,
+        MIN_WINDOW_HEIGHT,
+    )
+}
 
 /// Initializes tracing, loads config + i18n + history + completion specs,
 /// and launches the GPUI window.
@@ -152,36 +175,30 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
                 ..Default::default()
             };
             let font_id = cx.text_system().resolve_font(&font);
-            let measured = f32::from(cx.text_system().layout_width(
-                font_id,
-                px(initial_font_size),
-                'M',
-            ));
+            let measured = cx
+                .text_system()
+                .advance(font_id, px(initial_font_size), '0')
+                .map(|advance| f32::from(advance.width))
+                .unwrap_or(0.0);
             let ratio = if measured > 0.5 && initial_font_size > 0.0 {
                 (measured / initial_font_size).clamp(0.45, 0.85)
             } else {
                 0.6
             };
-            let metrics = CellMetrics::compute(initial_font_size, ratio, 1.25, 1.0, 1.0);
-            let (mut width, mut height) = window_content_size_for_grid(
-                initial_window.columns,
-                initial_window.rows,
-                metrics,
-                WindowChrome::default(),
-            );
-            if let Some(display) = cx.primary_display() {
+            let display_max_size = cx.primary_display().map(|display| {
                 let visible = display.visible_bounds();
-                let max_width: f32 = visible.size.width.into();
-                let max_height: f32 = visible.size.height.into();
-                if max_width > 0.0 {
-                    width = width.min((max_width - 24.0).max(MIN_WINDOW_WIDTH));
-                }
-                if max_height > 0.0 {
-                    height = height.min((max_height - 48.0).max(MIN_WINDOW_HEIGHT));
-                }
-            }
-            width = width.max(MIN_WINDOW_WIDTH);
-            height = height.max(MIN_WINDOW_HEIGHT);
+                (
+                    f32::from(visible.size.width),
+                    f32::from(visible.size.height),
+                )
+            });
+            let (width, height) = launch_window_content_size(
+                initial_window,
+                initial_font_size,
+                ratio,
+                1.0,
+                display_max_size,
+            );
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -195,6 +212,21 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
 
             let root_options = root_options.clone();
             let opening = cx.open_window(options, move |window, cx| {
+                let display_max_size = cx.primary_display().map(|display| {
+                    let visible = display.visible_bounds();
+                    (
+                        f32::from(visible.size.width),
+                        f32::from(visible.size.height),
+                    )
+                });
+                let (width, height) = launch_window_content_size(
+                    initial_window,
+                    initial_font_size,
+                    ratio,
+                    window.scale_factor(),
+                    display_max_size,
+                );
+                window.resize(size(px(width), px(height)));
                 cx.new(|cx| SourisRootView::new(i18n.clone(), root_options, window, cx))
             });
 

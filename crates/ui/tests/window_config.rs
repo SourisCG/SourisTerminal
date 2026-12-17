@@ -6,11 +6,11 @@ use souris_ui::window_config::{
 };
 
 #[test]
-fn window_config_defaults_to_konsole_110x28_and_clamps() {
+fn window_config_defaults_to_116x24_and_clamps() {
     let default = WindowConfig::default();
     assert_eq!(default.columns, DEFAULT_WINDOW_COLUMNS);
     assert_eq!(default.rows, DEFAULT_WINDOW_ROWS);
-    assert_eq!((default.columns, default.rows), (110, 28));
+    assert_eq!((default.columns, default.rows), (116, 24));
 
     assert_eq!(
         WindowConfig {
@@ -47,6 +47,16 @@ fn window_config_defaults_to_konsole_110x28_and_clamps() {
 }
 
 #[test]
+fn window_chrome_dock_height_tracks_font_size() {
+    let small = WindowChrome::for_font_size(10.0);
+    let regular = WindowChrome::for_font_size(14.0);
+    let large = WindowChrome::for_font_size(20.0);
+    assert!(small.dock_height < regular.dock_height);
+    assert!(regular.dock_height < large.dock_height);
+    assert!(regular.dock_height >= 74.0);
+}
+
+#[test]
 fn window_content_size_accounts_for_grid_and_chrome() {
     let metrics = CellMetrics::compute(14.0, 0.6, 1.25, 1.0, 1.0);
     let chrome = WindowChrome::default();
@@ -58,7 +68,8 @@ fn window_content_size_accounts_for_grid_and_chrome() {
         + chrome.titlebar_height
         + chrome.statusbar_height
         + chrome.dock_height
-        + chrome.pane_border;
+        + chrome.pane_border
+        + chrome.root_border;
     assert!((w - expected_w).abs() < 0.001);
     assert!((h - expected_h).abs() < 0.001);
 
@@ -90,4 +101,33 @@ fn window_config_serializes_with_serde_defaults() {
     assert_eq!(parsed, cfg);
     let partial: WindowConfig = serde_json::from_str("{}").unwrap();
     assert_eq!(partial, cfg);
+}
+
+#[test]
+fn default_window_size_yields_exact_grid_across_dpi_scales_and_windows_border() {
+    for scale in [1.0_f32, 1.25, 1.5, 2.0] {
+        let metrics = CellMetrics::compute(14.0, 0.6, 1.25, scale, 1.0);
+        let chrome = WindowChrome::for_font_size(14.0);
+        let config = WindowConfig::default();
+        let (width, height) =
+            window_content_size_for_grid(config.columns, config.rows, metrics, chrome);
+        for root_border in [chrome.root_border, 0.0] {
+            let inner_w = width - chrome.horizontal_chrome + (chrome.root_border - root_border);
+            let inner_h = height
+                - chrome.titlebar_height
+                - chrome.statusbar_height
+                - chrome.dock_height
+                - chrome.pane_border
+                - root_border;
+            let cols =
+                ((inner_w - 2.0 * chrome.grid_padding_x) / metrics.cell_width).floor() as usize;
+            let rows =
+                ((inner_h - 2.0 * chrome.grid_padding_y) / metrics.cell_height).floor() as usize;
+            assert_eq!(
+                (cols, rows),
+                (116, 24),
+                "scale={scale}, root_border={root_border}"
+            );
+        }
+    }
 }

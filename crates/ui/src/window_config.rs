@@ -1,6 +1,6 @@
 //! Configurable initial terminal grid size (columns × rows) and window sizing math.
 //!
-//! Defaults follow Konsole's current default initial terminal size: 110 columns × 28 rows.
+//! Defaults open the app with a wide 116 columns × 24 rows terminal grid.
 
 use std::fmt;
 use std::sync::Arc;
@@ -18,10 +18,10 @@ pub const MIN_WINDOW_ROWS: usize = 5;
 /// Maximum allowed terminal rows in `[window]`.
 pub const MAX_WINDOW_ROWS: usize = 200;
 
-/// Konsole-compatible default terminal columns (Konsole default since 2020).
-pub const DEFAULT_WINDOW_COLUMNS: usize = 110;
-/// Konsole-compatible default terminal rows (Konsole default since 2020).
-pub const DEFAULT_WINDOW_ROWS: usize = 28;
+/// Default terminal columns shown at startup.
+pub const DEFAULT_WINDOW_COLUMNS: usize = 116;
+/// Default terminal rows shown at startup.
+pub const DEFAULT_WINDOW_ROWS: usize = 24;
 
 /// Initial window/terminal size configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,22 +71,46 @@ pub struct WindowChrome {
     pub statusbar_height: f32,
     pub dock_height: f32,
     pub pane_border: f32,
+    pub root_border: f32,
     pub horizontal_chrome: f32,
     pub grid_padding_x: f32,
     pub grid_padding_y: f32,
 }
 
-impl Default for WindowChrome {
-    fn default() -> Self {
+impl WindowChrome {
+    /// Estimates the real in-app chrome for a given terminal font size.
+    ///
+    /// GPUI text uses the golden-ratio line height by default. The composer dock
+    /// consists of fixed vertical paddings/border/gap plus the context bar line and
+    /// one input-box row, so deriving `dock_height` from the font size keeps the
+    /// requested grid dimensions intact at startup.
+    pub fn for_font_size(font_size: f32) -> Self {
+        let font_px = if font_size.is_finite() {
+            font_size.clamp(10.0, 28.0)
+        } else {
+            14.0
+        };
+        let line_height = (font_px * std::f32::consts::GOLDEN_RATIO).round();
+        let caret_height = (font_px * 1.25).max(16.0);
+        let input_row_height = line_height.max(caret_height);
+        let context_bar_height = (10.5_f32 * std::f32::consts::GOLDEN_RATIO).round();
+        let dock_height = 16.0 + 1.0 + 5.0 + context_bar_height + (14.0 + 2.0 + input_row_height);
         Self {
             titlebar_height: 38.0,
             statusbar_height: 24.0,
-            dock_height: 70.0,
+            dock_height,
             pane_border: 2.0,
+            root_border: 2.0,
             horizontal_chrome: 4.0,
             grid_padding_x: 8.0,
             grid_padding_y: 6.0,
         }
+    }
+}
+
+impl Default for WindowChrome {
+    fn default() -> Self {
+        Self::for_font_size(14.0)
     }
 }
 
@@ -101,8 +125,11 @@ pub fn window_content_size_for_grid(
     let rows = rows.max(1) as f32;
     let terminal_w = columns * metrics.cell_width + 2.0 * chrome.grid_padding_x;
     let terminal_h = rows * metrics.cell_height + 2.0 * chrome.grid_padding_y;
-    let vertical_chrome =
-        chrome.titlebar_height + chrome.statusbar_height + chrome.dock_height + chrome.pane_border;
+    let vertical_chrome = chrome.titlebar_height
+        + chrome.statusbar_height
+        + chrome.dock_height
+        + chrome.pane_border
+        + chrome.root_border;
     (
         terminal_w + chrome.horizontal_chrome,
         terminal_h + vertical_chrome,

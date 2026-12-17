@@ -87,4 +87,4 @@ columns = 80
 rows = 24
 ```
 
-Los valores por defecto coinciden con el tamaño inicial de Konsole 110×28. También se editan en vivo en Ajustes → Ventana (Aplicar tamaño / Restablecer a 110×28) y se guardan en `config.toml` en Linux y `%APPDATA%\SourisTerminal\config.toml` en Windows.
+Los valores por defecto abren la app con una rejilla de terminal 116×24. También se editan en vivo en Ajustes → Ventana (Aplicar tamaño / Restablecer a 116×24) y se guardan en `config.toml` en Linux y `%APPDATA%\SourisTerminal\config.toml` en Windows.

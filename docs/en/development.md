@@ -87,4 +87,4 @@ columns = 80
 rows = 24
 ```
 
-Defaults match Konsole's 110×28 initial terminal size. They can also be edited live in Settings → Window (Apply size / Reset to 110×28) and are saved to `config.toml` on Linux and `%APPDATA%\SourisTerminal\config.toml` on Windows.
+Defaults open the app with a 116×24 terminal grid. They can also be edited live in Settings → Window (Apply size / Reset to 116×24) and are saved to `config.toml` on Linux and `%APPDATA%\SourisTerminal\config.toml` on Windows.

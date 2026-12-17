@@ -338,7 +338,8 @@ impl SourisRootView {
                 chrome.titlebar_height
                     + chrome.statusbar_height
                     + chrome.dock_height
-                    + chrome.pane_border,
+                    + chrome.pane_border
+                    + chrome.root_border,
             ),
             |(area_w, area_h)| ((vw - area_w).max(0.0), (vh - area_h).max(0.0)),
         );
@@ -1053,7 +1054,7 @@ impl SourisRootView {
             SettingsField::WindowColumns,
             columns_label,
             &self.settings_window_columns_draft,
-            "110",
+            "116",
             invalid,
             false,
             cx,
@@ -1063,7 +1064,7 @@ impl SourisRootView {
             SettingsField::WindowRows,
             rows_label,
             &self.settings_window_rows_draft,
-            "28",
+            "24",
             invalid,
             false,
             cx,

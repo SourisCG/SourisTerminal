@@ -295,6 +295,13 @@ impl TerminalView {
         self.metrics
     }
 
+    /// Returns the last observed terminal/block-stream area size in logical pixels.
+    pub fn terminal_area_size(&self) -> Option<(f32, f32)> {
+        self.last_bounds
+            .borrow()
+            .map(|(bounds, _)| (f32::from(bounds.size.width), f32::from(bounds.size.height)))
+    }
+
     /// Returns `true` if the pane is currently in alternate screen / raw TUI mode.
     pub fn is_alt_screen(&self) -> bool {
         self.snapshot.modes.alt_screen

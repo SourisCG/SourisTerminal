@@ -77,3 +77,14 @@ show_branch = true
 ```
 
 Estos valores se editan en vivo desde la pestaña de Ajustes (engranaje o `Ctrl+,`) y se guardan en `config.toml`. Las personalizaciones del prompt del shell se ignoran en los bloques estilo Warp y el dock inferior.
+
+
+## Configuración de ventana
+
+```toml
+[window]
+columns = 80
+rows = 24
+```
+
+Los valores por defecto coinciden con el tamaño inicial de Konsole 80×24. También se editan en vivo en Ajustes → Ventana (Aplicar tamaño / Restablecer a 80×24) y se guardan en `config.toml` en Linux y `%APPDATA%\SourisTerminal\config.toml` en Windows.

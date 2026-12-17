@@ -15,6 +15,7 @@ pub mod panes;
 pub mod prompt;
 pub mod terminal;
 pub mod theme;
+pub mod window_config;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -32,6 +33,9 @@ use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
 use crate::prompt::{PromptConfig, SettingsPersister, normalize_hex_color};
+use crate::window_config::{
+    WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
+};
 
 use crate::blocks::header::truncate_header_text;
 use crate::components::button::{ghost_icon_button, toolbar_button};
@@ -39,6 +43,7 @@ use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout};
 use crate::panes::splits::{MIN_PANE_HEIGHT, MIN_PANE_WIDTH, PaneId, SplitAxis, SplitNode};
 use crate::panes::tabs::TabManager;
+use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y};
 use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
 use crate::terminal::view::TerminalView;
@@ -48,6 +53,7 @@ use crate::theme::{Theme, ThemePreset};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SettingsSection {
     Prompt,
+    Window,
     Appearance,
     Keybindings,
     About,
@@ -59,6 +65,8 @@ enum SettingsField {
     Name,
     Color,
     Symbol,
+    WindowColumns,
+    WindowRows,
 }
 
 /// Initial launch options passed from `souris-terminal` (`app`) into [`SourisRootView`].
@@ -74,6 +82,8 @@ pub struct RootViewOptions {
     pub keymap: Keymap,
     pub prompt: PromptConfig,
     pub settings_persister: Option<SettingsPersister>,
+    pub window: WindowConfig,
+    pub window_settings_persister: Option<WindowSettingsPersister>,
 }
 
 /// Root GPUI view for a SourisTerminal window hosting adaptive tabs, recursive
@@ -93,6 +103,10 @@ pub struct SourisRootView {
     settings_name_draft: String,
     settings_color_draft: String,
     settings_symbol_draft: String,
+    window_config: WindowConfig,
+    settings_window_columns_draft: String,
+    settings_window_rows_draft: String,
+    settings_window_error: bool,
     spec_warnings_dismissed: bool,
     resolved_ui_font: Option<String>,
     zoom: f32,
@@ -133,6 +147,9 @@ impl SourisRootView {
         let settings_name_draft = prompt.name.clone();
         let settings_color_draft = prompt.color.clone();
         let settings_symbol_draft = prompt.symbol.clone();
+        let window_config = options.window.sanitized();
+        let settings_window_columns_draft = window_config.columns.to_string();
+        let settings_window_rows_draft = window_config.rows.to_string();
 
         window.focus(&initial_focus, cx);
         window.activate_window();
@@ -155,6 +172,10 @@ impl SourisRootView {
             settings_name_draft,
             settings_color_draft,
             settings_symbol_draft,
+            window_config,
+            settings_window_columns_draft,
+            settings_window_rows_draft,
+            settings_window_error: false,
             spec_warnings_dismissed: false,
             resolved_ui_font: resolve_ui_font(&window.text_system().all_font_names()),
             zoom: 1.0,
@@ -285,10 +306,85 @@ impl SourisRootView {
         self.apply_prompt_change(defaults, cx);
     }
 
+    fn apply_window_drafts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(config) = WindowConfig::from_inputs(
+            &self.settings_window_columns_draft,
+            &self.settings_window_rows_draft,
+        ) else {
+            self.settings_window_error = true;
+            cx.notify();
+            return;
+        };
+        let active_id = self.tabs.active_pane();
+        let (cell_w, cell_h, area) =
+            self.panes
+                .get(&active_id)
+                .map_or((8.4_f32, 17.5_f32, None), |pane| {
+                    let term = pane.read(cx);
+                    let metrics = term.metrics();
+                    (
+                        metrics.cell_width,
+                        metrics.cell_height,
+                        term.terminal_area_size(),
+                    )
+                });
+        let viewport = window.viewport_size();
+        let vw: f32 = viewport.width.into();
+        let vh: f32 = viewport.height.into();
+        let chrome = WindowChrome::default();
+        let (chrome_w, chrome_h) = area.map_or(
+            (
+                chrome.horizontal_chrome,
+                chrome.titlebar_height
+                    + chrome.statusbar_height
+                    + chrome.dock_height
+                    + chrome.pane_border,
+            ),
+            |(area_w, area_h)| ((vw - area_w).max(0.0), (vh - area_h).max(0.0)),
+        );
+        let target_w = config.columns as f32 * cell_w + 2.0 * GRID_PADDING_X + chrome_w;
+        let target_h = config.rows as f32 * cell_h + 2.0 * GRID_PADDING_Y + chrome_h;
+        let (max_w, max_h) = cx
+            .primary_display()
+            .map(|display| {
+                let visible = display.visible_bounds();
+                (
+                    Some(f32::from(visible.size.width)),
+                    Some(f32::from(visible.size.height)),
+                )
+            })
+            .unwrap_or((None, None));
+        let (width, height) = clamp_window_content_size(
+            target_w,
+            target_h,
+            max_w,
+            max_h,
+            crate::layout::responsive::MIN_WINDOW_WIDTH,
+            crate::layout::responsive::MIN_WINDOW_HEIGHT,
+        );
+        window.resize(gpui::size(gpui::px(width), gpui::px(height)));
+        self.window_config = config;
+        self.options.window = config;
+        self.settings_window_columns_draft = config.columns.to_string();
+        self.settings_window_rows_draft = config.rows.to_string();
+        self.settings_window_error = false;
+        if let Some(persister) = &self.options.window_settings_persister {
+            persister.persist(&config);
+        }
+        cx.notify();
+    }
+
+    fn reset_window_drafts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let defaults = WindowConfig::default();
+        self.settings_window_columns_draft = defaults.columns.to_string();
+        self.settings_window_rows_draft = defaults.rows.to_string();
+        self.apply_window_drafts(window, cx);
+    }
+
     fn handle_settings_key_down(
         &mut self,
         event: &KeyDownEvent,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let Some(field) = self.settings_field else {
@@ -297,19 +393,55 @@ impl SourisRootView {
         let mods = event.keystroke.modifiers;
         let normalized = KeyStrokeSpec::normalize_key(&event.keystroke.key);
         match normalized.as_str() {
-            "escape" | "enter" | "return" => {
+            "escape" => {
+                if matches!(
+                    field,
+                    SettingsField::WindowColumns | SettingsField::WindowRows
+                ) {
+                    self.settings_window_columns_draft = self.window_config.columns.to_string();
+                    self.settings_window_rows_draft = self.window_config.rows.to_string();
+                    self.settings_window_error = false;
+                }
+                self.settings_field = None;
+                cx.notify();
+                cx.stop_propagation();
+            }
+            "enter" | "return" => {
+                if matches!(
+                    field,
+                    SettingsField::WindowColumns | SettingsField::WindowRows
+                ) {
+                    self.apply_window_drafts(window, cx);
+                }
                 self.settings_field = None;
                 cx.notify();
                 cx.stop_propagation();
             }
             "backspace" => {
-                let draft = match field {
-                    SettingsField::Name => &mut self.settings_name_draft,
-                    SettingsField::Color => &mut self.settings_color_draft,
-                    SettingsField::Symbol => &mut self.settings_symbol_draft,
-                };
-                draft.pop();
-                self.apply_prompt_drafts(cx);
+                match field {
+                    SettingsField::Name => {
+                        self.settings_name_draft.pop();
+                        self.apply_prompt_drafts(cx);
+                    }
+                    SettingsField::Color => {
+                        self.settings_color_draft.pop();
+                        self.apply_prompt_drafts(cx);
+                    }
+                    SettingsField::Symbol => {
+                        self.settings_symbol_draft.pop();
+                        self.apply_prompt_drafts(cx);
+                    }
+                    SettingsField::WindowColumns => {
+                        self.settings_window_columns_draft.pop();
+                        self.settings_window_error = false;
+                        cx.notify();
+                    }
+                    SettingsField::WindowRows => {
+                        self.settings_window_rows_draft.pop();
+                        self.settings_window_error = false;
+                        cx.notify();
+                    }
+                }
                 cx.stop_propagation();
             }
             _ => {
@@ -336,11 +468,13 @@ impl SourisRootView {
                         if self.settings_name_draft.chars().count() < 32 {
                             self.settings_name_draft.push_str(&text);
                         }
+                        self.apply_prompt_drafts(cx);
                     }
                     SettingsField::Symbol => {
                         if self.settings_symbol_draft.chars().count() < 4 {
                             self.settings_symbol_draft.push_str(&text);
                         }
+                        self.apply_prompt_drafts(cx);
                     }
                     SettingsField::Color => {
                         if self.settings_color_draft.chars().count() < 9
@@ -348,9 +482,23 @@ impl SourisRootView {
                         {
                             self.settings_color_draft.push_str(&text);
                         }
+                        self.apply_prompt_drafts(cx);
+                    }
+                    SettingsField::WindowColumns | SettingsField::WindowRows => {
+                        if text.chars().all(|c| c.is_ascii_digit()) {
+                            let draft = if field == SettingsField::WindowColumns {
+                                &mut self.settings_window_columns_draft
+                            } else {
+                                &mut self.settings_window_rows_draft
+                            };
+                            if draft.chars().count() < 4 {
+                                draft.push_str(&text);
+                            }
+                            self.settings_window_error = false;
+                            cx.notify();
+                        }
                     }
                 }
-                self.apply_prompt_drafts(cx);
                 cx.stop_propagation();
             }
         }
@@ -893,6 +1041,75 @@ impl SourisRootView {
             .into_any_element()
     }
 
+    fn render_window_settings(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let columns_label = self.i18n.t(MessageId::SettingsWindowColumns);
+        let rows_label = self.i18n.t(MessageId::SettingsWindowRows);
+        let apply_label = self.i18n.t(MessageId::SettingsWindowApply);
+        let reset_label = self.i18n.t(MessageId::SettingsWindowReset);
+        let invalid_label = self.i18n.t(MessageId::SettingsWindowInvalid);
+        let invalid = self.settings_window_error;
+        let columns_field = self.settings_text_field(
+            "settings-window-columns-field",
+            SettingsField::WindowColumns,
+            columns_label,
+            &self.settings_window_columns_draft,
+            "80",
+            invalid,
+            false,
+            cx,
+        );
+        let rows_field = self.settings_text_field(
+            "settings-window-rows-field",
+            SettingsField::WindowRows,
+            rows_label,
+            &self.settings_window_rows_draft,
+            "24",
+            invalid,
+            false,
+            cx,
+        );
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .w_full()
+            .max_w(px(420.0))
+            .child(columns_field)
+            .child(rows_field);
+        if invalid {
+            col = col.child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.error)
+                    .child(invalid_label),
+            );
+        }
+        col.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .child(toolbar_button(
+                    "settings-window-apply",
+                    apply_label,
+                    true,
+                    &self.theme,
+                    cx,
+                    |view, _ev, window, cx| view.apply_window_drafts(window, cx),
+                ))
+                .child(toolbar_button(
+                    "settings-window-reset",
+                    reset_label,
+                    false,
+                    &self.theme,
+                    cx,
+                    |view, _ev, window, cx| view.reset_window_drafts(window, cx),
+                )),
+        )
+        .into_any_element()
+    }
+
     fn render_appearance_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let lang_header = self.i18n.t(MessageId::MenuLanguage);
         let theme_header = self.i18n.t(MessageId::MenuTheme);
@@ -1066,6 +1283,7 @@ impl SourisRootView {
     fn render_settings_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let sections = [
             (SettingsSection::Prompt, "prompt", MessageId::SettingsPrompt),
+            (SettingsSection::Window, "window", MessageId::SettingsWindow),
             (
                 SettingsSection::Appearance,
                 "appearance",
@@ -1100,6 +1318,7 @@ impl SourisRootView {
             let active = self.settings_section == section;
             let section_id = match id {
                 "prompt" => "settings-section-prompt",
+                "window" => "settings-section-window",
                 "appearance" => "settings-section-appearance",
                 "keybindings" => "settings-section-keybindings",
                 _ => "settings-section-about",
@@ -1133,6 +1352,7 @@ impl SourisRootView {
 
         let (header_key, content) = match self.settings_section {
             SettingsSection::Prompt => (MessageId::SettingsPrompt, self.render_prompt_settings(cx)),
+            SettingsSection::Window => (MessageId::SettingsWindow, self.render_window_settings(cx)),
             SettingsSection::Appearance => (
                 MessageId::SettingsAppearance,
                 self.render_appearance_settings(cx),

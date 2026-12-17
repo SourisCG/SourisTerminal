@@ -99,3 +99,39 @@ color = "not-a-color"
     .expect("fallback config parses");
     assert_eq!(sanitized.prompt.color, "#89b4fa");
 }
+
+#[test]
+fn window_size_defaults_to_konsole_80x24_and_is_configurable() {
+    let cfg = AppConfig::default();
+    assert_eq!(cfg.window.columns, 80);
+    assert_eq!(cfg.window.rows, 24);
+
+    let parsed = AppConfig::from_toml_str(
+        r#"
+[window]
+columns = 120
+rows = 40
+"#,
+    )
+    .expect("window config parses");
+    assert_eq!((parsed.window.columns, parsed.window.rows), (120, 40));
+
+    let clamped = AppConfig::from_toml_str(
+        r#"
+[window]
+columns = 1
+rows = 999
+"#,
+    )
+    .unwrap();
+    assert_eq!((clamped.window.columns, clamped.window.rows), (20, 200));
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn windows_config_path_uses_souris_terminal_directory() {
+    let path = AppConfig::default_path().expect("config path on Windows");
+    let rendered = path.to_string_lossy().to_ascii_lowercase();
+    assert!(rendered.contains("souristerminal"));
+    assert!(rendered.ends_with("config.toml"));
+}

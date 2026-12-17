@@ -9,6 +9,7 @@ use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use souris_terminal_core::policy::clipboard::ClipboardPolicy;
 use souris_ui::prompt::PromptConfig;
+use souris_ui::window_config::WindowConfig;
 
 use crate::keybindings::Keymap;
 
@@ -40,6 +41,8 @@ pub struct AppConfig {
     pub shell: Option<String>,
     /// SourisTerminal-owned prompt identity (ignores shell prompt visuals).
     pub prompt: PromptConfig,
+    /// Initial terminal grid size (Konsole-compatible 80x24 default).
+    pub window: WindowConfig,
     /// Configurable application keybindings.
     pub keymap: Keymap,
 }
@@ -59,6 +62,7 @@ impl Default for AppConfig {
             osc8_confirm_file_links: true,
             shell: None,
             prompt: PromptConfig::default(),
+            window: WindowConfig::default(),
             keymap: Keymap::default(),
         }
     }
@@ -171,6 +175,7 @@ impl AppConfig {
         self.scrollback_lines = self.scrollback_lines.clamp(100, 1_000_000);
         self.history_max_entries = self.history_max_entries.clamp(100, 1_000_000);
         self.prompt = self.prompt.clone().sanitized();
+        self.window = self.window.sanitized();
     }
 }
 

@@ -77,3 +77,14 @@ show_branch = true
 ```
 
 These values are editable live from the Settings tab (gear button or `Ctrl+,`) and persisted to `config.toml`. Shell prompt profile customizations are ignored in the Warp-style blocks and bottom dock.
+
+
+## Window configuration
+
+```toml
+[window]
+columns = 80
+rows = 24
+```
+
+Defaults match Konsole's 80×24 initial terminal size. They can also be edited live in Settings → Window (Apply size / Reset to 80×24) and are saved to `config.toml` on Linux and `%APPDATA%\SourisTerminal\config.toml` on Windows.

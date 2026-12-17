@@ -263,3 +263,12 @@ impl ResizeCoalescer {
         self.pending.is_some()
     }
 }
+
+/// Quiet period after the last observed bounds change before coalesced PTY
+/// resize and a single final repaint are applied.
+pub const RESIZE_SETTLE_QUIET: Duration = Duration::from_millis(90);
+
+/// Returns `true` once `now` is at least [`RESIZE_SETTLE_QUIET`] after `requested_at`.
+pub fn resize_settle_ready(requested_at: Instant, now: Instant) -> bool {
+    now.saturating_duration_since(requested_at) >= RESIZE_SETTLE_QUIET
+}

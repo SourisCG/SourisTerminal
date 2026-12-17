@@ -41,3 +41,4 @@
 - `terminal-core/tests/password_prompt.rs` covers password prompt detection, `.git/HEAD` branch parsing, and a live PTY password round-trip; `blocks.rs` and `shell-integration/tests/shells/bash.rs` verify live streaming output chunks before command completion.
 - `ui/tests/prompt_config.rs` and `app/tests/config.rs` cover prompt profile defaults, hex validation, sanitization, theme fallback, and TOML persistence.
 - `terminal-core/tests/reflow.rs` verifies the reusable cell reflow helper (long lines, styles, wide chars, combining marks, blank lines); `ui/tests/scaling.rs` verifies block output scaling; `ui/tests/editor_wrapping.rs` covers long wrapped prompt commands without token-clipping underflow plus composer wrap columns against the real input-box width; `ui/tests/prompt_config.rs` verifies masked password cursor splitting.
+- `ui/tests/responsive.rs` verifies the resize settle quiet period and coalescing; composer wrap/scaling tests cover final layout.

@@ -109,3 +109,19 @@ fn resize_coalescer_batches_rapid_drags_and_flushes_final_size() {
     assert!(sb_bottom.thumb_top_ratio > sb_top.thumb_top_ratio);
     let _ = PaneId(99);
 }
+
+#[test]
+fn resize_settle_waits_for_quiet_period_after_last_change() {
+    use souris_ui::layout::responsive::{RESIZE_SETTLE_QUIET, resize_settle_ready};
+    let start = std::time::Instant::now();
+    assert!(!resize_settle_ready(start, start));
+    assert!(!resize_settle_ready(
+        start,
+        start + RESIZE_SETTLE_QUIET - std::time::Duration::from_millis(10)
+    ));
+    assert!(resize_settle_ready(start, start + RESIZE_SETTLE_QUIET));
+    assert!(resize_settle_ready(
+        start,
+        start + RESIZE_SETTLE_QUIET + std::time::Duration::from_millis(100)
+    ));
+}

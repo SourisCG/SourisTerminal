@@ -47,7 +47,7 @@ use crate::editor::view::{
     composer_wrap_cols, render_password_composer, render_prompt_composer, render_running_dock,
 };
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
-use crate::layout::responsive::ResizeCoalescer;
+use crate::layout::responsive::resize_settle_ready;
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
 use crate::prompt::{PromptConfig, masked_password_parts};
 use crate::terminal::grid_element::{
@@ -117,8 +117,9 @@ pub struct TerminalView {
     focus_handle: FocusHandle,
     text_cache: Rc<RefCell<GlyphRunCache>>,
     last_bounds: ObservedBounds,
-    resize_coalescer: ResizeCoalescer,
-    resize_flush_scheduled: bool,
+    pending_pty_resize: Option<(usize, usize)>,
+    resize_settle_requested_at: Option<Instant>,
+    resize_settle_running: bool,
     block_scroll_handle: ScrollHandle,
     last_stream_signature: (usize, usize),
     block_row_cache: BlockRowCache,
@@ -232,8 +233,9 @@ impl TerminalView {
             focus_handle: cx.focus_handle(),
             text_cache: Rc::new(RefCell::new(GlyphRunCache::default())),
             last_bounds: Rc::new(RefCell::new(None)),
-            resize_coalescer: ResizeCoalescer::new(Duration::from_millis(32)),
-            resize_flush_scheduled: false,
+            pending_pty_resize: None,
+            resize_settle_requested_at: None,
+            resize_settle_running: false,
             block_scroll_handle: ScrollHandle::new(),
             last_stream_signature: (0, 0),
             block_row_cache: HashMap::new(),
@@ -687,6 +689,7 @@ impl TerminalView {
                 self.metrics.zoom,
             );
             self.text_cache.borrow_mut().clear();
+            self.schedule_resize_settle(cx);
         }
         let width: f32 = bounds.size.width.into();
         let height: f32 = bounds.size.height.into();
@@ -699,19 +702,8 @@ impl TerminalView {
         );
         if next_dims != self.grid_dims {
             self.grid_dims = next_dims;
-            let now = Instant::now();
-            match self
-                .resize_coalescer
-                .request(next_dims.cols, next_dims.rows, now)
-            {
-                Some((cols, rows)) => self.apply_pty_resize(cols, rows),
-                None if self.resize_coalescer.has_pending() => {
-                    self.schedule_resize_flush(cx);
-                }
-                None => {}
-            }
-        } else if self.resize_coalescer.has_pending() {
-            self.flush_pending_resize(cx);
+            self.pending_pty_resize = Some((next_dims.cols, next_dims.rows));
+            self.schedule_resize_settle(cx);
         }
     }
 
@@ -722,27 +714,36 @@ impl TerminalView {
         }
     }
 
-    fn flush_pending_resize(&mut self, cx: &mut Context<Self>) {
-        if let Some((cols, rows)) = self.resize_coalescer.flush(Instant::now(), false) {
-            self.apply_pty_resize(cols, rows);
-        }
-        if self.resize_coalescer.has_pending() {
-            self.schedule_resize_flush(cx);
-        }
-    }
-
-    fn schedule_resize_flush(&mut self, cx: &mut Context<Self>) {
-        if self.resize_flush_scheduled {
+    fn schedule_resize_settle(&mut self, cx: &mut Context<Self>) {
+        self.resize_settle_requested_at = Some(Instant::now());
+        if self.resize_settle_running {
             return;
         }
-        self.resize_flush_scheduled = true;
-        let timer = cx.background_executor().timer(Duration::from_millis(40));
+        self.resize_settle_running = true;
         cx.spawn(async move |this, cx| {
-            timer.await;
-            let _ = this.update(cx, |view, cx| {
-                view.resize_flush_scheduled = false;
-                view.flush_pending_resize(cx);
-            });
+            loop {
+                let timer = cx.background_executor().timer(Duration::from_millis(40));
+                timer.await;
+                let keep_going = this.update(cx, |view, cx| {
+                    let Some(requested) = view.resize_settle_requested_at else {
+                        view.resize_settle_running = false;
+                        return false;
+                    };
+                    if !resize_settle_ready(requested, Instant::now()) {
+                        return true;
+                    }
+                    view.resize_settle_requested_at = None;
+                    view.resize_settle_running = false;
+                    if let Some((cols, rows)) = view.pending_pty_resize.take() {
+                        view.apply_pty_resize(cols, rows);
+                    }
+                    cx.notify();
+                    false
+                });
+                if !matches!(keep_going, Ok(true)) {
+                    break;
+                }
+            }
         })
         .detach();
     }
@@ -1682,13 +1683,13 @@ impl Render for TerminalView {
             .map(|(b, scale)| (f32::from(b.size.width), f32::from(b.size.height), scale));
         if observed_key.is_some() && observed_key != self.last_observed_bounds {
             self.last_observed_bounds = observed_key;
-            cx.notify();
+            self.schedule_resize_settle(cx);
         }
         let observed_composer_width = *self.composer_width.borrow();
         if observed_composer_width.is_some() && observed_composer_width != self.last_composer_width
         {
             self.last_composer_width = observed_composer_width;
-            cx.notify();
+            self.schedule_resize_settle(cx);
         }
 
         if let Some(reason) = &self.spawn_error {

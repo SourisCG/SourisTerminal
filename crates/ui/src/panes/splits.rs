@@ -13,11 +13,22 @@ pub enum SplitAxis {
     Vertical,
 }
 
+/// Path step selecting the first or second child of a split node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SplitStep {
+    First,
+    Second,
+}
+
 /// Minimum allowed logical pane width/height so panes never collapse to unusable slivers.
 pub const MIN_PANE_WIDTH: f32 = 160.0;
 pub const MIN_PANE_HEIGHT: f32 = 96.0;
 /// Logical thickness of a split divider handle.
-pub const SPLIT_DIVIDER_PX: f32 = 4.0;
+pub const SPLIT_DIVIDER_PX: f32 = 6.0;
+/// Minimum fraction of a split allocated to its first child.
+pub const MIN_SPLIT_RATIO: f32 = 0.15;
+/// Maximum fraction of a split allocated to its first child.
+pub const MAX_SPLIT_RATIO: f32 = 0.85;
 
 /// Logical 2D rectangle used for headless split-tree layout geometry.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,6 +37,31 @@ pub struct LayoutRect {
     pub y: f32,
     pub width: f32,
     pub height: f32,
+}
+
+/// Maps a pointer position inside a split container to a clamped split ratio for `axis`.
+pub fn split_ratio_from_pointer(
+    axis: SplitAxis,
+    bounds: LayoutRect,
+    pointer_x: f32,
+    pointer_y: f32,
+) -> f32 {
+    let (usable, position) = match axis {
+        SplitAxis::Horizontal => (
+            (bounds.width - SPLIT_DIVIDER_PX).max(1.0),
+            pointer_x - bounds.x - SPLIT_DIVIDER_PX * 0.5,
+        ),
+        SplitAxis::Vertical => (
+            (bounds.height - SPLIT_DIVIDER_PX).max(1.0),
+            pointer_y - bounds.y - SPLIT_DIVIDER_PX * 0.5,
+        ),
+    };
+    let ratio = position / usable;
+    if ratio.is_finite() {
+        ratio.clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO)
+    } else {
+        0.5
+    }
 }
 
 /// Recursive binary split tree.
@@ -104,12 +140,70 @@ impl SplitNode {
                 if first.contains(target) && first.is_leaf()
                     || second.contains(target) && second.is_leaf()
                 {
-                    *ratio = (*ratio + delta).clamp(0.15, 0.85);
+                    *ratio = (*ratio + delta).clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO);
                     return true;
                 }
                 first.adjust_ratio_for(target, delta) || second.adjust_ratio_for(target, delta)
             }
         }
+    }
+
+    /// Returns the split node addressed by `path` (empty path = root).
+    pub fn node_at_path(&self, path: &[SplitStep]) -> Option<&SplitNode> {
+        let Some((first_step, rest)) = path.split_first() else {
+            return Some(self);
+        };
+        match self {
+            Self::Split { first, second, .. } => match first_step {
+                SplitStep::First => first.node_at_path(rest),
+                SplitStep::Second => second.node_at_path(rest),
+            },
+            Self::Leaf(_) => None,
+        }
+    }
+
+    /// Returns the mutable split node addressed by `path` (empty path = root).
+    pub fn node_at_path_mut(&mut self, path: &[SplitStep]) -> Option<&mut SplitNode> {
+        let Some((first_step, rest)) = path.split_first() else {
+            return Some(self);
+        };
+        match self {
+            Self::Split { first, second, .. } => match first_step {
+                SplitStep::First => first.node_at_path_mut(rest),
+                SplitStep::Second => second.node_at_path_mut(rest),
+            },
+            Self::Leaf(_) => None,
+        }
+    }
+
+    /// Returns the ratio of the split node addressed by `path`.
+    pub fn ratio_at_path(&self, path: &[SplitStep]) -> Option<f32> {
+        match self.node_at_path(path)? {
+            Self::Split { ratio, .. } => Some(*ratio),
+            Self::Leaf(_) => None,
+        }
+    }
+
+    /// Sets the ratio of the split node addressed by `path`, clamped to `[0.15, 0.85]`.
+    pub fn set_ratio_at_path(&mut self, path: &[SplitStep], ratio: f32) -> bool {
+        if !ratio.is_finite() {
+            return false;
+        }
+        let Some(node) = self.node_at_path_mut(path) else {
+            return false;
+        };
+        match node {
+            Self::Split { ratio: current, .. } => {
+                *current = ratio.clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO);
+                true
+            }
+            Self::Leaf(_) => false,
+        }
+    }
+
+    /// Resets the split node addressed by `path` to an even 50/50 ratio.
+    pub fn reset_ratio_at_path(&mut self, path: &[SplitStep]) -> bool {
+        self.set_ratio_at_path(path, 0.5)
     }
 
     /// Returns `true` if this node is a leaf.

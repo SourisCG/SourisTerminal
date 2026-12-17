@@ -36,6 +36,23 @@ impl TabState {
         }
     }
 
+    /// Closes a specific pane in this tab, returning `true` when removed.
+    ///
+    /// When the closed pane was active, focus moves to the sibling replacement.
+    pub fn close_pane(&mut self, target: PaneId) -> bool {
+        if self.root.is_leaf() || !self.root.contains(target) {
+            return false;
+        }
+        let was_active = self.active_pane == target;
+        let Some(replacement) = self.root.remove_pane(target) else {
+            return false;
+        };
+        if was_active {
+            self.active_pane = replacement;
+        }
+        true
+    }
+
     /// Closes the active pane, returning `true` if the tab still has remaining panes
     /// or `false` if this was the last pane in the tab.
     pub fn close_active_pane(&mut self) -> bool {
@@ -112,6 +129,14 @@ impl TabManager {
             self.active_index = self.tabs.len() - 1;
         }
         Some(closed_pane)
+    }
+
+    /// Closes a specific pane in any tab (used by per-pane close buttons).
+    ///
+    /// Refuses to close the last remaining pane of a tab.
+    pub fn close_pane(&mut self, target: PaneId) -> Option<PaneId> {
+        let tab = self.tabs.iter_mut().find(|tab| tab.root.contains(target))?;
+        tab.close_pane(target).then_some(target)
     }
 
     /// Closes tab at `index`, returning all [`PaneId`]s owned by that tab if removed.

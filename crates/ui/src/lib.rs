@@ -18,12 +18,15 @@ pub mod terminal;
 pub mod theme;
 pub mod window_config;
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Context, Decorations, Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent,
-    MouseButton, Render, ResizeEdge, Window, WindowControlArea, div, prelude::*, px, relative,
+    AnyElement, Bounds, Context, Decorations, DragMoveEvent, Entity, FocusHandle, Focusable,
+    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Render, ResizeEdge, Window,
+    WindowControlArea, div, prelude::*, px, relative,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
@@ -42,9 +45,14 @@ use crate::blocks::header::truncate_header_text;
 use crate::components::button::{ghost_icon_button, toolbar_button};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{ViewportBreakpoint, classify_breakpoint, compute_tab_bar_layout};
-use crate::panes::splits::{MIN_PANE_HEIGHT, MIN_PANE_WIDTH, PaneId, SplitAxis, SplitNode};
-use crate::panes::tabs::TabManager;
-use crate::terminal::grid_element::{GRID_PADDING_X, GRID_PADDING_Y};
+use crate::panes::splits::{
+    LayoutRect, MAX_SPLIT_RATIO, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, MIN_SPLIT_RATIO, PaneId,
+    SPLIT_DIVIDER_PX, SplitAxis, SplitNode, SplitStep, split_ratio_from_pointer,
+};
+use crate::panes::tabs::{TabId, TabManager};
+use crate::terminal::grid_element::{
+    BoundsObserver, GRID_PADDING_X, GRID_PADDING_Y, ViewportInputObserver,
+};
 use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
 use crate::terminal::view::TerminalView;
@@ -87,6 +95,30 @@ pub struct RootViewOptions {
     pub window_settings_persister: Option<WindowSettingsPersister>,
 }
 
+#[derive(Debug, Clone)]
+struct SplitDrag {
+    tab_id: TabId,
+    path: Vec<SplitStep>,
+    axis: SplitAxis,
+}
+
+type SplitBoundsMap = HashMap<(TabId, Vec<SplitStep>), Bounds<Pixels>>;
+
+struct SplitDragGhost;
+
+impl Render for SplitDragGhost {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div().w(px(0.0)).h(px(0.0))
+    }
+}
+
+fn split_path_hash(path: &[SplitStep]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    path.hash(&mut hasher);
+    hasher.finish()
+}
+
 /// Root GPUI view for a SourisTerminal window hosting adaptive tabs, recursive
 /// splits, live zoom/DPI propagation, and a localized Settings drawer with hot
 /// locale switching.
@@ -96,6 +128,7 @@ pub struct SourisRootView {
     options: RootViewOptions,
     tabs: TabManager,
     panes: HashMap<PaneId, Entity<TerminalView>>,
+    split_container_bounds: Rc<RefCell<SplitBoundsMap>>,
     settings_open: bool,
     settings_active: bool,
     settings_section: SettingsSection,
@@ -165,6 +198,7 @@ impl SourisRootView {
             options,
             tabs,
             panes,
+            split_container_bounds: Rc::new(RefCell::new(HashMap::new())),
             settings_open: false,
             settings_active: false,
             settings_section: SettingsSection::Prompt,
@@ -571,6 +605,64 @@ impl SourisRootView {
         }
     }
 
+    /// Closes a specific split pane (or no-op if it is the only pane in its tab).
+    pub fn close_pane(&mut self, pane_id: PaneId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tabs.close_pane(pane_id).is_some() {
+            self.panes.remove(&pane_id);
+            self.focus_active_pane(window, cx);
+            cx.notify();
+        }
+    }
+
+    fn reset_split_ratio(&mut self, tab_id: TabId, path: Vec<SplitStep>, cx: &mut Context<Self>) {
+        if self.tabs.active_tab().id != tab_id {
+            return;
+        }
+        if self.tabs.active_tab_mut().root.reset_ratio_at_path(&path) {
+            cx.notify();
+        }
+    }
+
+    fn handle_split_drag(
+        &mut self,
+        event: &DragMoveEvent<SplitDrag>,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let drag = event.drag(cx).clone();
+        if self.tabs.active_tab().id != drag.tab_id {
+            return;
+        }
+        let bounds = self
+            .split_container_bounds
+            .borrow()
+            .get(&(drag.tab_id, drag.path.clone()))
+            .copied();
+        let Some(bounds) = bounds else {
+            return;
+        };
+        let rect = LayoutRect {
+            x: f32::from(bounds.origin.x),
+            y: f32::from(bounds.origin.y),
+            width: f32::from(bounds.size.width),
+            height: f32::from(bounds.size.height),
+        };
+        let ratio = split_ratio_from_pointer(
+            drag.axis,
+            rect,
+            f32::from(event.event.position.x),
+            f32::from(event.event.position.y),
+        );
+        if self
+            .tabs
+            .active_tab_mut()
+            .root
+            .set_ratio_at_path(&drag.path, ratio)
+        {
+            cx.notify();
+        }
+    }
+
     /// Closes a specific tab by index (no-op if it is the last tab).
     pub fn close_tab_at(&mut self, idx: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(removed_panes) = self.tabs.close_tab(idx) else {
@@ -655,6 +747,8 @@ impl SourisRootView {
         &self,
         node: &SplitNode,
         active_pane: PaneId,
+        tab_id: TabId,
+        path: &[SplitStep],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match node {
@@ -666,8 +760,10 @@ impl SourisRootView {
                     self.theme.border
                 };
                 let pid = *pane_id;
+                let show_close = !self.tabs.active_tab().root.is_leaf();
                 let mut wrapper = div()
                     .id(("pane-leaf", pid.0))
+                    .relative()
                     .flex_1()
                     .min_w(px(0.0))
                     .min_h(px(0.0))
@@ -675,7 +771,7 @@ impl SourisRootView {
                     .border_1()
                     .border_color(border)
                     .on_mouse_down(
-                        gpui::MouseButton::Left,
+                        MouseButton::Left,
                         cx.listener(move |view, _ev, window, cx| {
                             view.settings_active = false;
                             view.tabs.active_tab_mut().active_pane = pid;
@@ -686,6 +782,41 @@ impl SourisRootView {
                 if let Some(entity) = self.panes.get(pane_id) {
                     wrapper = wrapper.child(entity.clone());
                 }
+                if show_close {
+                    wrapper = wrapper.child(
+                        div()
+                            .id(("pane-close-btn", pid.0))
+                            .absolute()
+                            .top(px(6.0))
+                            .right(px(6.0))
+                            .w(px(22.0))
+                            .h(px(20.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(4.0))
+                            .bg(self.theme.surface_elevated)
+                            .border_1()
+                            .border_color(self.theme.border)
+                            .text_size(px(12.0))
+                            .text_color(self.theme.foreground_muted)
+                            .cursor_pointer()
+                            .occlude()
+                            .hover(|style| {
+                                style
+                                    .bg(self.theme.error)
+                                    .text_color(self.theme.accent_foreground)
+                            })
+                            .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                                cx.stop_propagation();
+                            })
+                            .on_click(cx.listener(move |view, _ev, window, cx| {
+                                cx.stop_propagation();
+                                view.close_pane(pid, window, cx);
+                            }))
+                            .child("×"),
+                    );
+                }
                 wrapper.into_any_element()
             }
             SplitNode::Split {
@@ -694,7 +825,7 @@ impl SourisRootView {
                 first,
                 second,
             } => {
-                let r1 = ratio.clamp(0.15, 0.85);
+                let r1 = ratio.clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO);
                 let r2 = 1.0 - r1;
                 let min_w = px(MIN_PANE_WIDTH.min(120.0));
                 let min_h = px(MIN_PANE_HEIGHT.min(80.0));
@@ -702,30 +833,78 @@ impl SourisRootView {
                     SplitAxis::Horizontal => (min_w, px(0.0), min_w, px(0.0)),
                     SplitAxis::Vertical => (px(0.0), min_h, px(0.0), min_h),
                 };
+                let node_path = path.to_vec();
+                let mut first_path = node_path.clone();
+                first_path.push(SplitStep::First);
+                let mut second_path = node_path.clone();
+                second_path.push(SplitStep::Second);
                 let first_el = div()
                     .flex_basis(relative(r1))
                     .flex_grow(1.0)
                     .flex_shrink(1.0)
                     .min_w(first_min_w)
                     .min_h(first_min_h)
-                    .child(self.render_split_node(first, active_pane, cx));
+                    .child(self.render_split_node(first, active_pane, tab_id, &first_path, cx));
                 let second_el = div()
                     .flex_basis(relative(r2))
                     .flex_grow(1.0)
                     .flex_shrink(1.0)
                     .min_w(second_min_w)
                     .min_h(second_min_h)
-                    .child(self.render_split_node(second, active_pane, cx));
+                    .child(self.render_split_node(second, active_pane, tab_id, &second_path, cx));
+
+                let drag_path = node_path.clone();
+                let reset_path = node_path.clone();
+                let divider_axis = *axis;
+                let divider_id = ("split-divider", tab_id.0 ^ split_path_hash(&node_path));
                 let divider = match axis {
-                    SplitAxis::Horizontal => div().w(px(3.0)).h_full().bg(self.theme.border),
-                    SplitAxis::Vertical => div().h(px(3.0)).w_full().bg(self.theme.border),
-                };
+                    SplitAxis::Horizontal => div()
+                        .id(divider_id)
+                        .w(px(SPLIT_DIVIDER_PX))
+                        .h_full()
+                        .flex_none()
+                        .bg(self.theme.border)
+                        .cursor_ew_resize(),
+                    SplitAxis::Vertical => div()
+                        .id(divider_id)
+                        .h(px(SPLIT_DIVIDER_PX))
+                        .w_full()
+                        .flex_none()
+                        .bg(self.theme.border)
+                        .cursor_ns_resize(),
+                }
+                .hover(|style| style.bg(self.theme.accent))
+                .on_drag(
+                    SplitDrag {
+                        tab_id,
+                        path: drag_path,
+                        axis: divider_axis,
+                    },
+                    |_drag, _offset, _window, cx| cx.new(|_| SplitDragGhost),
+                )
+                .on_drag_move::<SplitDrag>(cx.listener(Self::handle_split_drag))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
+                        if ev.click_count == 2 {
+                            view.reset_split_ratio(tab_id, reset_path.clone(), cx);
+                        }
+                    }),
+                );
+
+                let bounds_slot = Rc::clone(&self.split_container_bounds);
+                let bounds_key = (tab_id, node_path);
+                let on_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
+                    bounds_slot.borrow_mut().insert(bounds_key.clone(), bounds);
+                });
+                let observer = ViewportInputObserver::new(Some(on_bounds), None);
 
                 let container = match axis {
                     SplitAxis::Horizontal => div()
                         .flex()
                         .flex_row()
                         .flex_1()
+                        .relative()
                         .min_w(px(0.0))
                         .min_h(px(0.0))
                         .size_full(),
@@ -733,6 +912,7 @@ impl SourisRootView {
                         .flex()
                         .flex_col()
                         .flex_1()
+                        .relative()
                         .min_w(px(0.0))
                         .min_h(px(0.0))
                         .size_full(),
@@ -741,6 +921,7 @@ impl SourisRootView {
                     .child(first_el)
                     .child(divider)
                     .child(second_el)
+                    .child(div().absolute().inset_0().child(observer))
                     .into_any_element()
             }
         }
@@ -1803,8 +1984,11 @@ impl Render for SourisRootView {
         let pane_content = if self.settings_active {
             self.render_settings_page(cx)
         } else {
-            let active_tree = self.tabs.active_tab().root.clone();
-            self.render_split_node(&active_tree, active_pane_id, cx)
+            let (active_tree, active_tab_id) = {
+                let tab = self.tabs.active_tab();
+                (tab.root.clone(), tab.id)
+            };
+            self.render_split_node(&active_tree, active_pane_id, active_tab_id, &[], cx)
         };
 
         let mut root = div()

@@ -12,10 +12,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, Bounds, ClipboardItem, Context, EntityInputHandler, FocusHandle, Focusable, Font,
-    IntoElement, KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent, ScrollHandle,
-    SharedString, UTF16Selection, Window, anchored, deferred, div, point, prelude::*, px, size,
+    AnyElement, Bounds, ClipboardItem, Context, EntityInputHandler, EventEmitter, FocusHandle,
+    Focusable, Font, IntoElement, KeyDownEvent, KeyUpEvent, MouseButton as GpuiMouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ScrollDelta, ScrollEvent,
+    ScrollHandle, SharedString, UTF16Selection, Window, anchored, deferred, div, point, prelude::*,
+    px, size,
 };
 use souris_command_history::HistoryStore;
 use souris_completion::{
@@ -107,6 +108,13 @@ impl RecencyHistorySource for PersistentRecencyAdapter<'_> {
     }
 }
 
+/// Events emitted by [`TerminalView`] to notify the tab host about metadata changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TerminalEvent {
+    /// The reported OSC 0/2 title or OSC 7 cwd changed.
+    MetadataChanged,
+}
+
 /// Live terminal pane view owning a PTY session, shell integration guard,
 /// custom prompt line editor, completion popup state, and GPU grid shaping cache.
 pub struct TerminalView {
@@ -170,6 +178,8 @@ pub struct TerminalView {
     composer_width: Rc<RefCell<Option<f32>>>,
     caret_visible: bool,
     caret_blink_running: bool,
+    reported_title: Option<String>,
+    reported_cwd: Option<String>,
 }
 
 impl std::fmt::Debug for TerminalView {
@@ -242,6 +252,8 @@ impl TerminalView {
             }
         })
         .detach();
+        let reported_title = session.as_ref().and_then(PtySession::title);
+        let reported_cwd = session.as_ref().and_then(PtySession::cwd);
 
         Self {
             session,
@@ -304,6 +316,8 @@ impl TerminalView {
             composer_width: Rc::new(RefCell::new(None)),
             caret_visible: true,
             caret_blink_running: false,
+            reported_title,
+            reported_cwd,
         }
     }
 
@@ -615,6 +629,9 @@ impl TerminalView {
                 self._integration_guard = None;
             }
         }
+        self.reported_title = self.session.as_ref().and_then(PtySession::title);
+        self.reported_cwd = self.session.as_ref().and_then(PtySession::cwd);
+        cx.emit(TerminalEvent::MetadataChanged);
         cx.notify();
     }
 
@@ -682,6 +699,14 @@ impl TerminalView {
         } else if blocks_changed {
             self.last_blocks_signature = Some(blocks_signature);
             cx.notify();
+        }
+
+        let next_title = session.title();
+        let next_cwd = session.cwd();
+        if next_title != self.reported_title || next_cwd != self.reported_cwd {
+            self.reported_title = next_title;
+            self.reported_cwd = next_cwd;
+            cx.emit(TerminalEvent::MetadataChanged);
         }
     }
 
@@ -2223,6 +2248,8 @@ impl TerminalView {
         }
     }
 }
+
+impl EventEmitter<TerminalEvent> for TerminalView {}
 
 impl Focusable for TerminalView {
     fn focus_handle(&self, _cx: &gpui::App) -> FocusHandle {

@@ -14,6 +14,7 @@ pub mod keybindings;
 pub mod layout;
 pub mod panes;
 pub mod prompt;
+pub mod tab_title;
 pub mod terminal;
 pub mod terminal_config;
 pub mod theme;
@@ -52,13 +53,14 @@ use crate::panes::splits::{
     LayoutRect, MAX_SPLIT_RATIO, MIN_PANE_HEIGHT, MIN_PANE_WIDTH, MIN_SPLIT_RATIO, PaneId,
     SPLIT_DIVIDER_PX, SplitAxis, SplitNode, SplitStep, split_ratio_from_pointer,
 };
-use crate::panes::tabs::{TabId, TabManager, hidden_tab_indices, visible_tab_window};
+use crate::panes::tabs::{TabId, TabManager, TabState, hidden_tab_indices, visible_tab_window};
+use crate::tab_title::{MAX_TAB_TITLE_CHARS, normalize_custom_tab_title, resolve_tab_title};
 use crate::terminal::grid_element::{
     BoundsObserver, GRID_PADDING_X, GRID_PADDING_Y, ViewportInputObserver,
 };
 use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
-use crate::terminal::view::TerminalView;
+use crate::terminal::view::{TerminalEvent, TerminalView};
 use crate::terminal_config::{
     StartDirectory, TerminalConfig, TerminalSettingsPersister, resolve_start_directory,
 };
@@ -114,6 +116,38 @@ struct SplitDrag {
 
 type SplitBoundsMap = HashMap<(TabId, Vec<SplitStep>), Bounds<Pixels>>;
 
+#[derive(Debug, Clone)]
+struct TabRenameState {
+    tab_id: TabId,
+    draft: String,
+}
+
+#[derive(Debug, Clone)]
+struct TabDrag {
+    tab_id: TabId,
+}
+
+struct TabDragGhost {
+    label: String,
+    theme: Theme,
+}
+
+impl Render for TabDragGhost {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px(px(10.0))
+            .py(px(4.0))
+            .rounded(px(6.0))
+            .bg(self.theme.surface_elevated)
+            .border_1()
+            .border_color(self.theme.accent)
+            .shadow_xl()
+            .text_size(px(12.0))
+            .text_color(self.theme.foreground)
+            .child(self.label.clone())
+    }
+}
+
 struct SplitDragGhost;
 
 impl Render for SplitDragGhost {
@@ -139,6 +173,8 @@ pub struct SourisRootView {
     tabs: TabManager,
     panes: HashMap<PaneId, Entity<TerminalView>>,
     split_container_bounds: Rc<RefCell<SplitBoundsMap>>,
+    pane_subscriptions: HashMap<PaneId, gpui::Subscription>,
+    renaming_tab: Option<TabRenameState>,
     settings_open: bool,
     settings_active: bool,
     settings_section: SettingsSection,
@@ -188,8 +224,16 @@ impl SourisRootView {
         let (tabs, _tab_id, initial_pane) = TabManager::new();
         let pane_entity = Self::spawn_pane(&options, &theme, &i18n, None, cx);
         let initial_focus = pane_entity.read(cx).focus_handle(cx);
+        let initial_subscription = cx.subscribe(
+            &pane_entity,
+            |_view, _entity, _event: &TerminalEvent, cx| {
+                cx.notify();
+            },
+        );
         let mut panes = HashMap::new();
         panes.insert(initial_pane, pane_entity);
+        let mut pane_subscriptions = HashMap::new();
+        pane_subscriptions.insert(initial_pane, initial_subscription);
         let keymap = options.keymap.clone();
         let prompt = options.prompt.clone().sanitized();
         let settings_focus_handle = cx.focus_handle();
@@ -215,6 +259,8 @@ impl SourisRootView {
             tabs,
             panes,
             split_container_bounds: Rc::new(RefCell::new(HashMap::new())),
+            pane_subscriptions,
+            renaming_tab: None,
             settings_open: false,
             settings_active: false,
             settings_section: SettingsSection::Prompt,
@@ -251,6 +297,18 @@ impl SourisRootView {
             let handle = pane.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
         }
+    }
+
+    fn subscribe_pane(
+        &mut self,
+        pane_id: PaneId,
+        entity: &Entity<TerminalView>,
+        cx: &mut Context<Self>,
+    ) {
+        let subscription = cx.subscribe(entity, |_view, _entity, _event: &TerminalEvent, cx| {
+            cx.notify();
+        });
+        self.pane_subscriptions.insert(pane_id, subscription);
     }
 
     fn spawn_pane(
@@ -597,6 +655,128 @@ impl SourisRootView {
         }
     }
 
+    fn tab_title(&self, tab: &TabState, cx: &mut Context<Self>) -> String {
+        let (osc_title, cwd) = self
+            .panes
+            .get(&tab.active_pane)
+            .map(|pane| {
+                let term = pane.read(cx);
+                (term.title(), term.cwd_path())
+            })
+            .unwrap_or((None, None));
+        resolve_tab_title(
+            tab.custom_title.as_deref(),
+            osc_title.as_deref(),
+            cwd.as_deref(),
+            self.options.home_directory.as_deref(),
+            self.prompt.display_name(),
+        )
+    }
+
+    fn begin_tab_rename(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(tab) = self.tabs.tabs().get(index).cloned() else {
+            return;
+        };
+        let title: String = self
+            .tab_title(&tab, cx)
+            .chars()
+            .take(MAX_TAB_TITLE_CHARS)
+            .collect();
+        self.settings_active = false;
+        self.tabs.select_tab(index);
+        self.close_tab_popups();
+        self.renaming_tab = Some(TabRenameState {
+            tab_id: tab.id,
+            draft: title,
+        });
+        cx.notify();
+    }
+
+    fn commit_tab_rename(&mut self, cx: &mut Context<Self>) {
+        let Some(state) = self.renaming_tab.take() else {
+            return;
+        };
+        let cleaned = normalize_custom_tab_title(&state.draft);
+        if let Some(index) = self
+            .tabs
+            .tabs()
+            .iter()
+            .position(|tab| tab.id == state.tab_id)
+        {
+            self.tabs.rename_tab(index, cleaned);
+        }
+        cx.notify();
+    }
+
+    fn handle_tab_rename_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
+        let mods = event.keystroke.modifiers;
+        let key = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+        match key.as_str() {
+            "escape" => {
+                self.renaming_tab = None;
+                cx.notify();
+            }
+            "enter" | "return" => {
+                self.commit_tab_rename(cx);
+            }
+            "backspace" => {
+                if let Some(state) = &mut self.renaming_tab {
+                    state.draft.pop();
+                }
+                cx.notify();
+            }
+            _ => {
+                if mods.control || mods.alt || mods.platform {
+                    return;
+                }
+                let text = event
+                    .keystroke
+                    .key_char
+                    .clone()
+                    .or_else(|| {
+                        if key == "space" {
+                            Some(" ".to_owned())
+                        } else {
+                            let mut chars = key.chars();
+                            match (chars.next(), chars.next()) {
+                                (Some(ch), None) if !ch.is_control() => Some(ch.to_string()),
+                                _ => None,
+                            }
+                        }
+                    })
+                    .filter(|text| !text.chars().any(char::is_control));
+                let Some(text) = text else {
+                    return;
+                };
+                if let Some(state) = &mut self.renaming_tab {
+                    let remaining = MAX_TAB_TITLE_CHARS.saturating_sub(state.draft.chars().count());
+                    if remaining > 0 {
+                        state.draft.extend(text.chars().take(remaining));
+                    }
+                }
+                cx.notify();
+            }
+        }
+    }
+
+    fn reorder_tab_by_id(&mut self, dragged: TabId, target: TabId, cx: &mut Context<Self>) {
+        if dragged == target {
+            return;
+        }
+        let tabs = self.tabs.tabs();
+        let Some(from) = tabs.iter().position(|tab| tab.id == dragged) else {
+            return;
+        };
+        let Some(to) = tabs.iter().position(|tab| tab.id == target) else {
+            return;
+        };
+        if self.tabs.move_tab(from, to) {
+            self.close_tab_popups();
+            self.renaming_tab = None;
+            cx.notify();
+        }
+    }
+
     fn new_terminal_cwd(&self, mode: StartDirectory, cx: &mut Context<Self>) -> Option<PathBuf> {
         let active_cwd = self
             .panes
@@ -641,6 +821,7 @@ impl SourisRootView {
         let (_tab_id, pane_id) = self.tabs.add_tab();
         let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
         entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
+        self.subscribe_pane(pane_id, &entity, cx);
         self.panes.insert(pane_id, entity);
         self.settings_active = false;
         self.new_tab_menu = None;
@@ -660,6 +841,7 @@ impl SourisRootView {
         if let Some(new_pane) = self.tabs.split_active(axis) {
             let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
             entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
+            self.subscribe_pane(new_pane, &entity, cx);
             self.panes.insert(new_pane, entity);
             self.settings_active = false;
             self.focus_active_pane(window, cx);
@@ -671,6 +853,8 @@ impl SourisRootView {
     pub fn close_active_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(removed) = self.tabs.close_active_pane() {
             self.panes.remove(&removed);
+            self.pane_subscriptions.remove(&removed);
+            self.renaming_tab = None;
             self.focus_active_pane(window, cx);
             cx.notify();
         }
@@ -680,6 +864,8 @@ impl SourisRootView {
     pub fn close_pane(&mut self, pane_id: PaneId, window: &mut Window, cx: &mut Context<Self>) {
         if self.tabs.close_pane(pane_id).is_some() {
             self.panes.remove(&pane_id);
+            self.pane_subscriptions.remove(&pane_id);
+            self.renaming_tab = None;
             self.focus_active_pane(window, cx);
             cx.notify();
         }
@@ -741,7 +927,9 @@ impl SourisRootView {
         };
         for pane_id in removed_panes {
             self.panes.remove(&pane_id);
+            self.pane_subscriptions.remove(&pane_id);
         }
+        self.renaming_tab = None;
         self.focus_active_pane(window, cx);
         cx.notify();
     }
@@ -774,6 +962,11 @@ impl SourisRootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.renaming_tab.is_some() {
+            self.handle_tab_rename_key(event, cx);
+            cx.stop_propagation();
+            return;
+        }
         if (self.new_tab_menu.is_some() || self.tab_overflow_open)
             && KeyStrokeSpec::normalize_key(&event.keystroke.key) == "escape"
         {
@@ -1489,10 +1682,7 @@ impl SourisRootView {
             let Some(tab) = self.tabs.tabs().get(idx) else {
                 continue;
             };
-            let raw_title = tab
-                .custom_title
-                .clone()
-                .unwrap_or_else(|| self.prompt.display_name().to_owned());
+            let raw_title = self.tab_title(tab, cx);
             let label = truncate_header_text(&raw_title, 36);
             list = list.child(
                 div()
@@ -2059,10 +2249,7 @@ impl Render for SourisRootView {
             .take(end_tab.saturating_sub(start_tab))
         {
             let is_active = !self.settings_active && idx == active_idx;
-            let raw_title = tab
-                .custom_title
-                .clone()
-                .unwrap_or_else(|| self.prompt.display_name().to_owned());
+            let raw_title = self.tab_title(tab, cx);
             let label = truncate_header_text(
                 &raw_title,
                 if breakpoint == ViewportBreakpoint::Compact {
@@ -2071,6 +2258,25 @@ impl Render for SourisRootView {
                     20
                 },
             );
+            let tab_id = tab.id;
+            let renaming_draft = self
+                .renaming_tab
+                .as_ref()
+                .filter(|state| state.tab_id == tab_id)
+                .map(|state| state.draft.clone());
+            let drag_title = truncate_header_text(&raw_title, 32);
+            let drag_theme = self.theme.clone();
+            let label_el = if let Some(draft) = &renaming_draft {
+                let text = format!("{draft}▏");
+                div()
+                    .px(px(2.0))
+                    .min_w(px(40.0))
+                    .text_color(self.theme.accent)
+                    .child(text)
+                    .into_any_element()
+            } else {
+                div().child(label).into_any_element()
+            };
             let mut tab_pill = div()
                 .id(("tab-item", tab.id.0))
                 .flex()
@@ -2099,6 +2305,22 @@ impl Render for SourisRootView {
                 })
                 .cursor_pointer()
                 .hover(|s| s.bg(self.theme.surface_elevated))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
+                        if ev.click_count == 2 {
+                            view.begin_tab_rename(idx, cx);
+                        }
+                    }),
+                )
+                .on_drag(TabDrag { tab_id }, move |_drag, _offset, _window, cx| {
+                    let label = drag_title.clone();
+                    let theme = drag_theme.clone();
+                    cx.new(|_| TabDragGhost { label, theme })
+                })
+                .on_drop::<TabDrag>(cx.listener(move |view, drag: &TabDrag, _window, cx| {
+                    view.reorder_tab_by_id(drag.tab_id, tab_id, cx);
+                }))
                 .on_click(cx.listener(move |view, _ev, window, cx| {
                     view.settings_active = false;
                     view.close_tab_popups();
@@ -2106,9 +2328,21 @@ impl Render for SourisRootView {
                     view.focus_active_pane(window, cx);
                     cx.notify();
                 }))
-                .child(label);
+                .child(label_el);
 
-            if multi_tab {
+            if renaming_draft.is_some() {
+                tab_pill =
+                    tab_pill.on_mouse_down_out(cx.listener(move |view, _ev, _window, cx| {
+                        if view
+                            .renaming_tab
+                            .as_ref()
+                            .is_some_and(|state| state.tab_id == tab_id)
+                        {
+                            view.commit_tab_rename(cx);
+                        }
+                    }));
+            }
+            if multi_tab && renaming_draft.is_none() {
                 tab_pill = tab_pill.child(
                     div()
                         .id(("tab-close-btn", tab.id.0))
@@ -2117,6 +2351,9 @@ impl Render for SourisRootView {
                         .text_size(px(11.0))
                         .text_color(self.theme.foreground_muted)
                         .hover(|s| s.bg(self.theme.border).text_color(self.theme.foreground))
+                        .on_mouse_down(MouseButton::Left, |_ev, _win, cx| {
+                            cx.stop_propagation();
+                        })
                         .on_click(cx.listener(move |view, _ev, window, cx| {
                             cx.stop_propagation();
                             view.close_tab_at(idx, window, cx);

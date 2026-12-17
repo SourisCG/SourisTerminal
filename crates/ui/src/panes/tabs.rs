@@ -151,6 +151,31 @@ impl TabManager {
         Some(removed.root.pane_ids())
     }
 
+    /// Renames tab at `index`, clearing the manual title when `title` is `None`.
+    pub fn rename_tab(&mut self, index: usize, title: Option<String>) -> bool {
+        let Some(tab) = self.tabs.get_mut(index) else {
+            return false;
+        };
+        tab.custom_title = title;
+        true
+    }
+
+    /// Moves the tab at `from` to position `to`, preserving the active tab identity.
+    pub fn move_tab(&mut self, from: usize, to: usize) -> bool {
+        if from >= self.tabs.len() || to >= self.tabs.len() || from == to {
+            return false;
+        }
+        let active_id = self.tabs.get(self.active_index).map(|tab| tab.id);
+        let tab = self.tabs.remove(from);
+        self.tabs.insert(to, tab);
+        if let Some(active_id) = active_id
+            && let Some(index) = self.tabs.iter().position(|tab| tab.id == active_id)
+        {
+            self.active_index = index;
+        }
+        true
+    }
+
     /// Moves the tab at `index` to the front and activates it.
     ///
     /// Used when selecting an overflowed tab so it becomes the first visible tab.

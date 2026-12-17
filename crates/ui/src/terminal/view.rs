@@ -122,6 +122,8 @@ pub struct TerminalView {
     block_scroll_handle: ScrollHandle,
     last_stream_signature: (usize, usize),
     block_row_cache: BlockRowCache,
+    composer_width: Rc<RefCell<Option<f32>>>,
+    last_composer_width: Option<f32>,
     last_observed_bounds: Option<(f32, f32, f32)>,
     caret_visible: bool,
     caret_blink_running: bool,
@@ -235,6 +237,8 @@ impl TerminalView {
             block_scroll_handle: ScrollHandle::new(),
             last_stream_signature: (0, 0),
             block_row_cache: HashMap::new(),
+            composer_width: Rc::new(RefCell::new(None)),
+            last_composer_width: None,
             last_observed_bounds: None,
             caret_visible: true,
             caret_blink_running: false,
@@ -1680,6 +1684,12 @@ impl Render for TerminalView {
             self.last_observed_bounds = observed_key;
             cx.notify();
         }
+        let observed_composer_width = *self.composer_width.borrow();
+        if observed_composer_width.is_some() && observed_composer_width != self.last_composer_width
+        {
+            self.last_composer_width = observed_composer_width;
+            cx.notify();
+        }
 
         if let Some(reason) = &self.spawn_error {
             let err_msg = self
@@ -1970,7 +1980,19 @@ impl Render for TerminalView {
                     .last_bounds
                     .borrow()
                     .map_or(720.0, |(b, _)| f32::from(b.size.width));
-                let composer_cols = composer_wrap_cols(panel_width, self.metrics.cell_width);
+                let input_box_width = self.composer_width.borrow().unwrap_or(panel_width);
+                let font_px = self.metrics.font_size.clamp(10.0, 28.0);
+                let char_advance =
+                    self.metrics.cell_width * (font_px / self.metrics.font_size.max(1.0));
+                let symbol_chars =
+                    self.prompt_config.display_symbol().chars().count().max(1) as f32;
+                let prefix_width = (symbol_chars * char_advance + 6.0).max(14.0);
+                let composer_cols = composer_wrap_cols(input_box_width, char_advance, prefix_width);
+                let composer_width_slot = Rc::clone(&self.composer_width);
+                let on_input_bounds: crate::terminal::grid_element::BoundsObserver =
+                    Rc::new(move |bounds, _scale| {
+                        *composer_width_slot.borrow_mut() = Some(f32::from(bounds.size.width));
+                    });
                 let composer = render_prompt_composer(
                     &self.editor,
                     &self.prompt_config,
@@ -1983,6 +2005,7 @@ impl Render for TerminalView {
                     self.metrics.font_size,
                     self.focused,
                     self.caret_visible,
+                    Some(on_input_bounds),
                     &self.theme,
                     &self.i18n,
                 );

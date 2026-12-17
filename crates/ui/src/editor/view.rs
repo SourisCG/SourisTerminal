@@ -2,6 +2,7 @@
 
 use crate::blocks::header::{shorten_home_path, truncate_header_text};
 use crate::prompt::PromptConfig;
+use crate::terminal::grid_element::{BoundsObserver, ViewportInputObserver};
 use crate::theme::Theme;
 use gpui::{AnyElement, Hsla, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
@@ -104,20 +105,17 @@ pub fn token_color(kind: PromptTokenKind, theme: &Theme) -> Hsla {
     }
 }
 
-/// Fixed horizontal padding inside the dock: outer 12px*2 + input 10px*2.
-pub const DOCK_HORIZONTAL_PADDING_PX: f32 = 44.0;
-/// Conservative space reserved for the prompt symbol/continuation indent.
-pub const DOCK_PREFIX_RESERVE_PX: f32 = 16.0;
+/// Horizontal chrome inside the prompt input box: 10px padding * 2 + 1px border * 2.
+pub const INPUT_HORIZONTAL_CHROME_PX: f32 = 22.0;
 
-/// Computes how many monospace columns fit inside the prompt input box.
-pub fn composer_wrap_cols(panel_width: f32, cell_width: f32) -> usize {
-    if cell_width <= 0.0 {
+/// Computes how many monospace columns fit inside the actual prompt input box.
+pub fn composer_wrap_cols(input_box_width: f32, char_advance: f32, prefix_width: f32) -> usize {
+    if char_advance <= 0.0 {
         return 16;
     }
-    let usable = (panel_width - DOCK_HORIZONTAL_PADDING_PX - DOCK_PREFIX_RESERVE_PX).max(1.0);
-    ((usable / cell_width).floor() as usize)
-        .saturating_sub(1)
-        .max(8)
+    let usable = (input_box_width - INPUT_HORIZONTAL_CHROME_PX - prefix_width - char_advance * 2.0)
+        .max(char_advance * 8.0);
+    ((usable / char_advance).floor() as usize).max(8)
 }
 
 /// Clips logical-line tokens to a wrapped row using lazy bounds checks, avoiding
@@ -211,6 +209,25 @@ fn render_context_bar(
     bar.into_any_element()
 }
 
+/// Merges adjacent clipped tokens that share a category to reduce flex item
+/// count and layout rounding while preserving byte ranges.
+pub fn merge_adjacent_tokens(
+    tokens: Vec<(PromptTokenKind, usize, usize)>,
+) -> Vec<(PromptTokenKind, usize, usize)> {
+    let mut merged: Vec<(PromptTokenKind, usize, usize)> = Vec::with_capacity(tokens.len());
+    for (kind, start, end) in tokens {
+        if let Some(last) = merged.last_mut()
+            && last.0 == kind
+            && last.2 == start
+        {
+            last.2 = end;
+        } else {
+            merged.push((kind, start, end));
+        }
+    }
+    merged
+}
+
 fn dock_container(theme: &Theme) -> gpui::Div {
     div()
         .flex()
@@ -239,6 +256,7 @@ pub fn render_prompt_composer(
     font_size: f32,
     focused: bool,
     caret_visible: bool,
+    on_input_bounds: Option<BoundsObserver>,
     theme: &Theme,
     i18n: &I18n,
 ) -> AnyElement {
@@ -275,6 +293,7 @@ pub fn render_prompt_composer(
     ));
 
     let mut input_box = div()
+        .relative()
         .flex()
         .flex_col()
         .gap(px(2.0))
@@ -287,6 +306,11 @@ pub fn render_prompt_composer(
         .border_color(if focused { theme.accent } else { theme.border })
         .font_family(font_family.to_owned())
         .text_size(px(font_px));
+
+    if let Some(callback) = on_input_bounds {
+        let observer = ViewportInputObserver::new(Some(callback), None);
+        input_box = input_box.child(div().absolute().inset_0().child(observer));
+    }
 
     let caret_color = if focused && caret_visible {
         theme.cursor
@@ -361,12 +385,12 @@ pub fn render_prompt_composer(
             let logical_line = &display_text[line_start..line_end];
             let row_abs_start = row.byte_start.min(display_text.len());
             let row_abs_end = row.byte_end.min(display_text.len());
-            let row_tokens = clip_tokens_to_row(
+            let row_tokens = merge_adjacent_tokens(clip_tokens_to_row(
                 &tokenize_prompt_line(logical_line),
                 line_start,
                 row_abs_start,
                 row_abs_end,
-            );
+            ));
             let row_text = if row_abs_start <= row_abs_end
                 && row_abs_end <= display_text.len()
                 && display_text.is_char_boundary(row_abs_start)
@@ -392,7 +416,7 @@ pub fn render_prompt_composer(
                     let is_selected =
                         selection_range.is_some_and(|(s, e)| abs_start < e && abs_end > s);
                     let paint_seg = |s: String| {
-                        let mut el = div().text_color(color);
+                        let mut el = div().flex_none().text_color(color);
                         if is_selected {
                             el = el.bg(theme.selection);
                         }

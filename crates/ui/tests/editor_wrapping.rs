@@ -44,22 +44,40 @@ fn long_multiline_prompt_wraps_and_tracks_offsets() {
 
 #[test]
 fn composer_wrap_cols_respects_field_padding_and_prefix() {
-    use souris_ui::editor::view::{
-        DOCK_HORIZONTAL_PADDING_PX, DOCK_PREFIX_RESERVE_PX, composer_wrap_cols,
-    };
-    for panel_width in [420.0_f32, 760.0, 1200.0] {
-        let cell_width = 8.4_f32;
-        let cols = composer_wrap_cols(panel_width, cell_width);
-        let used = cols as f32 * cell_width + DOCK_HORIZONTAL_PADDING_PX + DOCK_PREFIX_RESERVE_PX;
+    use souris_ui::editor::view::{INPUT_HORIZONTAL_CHROME_PX, composer_wrap_cols};
+    for box_width in [420.0_f32, 760.0, 1200.0] {
+        let advance = 8.4_f32;
+        let prefix = 2.0 * advance + 6.0;
+        let cols = composer_wrap_cols(box_width, advance, prefix);
+        let used = cols as f32 * advance + INPUT_HORIZONTAL_CHROME_PX + prefix + 2.0 * advance;
         assert!(
-            used <= panel_width,
-            "cols={cols} used={used} width={panel_width}"
+            used <= box_width + 0.001,
+            "cols={cols} used={used} width={box_width}"
         );
         assert!(cols >= 8);
     }
     let long = "x".repeat(500);
-    let cols = composer_wrap_cols(760.0, 8.4);
+    let advance = 8.4;
+    let prefix = 2.0 * advance + 6.0;
+    let cols = composer_wrap_cols(760.0, advance, prefix);
     let wrapped = wrap_text_to_cells(&long, cols, 0);
     assert!(wrapped.len() > 1);
     assert!(wrapped.iter().all(|row| row.cell_width <= cols));
+}
+
+#[test]
+fn merging_adjacent_tokens_preserves_ranges() {
+    use souris_ui::editor::view::{PromptTokenKind, merge_adjacent_tokens};
+    let merged = merge_adjacent_tokens(vec![
+        (PromptTokenKind::Command, 0, 3),
+        (PromptTokenKind::Command, 3, 6),
+        (PromptTokenKind::Arg, 6, 9),
+    ]);
+    assert_eq!(
+        merged,
+        vec![
+            (PromptTokenKind::Command, 0, 6),
+            (PromptTokenKind::Arg, 6, 9)
+        ]
+    );
 }

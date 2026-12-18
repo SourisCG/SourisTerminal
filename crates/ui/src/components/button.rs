@@ -2,6 +2,7 @@
 
 use gpui::{AnyElement, ClickEvent, Context, ElementId, Window, div, prelude::*, px};
 
+use crate::components::tooltip::TooltipBubble;
 use crate::theme::Theme;
 
 /// Renders a compact themed toolbar button with hover feedback.
@@ -46,6 +47,7 @@ pub fn toolbar_button<V: 'static>(
 pub fn ghost_icon_button<V: 'static>(
     id: impl Into<ElementId>,
     label: impl Into<String>,
+    tooltip: impl Into<String>,
     danger_hover: bool,
     theme: &Theme,
     cx: &mut Context<V>,
@@ -61,6 +63,8 @@ pub fn ghost_icon_button<V: 'static>(
     } else {
         theme.foreground
     };
+    let tooltip_theme = theme.clone();
+    let tooltip_label = tooltip.into();
 
     div()
         .id(id)
@@ -69,12 +73,17 @@ pub fn ghost_icon_button<V: 'static>(
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(5.0))
+        .rounded(px(6.0))
         .text_size(px(13.0))
         .text_color(theme.foreground_muted)
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg).text_color(hover_fg))
         .on_click(cx.listener(on_click))
+        .hoverable_tooltip(move |_window, cx| {
+            cx.new(|_| TooltipBubble::new(&tooltip_theme, tooltip_label.clone(), None::<String>))
+                .into()
+        })
+        .tooltip_show_delay(std::time::Duration::from_millis(180))
         .child(label.into())
         .into_any_element()
 }

@@ -76,7 +76,7 @@ show_cwd = true
 show_branch = true
 ```
 
-Estos valores se editan en vivo desde la pestaña de Ajustes (engranaje o `Ctrl+,`) y se guardan en `config.toml`. Las personalizaciones del prompt del shell se ignoran en los bloques estilo Warp y el dock inferior.
+- Las personalizaciones del prompt del shell se ignoran en los bloques estilo Warp y el compositor flotante.
 
 
 ## Configuración de ventana

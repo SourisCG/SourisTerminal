@@ -3,6 +3,7 @@
 use gpui::{AnyElement, Context, Window, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
 
+use crate::components::button::ghost_icon_button;
 use crate::theme::Theme;
 
 /// Maximum rows visible before palette scrolling.
@@ -153,7 +154,7 @@ impl CommandPaletteState {
     }
 }
 
-/// Renders the centered command palette overlay.
+/// Renders the centered Warp-style command palette overlay.
 #[allow(clippy::too_many_arguments)]
 pub fn render_command_palette<V: 'static>(
     state: &CommandPaletteState,
@@ -164,11 +165,17 @@ pub fn render_command_palette<V: 'static>(
     i18n: &I18n,
     cx: &mut Context<V>,
     on_accept: impl Fn(&mut V, usize, &mut Window, &mut Context<V>) + Copy + 'static,
+    on_close: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
+    on_prev: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
+    on_next: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let title = i18n.t(MessageId::PaletteTitle);
     let placeholder = i18n.t(MessageId::PalettePlaceholder);
     let empty = i18n.t(MessageId::PaletteEmpty);
     let hint = i18n.t(MessageId::PaletteHintKeys);
+    let close_label = i18n.t(MessageId::ActionClose);
+    let prev_label = i18n.t(MessageId::ActionPreviousMatch);
+    let next_label = i18n.t(MessageId::ActionNextMatch);
     let query_text = if state.query.is_empty() {
         placeholder
     } else {
@@ -183,10 +190,12 @@ pub fn render_command_palette<V: 'static>(
         .w(px(width))
         .flex()
         .flex_col()
-        .rounded(px(9.0))
+        .gap(px(8.0))
+        .p(px(10.0))
+        .rounded(px(12.0))
         .bg(theme.surface_elevated)
         .border_1()
-        .border_color(theme.accent.opacity(0.6))
+        .border_color(theme.accent.opacity(0.45))
         .shadow_xl()
         .overflow_hidden()
         .occlude()
@@ -199,25 +208,68 @@ pub fn render_command_palette<V: 'static>(
                 .flex()
                 .flex_row()
                 .items_center()
-                .justify_between()
-                .px(px(12.0))
-                .pt(px(8.0))
-                .text_size(px(11.0))
-                .text_color(theme.foreground_muted)
-                .child(title)
-                .child("Ctrl+Shift+P"),
+                .gap(px(4.0))
+                .w_full()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(px(6.0))
+                        .h(px(6.0))
+                        .rounded(px(3.0))
+                        .bg(theme.accent),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .truncate()
+                        .text_size(px(11.5))
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .text_color(theme.foreground)
+                        .child(title),
+                )
+                .child(ghost_icon_button(
+                    ("command-palette-prev", 0u64),
+                    "↑",
+                    prev_label,
+                    false,
+                    theme,
+                    cx,
+                    move |view, _ev, _win, cx| on_prev(view, cx),
+                ))
+                .child(ghost_icon_button(
+                    ("command-palette-next", 0u64),
+                    "↓",
+                    next_label,
+                    false,
+                    theme,
+                    cx,
+                    move |view, _ev, _win, cx| on_next(view, cx),
+                ))
+                .child(ghost_icon_button(
+                    ("command-palette-close", 0u64),
+                    "×",
+                    close_label,
+                    false,
+                    theme,
+                    cx,
+                    move |view, _ev, _win, cx| on_close(view, cx),
+                )),
         )
         .child(
             div()
-                .mx(px(8.0))
-                .mt(px(5.0))
-                .mb(px(5.0))
-                .px(px(9.0))
-                .py(px(6.0))
-                .rounded(px(5.0))
+                .w_full()
+                .px(px(10.0))
+                .py(px(8.0))
+                .rounded(px(8.0))
                 .bg(theme.background)
                 .border_1()
-                .border_color(theme.border)
+                .border_color(if state.query.is_empty() {
+                    theme.border
+                } else {
+                    theme.accent.opacity(0.55)
+                })
+                .text_size(px(12.5))
                 .text_color(if state.query.is_empty() {
                     theme.foreground_muted
                 } else {
@@ -229,8 +281,8 @@ pub fn render_command_palette<V: 'static>(
     if state.filtered.is_empty() {
         panel = panel.child(
             div()
-                .px(px(14.0))
-                .py(px(12.0))
+                .px(px(4.0))
+                .py(px(10.0))
                 .text_color(theme.foreground_muted)
                 .child(empty),
         );
@@ -240,7 +292,14 @@ pub fn render_command_palette<V: 'static>(
         let max_scroll = total.saturating_sub(visible);
         let start = state.scroll_offset.min(max_scroll);
         let end = (start + visible).min(total);
-        let mut list = div().flex().flex_col().p(px(4.0)).w_full();
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .p(px(4.0))
+            .gap(px(1.0))
+            .rounded(px(8.0))
+            .bg(theme.surface)
+            .w_full();
         for idx in start..end {
             let action = state.filtered[idx];
             let entry = state.entries.iter().find(|entry| entry.action == action);
@@ -252,38 +311,45 @@ pub fn render_command_palette<V: 'static>(
             let row_bg = if selected {
                 theme.selection
             } else {
-                theme.surface_elevated
+                theme.surface
             };
-            list = list.child(
-                div()
-                    .id(("command-palette-row", idx))
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.0))
-                    .w_full()
-                    .h(px(COMMAND_PALETTE_ROW_HEIGHT))
-                    .px(px(9.0))
-                    .rounded(px(5.0))
-                    .bg(row_bg)
-                    .border_l_2()
-                    .border_color(if selected { theme.accent } else { row_bg })
-                    .text_color(theme.foreground)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(theme.border))
-                    .on_click(cx.listener(move |view, _ev, window, cx| {
-                        on_accept(view, idx, window, cx);
-                    }))
-                    .child(div().truncate().child(label))
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_size(px(10.5))
-                            .text_color(theme.foreground_muted)
-                            .child(shortcut.unwrap_or_default()),
-                    ),
-            );
+            let mut row = div()
+                .id(("command-palette-row", idx))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .w_full()
+                .h(px(COMMAND_PALETTE_ROW_HEIGHT))
+                .px(px(9.0))
+                .rounded(px(6.0))
+                .bg(row_bg)
+                .border_l_2()
+                .border_color(if selected { theme.accent } else { row_bg })
+                .text_color(theme.foreground)
+                .cursor_pointer()
+                .hover(|style| style.bg(theme.border))
+                .on_click(cx.listener(move |view, _ev, window, cx| {
+                    on_accept(view, idx, window, cx);
+                }))
+                .child(div().min_w(px(0.0)).truncate().child(label));
+            if let Some(shortcut) = shortcut.filter(|shortcut| !shortcut.is_empty()) {
+                row = row.child(
+                    div()
+                        .flex_none()
+                        .px(px(5.0))
+                        .py(px(1.0))
+                        .rounded(px(4.0))
+                        .bg(theme.background)
+                        .border_1()
+                        .border_color(theme.border)
+                        .text_size(px(10.0))
+                        .text_color(theme.foreground_muted)
+                        .child(shortcut),
+                );
+            }
+            list = list.child(row);
         }
         panel = panel.child(list);
     }
@@ -291,13 +357,31 @@ pub fn render_command_palette<V: 'static>(
     panel
         .child(
             div()
-                .px(px(12.0))
-                .py(px(6.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .w_full()
+                .pt(px(2.0))
                 .border_t_1()
-                .border_color(theme.border)
+                .border_color(theme.border.opacity(0.5))
                 .text_size(px(10.5))
                 .text_color(theme.foreground_muted)
-                .child(hint),
+                .child(div().flex_1().min_w(px(0.0)).child(hint))
+                .child(
+                    div()
+                        .flex_none()
+                        .px(px(5.0))
+                        .py(px(1.0))
+                        .rounded(px(4.0))
+                        .bg(theme.background)
+                        .border_1()
+                        .border_color(theme.border)
+                        .text_size(px(10.0))
+                        .text_color(theme.accent)
+                        .child("Ctrl+Shift+P"),
+                ),
         )
         .into_any_element()
 }

@@ -10,6 +10,7 @@ use gpui::{AnyElement, Context, div, prelude::*, px};
 use serde::{Deserialize, Serialize};
 use souris_i18n::{I18n, MessageId};
 
+use crate::components::button::ghost_icon_button;
 use crate::theme::Theme;
 
 /// Maximum workflows loaded from one file.
@@ -210,6 +211,7 @@ pub fn render_workflow_prompt<V: 'static>(
     i18n: &I18n,
     cx: &mut Context<V>,
     on_focus: impl Fn(&mut V, usize, &mut Context<V>) + Copy + 'static,
+    on_cancel: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let title = i18n.t_args(
         MessageId::WorkflowPromptTitle,
@@ -217,6 +219,7 @@ pub fn render_workflow_prompt<V: 'static>(
     );
     let placeholder = i18n.t(MessageId::WorkflowPromptPlaceholder);
     let hint = i18n.t(MessageId::WorkflowPromptHintKeys);
+    let close_label = i18n.t(MessageId::ActionClose);
     let mut panel = div()
         .id("workflow-prompt")
         .absolute()
@@ -225,21 +228,52 @@ pub fn render_workflow_prompt<V: 'static>(
         .w(px(width))
         .flex()
         .flex_col()
-        .gap(px(6.0))
+        .gap(px(8.0))
         .p(px(10.0))
-        .rounded(px(9.0))
+        .rounded(px(12.0))
         .bg(theme.surface_elevated)
         .border_1()
-        .border_color(theme.accent.opacity(0.65))
+        .border_color(theme.accent.opacity(0.45))
         .shadow_xl()
         .occlude()
         .text_size(px(12.0))
+        .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
+            cx.stop_propagation();
+        })
         .child(
             div()
-                .text_size(px(11.0))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(theme.foreground)
-                .child(title),
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .w_full()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(px(6.0))
+                        .h(px(6.0))
+                        .rounded(px(3.0))
+                        .bg(theme.accent),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .truncate()
+                        .text_size(px(11.5))
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .text_color(theme.foreground)
+                        .child(title),
+                )
+                .child(ghost_icon_button(
+                    ("workflow-prompt-close", 0u64),
+                    "×",
+                    close_label,
+                    false,
+                    theme,
+                    cx,
+                    move |view, _ev, _win, cx| on_cancel(view, cx),
+                )),
         );
     for (idx, (param, value)) in state.params.iter().zip(state.values.iter()).enumerate() {
         let active = idx == state.active;
@@ -253,7 +287,7 @@ pub fn render_workflow_prompt<V: 'static>(
                 .id(("workflow-prompt-field", idx))
                 .flex()
                 .flex_col()
-                .gap(px(2.0))
+                .gap(px(3.0))
                 .cursor_text()
                 .on_click(cx.listener(move |view, _ev, _win, cx| {
                     on_focus(view, idx, cx);
@@ -266,12 +300,17 @@ pub fn render_workflow_prompt<V: 'static>(
                 )
                 .child(
                     div()
-                        .px(px(8.0))
-                        .py(px(5.0))
-                        .rounded(px(5.0))
+                        .px(px(10.0))
+                        .py(px(7.0))
+                        .rounded(px(8.0))
                         .bg(theme.background)
                         .border_1()
-                        .border_color(if active { theme.accent } else { theme.border })
+                        .border_color(if active {
+                            theme.accent.opacity(0.75)
+                        } else {
+                            theme.border
+                        })
+                        .text_size(px(12.0))
                         .text_color(if value.is_empty() {
                             theme.foreground_muted
                         } else {
@@ -284,7 +323,11 @@ pub fn render_workflow_prompt<V: 'static>(
     panel
         .child(
             div()
-                .text_size(px(10.0))
+                .w_full()
+                .pt(px(2.0))
+                .border_t_1()
+                .border_color(theme.border.opacity(0.5))
+                .text_size(px(10.5))
                 .text_color(theme.foreground_muted)
                 .child(hint),
         )

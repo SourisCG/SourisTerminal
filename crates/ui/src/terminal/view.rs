@@ -62,6 +62,7 @@ use crate::completion::popup::{
 };
 use crate::components::button::toolbar_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
+use crate::components::tooltip::TooltipBubble;
 use crate::context_menu::{ContextMenuAction, ContextMenuTarget, items_for_target};
 use crate::editor::scroll::{
     MAX_COMPOSER_VISIBLE_ROWS, clamp_composer_scroll_offset, composer_row_at_content_y,
@@ -434,7 +435,7 @@ impl TerminalView {
         self.is_editor_active() || self.is_password_mode()
     }
 
-    /// Returns `true` when a detected password prompt owns the bottom dock.
+    /// Returns `true` when a detected password prompt owns the composer card.
     pub fn is_password_mode(&self) -> bool {
         self.password_prompt.is_some() && !self.snapshot.modes.alt_screen
     }
@@ -957,6 +958,38 @@ impl TerminalView {
 
     fn scroll_history_search(&mut self, delta_rows: i32, cx: &mut Context<Self>) {
         self.history_search.scroll_by(delta_rows);
+        cx.notify();
+    }
+
+    fn close_history_search(&mut self, cx: &mut Context<Self>) {
+        self.history_search.close();
+        cx.notify();
+    }
+
+    fn prev_history_search(&mut self, cx: &mut Context<Self>) {
+        self.history_search.select_prev();
+        cx.notify();
+    }
+
+    fn next_history_search(&mut self, cx: &mut Context<Self>) {
+        self.history_search.select_next();
+        cx.notify();
+    }
+
+    fn close_block_search(&mut self, cx: &mut Context<Self>) {
+        self.block_search.close();
+        cx.notify();
+    }
+
+    fn prev_block_search_match(&mut self, cx: &mut Context<Self>) {
+        self.block_search.select_prev();
+        self.block_search_scroll_to_selected();
+        cx.notify();
+    }
+
+    fn next_block_search_match(&mut self, cx: &mut Context<Self>) {
+        self.block_search.select_next();
+        self.block_search_scroll_to_selected();
         cx.notify();
     }
 
@@ -1814,6 +1847,8 @@ impl TerminalView {
             *bounds_slot.borrow_mut() = Some(bounds);
         });
         let is_open = self.git_branch_popup.open;
+        let switch_label = self.i18n.t(MessageId::GitBranchSwitchTitle);
+        let pill_theme = self.theme.clone();
         div()
             .id("git-branch-pill")
             .relative()
@@ -1823,7 +1858,7 @@ impl TerminalView {
             .gap(px(4.0))
             .px(px(6.0))
             .py(px(1.0))
-            .rounded(px(4.0))
+            .rounded(px(5.0))
             .bg(if is_open {
                 self.theme.selection
             } else {
@@ -1848,6 +1883,11 @@ impl TerminalView {
                     view.toggle_git_branch_popup(cx);
                 }),
             )
+            .hoverable_tooltip(move |_window, cx| {
+                cx.new(|_| TooltipBubble::new(&pill_theme, switch_label.clone(), None::<String>))
+                    .into()
+            })
+            .tooltip_show_delay(Duration::from_millis(180))
             .child("⎇")
             .child(truncate_header_text(branch, 32))
             .child(
@@ -1913,6 +1953,16 @@ impl TerminalView {
             self.git_branch_popup.dismiss();
             cx.notify();
         }
+    }
+
+    fn prev_git_branch_popup(&mut self, cx: &mut Context<Self>) {
+        self.git_branch_popup.select_prev();
+        cx.notify();
+    }
+
+    fn next_git_branch_popup(&mut self, cx: &mut Context<Self>) {
+        self.git_branch_popup.select_next();
+        cx.notify();
     }
 
     fn scroll_git_branch_popup(&mut self, delta_rows: i32, cx: &mut Context<Self>) {
@@ -2002,6 +2052,8 @@ impl TerminalView {
             Self::accept_git_branch_at,
             Self::scroll_git_branch_popup,
             Self::dismiss_git_branch_popup,
+            Self::prev_git_branch_popup,
+            Self::next_git_branch_popup,
         )
     }
 
@@ -3535,7 +3587,7 @@ impl Render for TerminalView {
             if blocks.is_empty() {
                 let welcome = self.i18n.t(MessageId::EmptyBlockWelcome);
                 let hint = self.i18n.t(MessageId::EmptyBlockHint);
-                let mut empty = div()
+                let empty = div()
                     .flex()
                     .flex_col()
                     .flex_1()
@@ -3556,22 +3608,6 @@ impl Render for TerminalView {
                             .text_color(self.theme.foreground_muted)
                             .child(hint),
                     );
-                if self.show_previous_session
-                    && !self.previous_session_dismissed
-                    && let Some((started_at_ms, records)) = self.previous_session.clone()
-                    && !records.is_empty()
-                {
-                    empty = empty.child(render_previous_session_card(
-                        started_at_ms,
-                        &records,
-                        &self.theme,
-                        &self.i18n,
-                        cx,
-                        Self::use_previous_session_command,
-                        Self::dismiss_previous_session,
-                        Self::dont_show_previous_session,
-                    ));
-                }
                 stream = stream.child(empty);
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
@@ -3733,6 +3769,37 @@ impl Render for TerminalView {
                             .child(grid),
                     )
                     .child(render_scrollbar(sb_geom, track_h, &self.theme)),
+            );
+        }
+
+        if block_stream
+            && self.show_previous_session
+            && !self.previous_session_dismissed
+            && let Some((started_at_ms, records)) = self.previous_session.clone()
+            && !records.is_empty()
+            && self
+                .session
+                .as_ref()
+                .is_some_and(|session| session.blocks().is_empty())
+        {
+            root = root.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .justify_center()
+                    .w_full()
+                    .px(px(14.0))
+                    .pb(px(4.0))
+                    .child(render_previous_session_card(
+                        started_at_ms,
+                        &records,
+                        &self.theme,
+                        &self.i18n,
+                        cx,
+                        Self::use_previous_session_command,
+                        Self::dismiss_previous_session,
+                        Self::dont_show_previous_session,
+                    )),
             );
         }
 
@@ -3909,10 +3976,13 @@ impl Render for TerminalView {
                     let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len().max(1);
                     let visible_rows = wrapped_lines.clamp(1, MAX_COMPOSER_VISIBLE_ROWS);
                     let line_h = self.composer_row_pitch.max(1.0);
-                    let composer_height = 55.0_f32 + (visible_rows as f32 * line_h);
+                    let composer_height = 60.0_f32 + (visible_rows as f32 * line_h);
                     let vp_h = grid_h + composer_height;
                     let cursor_col = self.editor.visual_cursor(composer_cols, 0).1;
-                    let anchor_x = 34.0 + cursor_col as f32 * self.metrics.cell_width;
+                    let card_width = (vp_w - 28.0).clamp(320.0, 920.0);
+                    let card_left = (vp_w - card_width) * 0.5;
+                    let anchor_x =
+                        card_left + 13.0 + prefix_width + cursor_col as f32 * char_advance;
                     let anchor_y = (grid_h - 4.0).max(0.0);
                     let placement = compute_popup_placement(PopupPlacementRequest {
                         anchor_x,
@@ -3983,6 +4053,9 @@ impl Render for TerminalView {
                         cx,
                         Self::accept_history_search_at,
                         Self::scroll_history_search,
+                        Self::close_history_search,
+                        Self::prev_history_search,
+                        Self::next_history_search,
                     );
                     root = root.child(popup);
                 }
@@ -4013,6 +4086,10 @@ impl Render for TerminalView {
                 &self.block_search,
                 &self.theme,
                 &self.i18n,
+                cx,
+                Self::close_block_search,
+                Self::prev_block_search_match,
+                Self::next_block_search_match,
             ));
         }
 

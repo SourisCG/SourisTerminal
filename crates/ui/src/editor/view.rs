@@ -140,7 +140,7 @@ pub fn clip_tokens_to_row(
     out
 }
 
-/// Renders the flat, full-width context strip shared by all bottom-dock states.
+/// Renders the context strip shared by all floating composer card states.
 fn render_context_bar(
     prompt: &PromptConfig,
     cwd: Option<&str>,
@@ -150,7 +150,13 @@ fn render_context_bar(
     theme: &Theme,
 ) -> AnyElement {
     let prompt_color = prompt.resolved_color(theme);
-    let mut left = div().flex().flex_row().items_center().gap(px(8.0));
+    let mut left = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .min_w(px(0.0))
+        .overflow_hidden();
     left = left.child(
         div()
             .text_color(prompt_color)
@@ -200,11 +206,14 @@ fn render_context_bar(
         .justify_between()
         .gap(px(8.0))
         .w_full()
+        .min_w(px(0.0))
         .text_size(px(10.5));
     bar = bar.child(left);
     if let Some(right) = right_label {
         bar = bar.child(
             div()
+                .min_w(px(0.0))
+                .overflow_hidden()
                 .text_color(theme.foreground_muted)
                 .whitespace_nowrap()
                 .child(right.to_owned()),
@@ -232,20 +241,37 @@ pub fn merge_adjacent_tokens(
     merged
 }
 
-fn dock_container(theme: &Theme) -> gpui::Div {
+fn composer_outer() -> gpui::Div {
     div()
         .flex()
         .flex_col()
-        .gap(px(5.0))
+        .items_center()
         .w_full()
-        .px(px(12.0))
-        .py(px(8.0))
-        .bg(theme.surface)
-        .border_t_1()
-        .border_color(theme.border)
+        .px(px(14.0))
+        .pt(px(4.0))
+        .pb(px(12.0))
 }
 
-/// Renders the full-width Warp-style prompt dock whenever shell integration
+fn composer_card(theme: &Theme, focused: bool, warning: bool) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .max_w(px(920.0))
+        .rounded(px(12.0))
+        .bg(theme.surface)
+        .border_1()
+        .border_color(if warning {
+            theme.warning.opacity(0.8)
+        } else if focused {
+            theme.accent.opacity(0.78)
+        } else {
+            theme.border
+        })
+        .shadow_xl()
+}
+
+/// Renders the floating Warp-style prompt composer card whenever shell integration
 /// reports `PromptReady` (never in raw TUI / alt-screen).
 #[allow(clippy::too_many_arguments)]
 pub fn render_prompt_composer(
@@ -302,28 +328,15 @@ pub fn render_prompt_composer(
     let visible_content_height = visible_rows as f32 * row_line_height
         + visible_rows.saturating_sub(1) as f32 * COMPOSER_ROW_GAP;
 
-    let mut container = dock_container(theme);
-    container = container.child(render_context_bar(
-        prompt,
-        cwd,
-        git_branch,
-        branch_control,
-        Some(&hint_keys),
-        theme,
-    ));
-
     let mut input_box = div()
         .relative()
         .flex()
         .flex_col()
         .gap(px(2.0))
         .w_full()
-        .px(px(10.0))
-        .py(px(7.0))
-        .rounded(px(4.0))
-        .bg(theme.background)
-        .border_1()
-        .border_color(if focused { theme.accent } else { theme.border })
+        .px(px(13.0))
+        .pt(px(10.0))
+        .pb(px(4.0))
         .font_family(font_family.to_owned())
         .text_size(px(font_px));
 
@@ -540,11 +553,26 @@ pub fn render_prompt_composer(
         ));
     }
     input_box = input_box.child(outer);
-    container = container.child(input_box);
-    container.into_any_element()
+    let card = composer_card(theme, focused, false).child(input_box).child(
+        div()
+            .px(px(13.0))
+            .pb(px(9.0))
+            .pt(px(3.0))
+            .border_t_1()
+            .border_color(theme.border.opacity(0.35))
+            .child(render_context_bar(
+                prompt,
+                cwd,
+                git_branch,
+                branch_control,
+                Some(&hint_keys),
+                theme,
+            )),
+    );
+    composer_outer().child(card).into_any_element()
 }
 
-/// Renders the masked password input inside the same full-width bottom dock.
+/// Renders the masked password input inside the same floating composer card.
 #[allow(clippy::too_many_arguments)]
 pub fn render_password_composer(
     password_before: usize,
@@ -566,28 +594,14 @@ pub fn render_password_composer(
     let font_px = font_size.clamp(10.0, 28.0);
     let caret_height = (font_px * 1.25).max(16.0);
 
-    let mut container = dock_container(theme);
-    container = container.child(render_context_bar(
-        prompt,
-        cwd,
-        git_branch,
-        None,
-        Some(&hint_keys),
-        theme,
-    ));
-
     let mut row = div()
         .flex()
         .flex_row()
         .items_center()
         .gap(px(8.0))
         .w_full()
-        .px(px(10.0))
-        .py(px(7.0))
-        .rounded(px(4.0))
-        .bg(theme.background)
-        .border_1()
-        .border_color(if focused { theme.warning } else { theme.border })
+        .px(px(13.0))
+        .py(px(10.0))
         .font_family(font_family.to_owned())
         .text_size(px(font_px));
 
@@ -641,11 +655,26 @@ pub fn render_password_composer(
             );
         }
     }
-    container = container.child(row);
-    container.into_any_element()
+    let card = composer_card(theme, focused, true).child(row).child(
+        div()
+            .px(px(13.0))
+            .pb(px(9.0))
+            .pt(px(3.0))
+            .border_t_1()
+            .border_color(theme.border.opacity(0.35))
+            .child(render_context_bar(
+                prompt,
+                cwd,
+                git_branch,
+                None,
+                Some(&hint_keys),
+                theme,
+            )),
+    );
+    composer_outer().child(card).into_any_element()
 }
 
-/// Renders the always-visible context dock while a command is running or the
+/// Renders the floating running composer card while a command runs or the
 /// shell integration is unavailable (raw fallback grid remains above).
 #[allow(clippy::too_many_arguments)]
 pub fn render_running_dock(
@@ -659,22 +688,14 @@ pub fn render_running_dock(
     theme: &Theme,
 ) -> AnyElement {
     let font_px = font_size.clamp(10.0, 28.0);
-    let mut container = dock_container(theme);
-    container = container.child(render_context_bar(
-        prompt, cwd, git_branch, None, None, theme,
-    ));
     let mut row = div()
         .flex()
         .flex_row()
         .items_center()
         .gap(px(8.0))
         .w_full()
-        .px(px(10.0))
-        .py(px(7.0))
-        .rounded(px(4.0))
-        .bg(theme.background)
-        .border_1()
-        .border_color(theme.border)
+        .px(px(13.0))
+        .py(px(10.0))
         .font_family(font_family.to_owned())
         .text_size(px(font_px))
         .text_color(theme.foreground_muted);
@@ -697,8 +718,18 @@ pub fn render_running_dock(
                 .child(truncate_header_text(flavor, 24)),
         );
     }
-    container = container.child(row);
-    container.into_any_element()
+    let card = composer_card(theme, false, false).child(row).child(
+        div()
+            .px(px(13.0))
+            .pb(px(9.0))
+            .pt(px(3.0))
+            .border_t_1()
+            .border_color(theme.border.opacity(0.35))
+            .child(render_context_bar(
+                prompt, cwd, git_branch, None, None, theme,
+            )),
+    );
+    composer_outer().child(card).into_any_element()
 }
 
 fn floor_char_boundary(s: &str, mut idx: usize) -> usize {

@@ -9,10 +9,10 @@ SourisTerminal is organized as a multi-crate Cargo workspace with strict separat
 | Crate | Package Name | Responsibility |
 | --- | --- | --- |
 | `crates/i18n` | `souris-i18n` | Fluent `.ftl` catalogs (`en`, `es`), typed `MessageId`, system locale detection, English fallback, hot switching. |
-| `crates/terminal-core` | `souris-terminal-core` | `TerminalEngine` trait, `RioAdapter` (`rio-vt` without its PTY/renderer features), `portable-pty` session threads (`flume`), OSC 133/7/7337 tap, prompt state machine, command blocks, full keyboard/mouse/paste input encoding, security policies. |
+| `crates/terminal-core` | `souris-terminal-core` | `TerminalEngine` trait, `RioAdapter` (`rio-vt` without its PTY/renderer features), `portable-pty` session threads (`flume`), OSC 133/7/7337 tap (including WSL metadata), prompt state machine, command blocks, cmd `cd` hint parsing, WSL host/UNC path mapping, full keyboard/mouse/paste input encoding, security policies. |
 | `crates/line-editor` | `souris-line-editor` | Pure-Rust GPUI-free Unicode/grapheme editor, cursor, selection, undo/redo, kill ring, cell wrapping, and Up/Down recency history navigation. |
 | `crates/command-history` | `souris-command-history` | Bundled SQLite (`rusqlite`), migrations, in-memory recency index for ↑/↓, async background writer (`flume`), live enable/max/clear controls, `0600` permissions. |
-| `crates/completion` | `souris-completion` | Command-line context tokenizer, Git Branch / JSON v1 Spec / Path / PATH Executable sources, `nucleo-matcher` fuzzy ranking, cancellable async engine. |
+| `crates/completion` | `souris-completion` | Shell-aware command-line tokenizer/quoting (POSIX/PowerShell/cmd), Git Branch / JSON v1 Spec / Path / WSL UNC / PATH Executable sources, `nucleo-matcher` fuzzy ranking, cancellable async engine. |
 | `crates/shell-integration` | `souris-shell-integration` | Non-invasive wrapper launchers and scripts for `bash`, `zsh`, `pwsh`, Windows PowerShell 5.1, WSL, and best-effort `cmd.exe`. |
 | `crates/ui` | `souris-ui` | Isolated GPUI (`=0.3.0`) views, custom grid `Element` with shaped-run LRU cache, prompt editor & block headers, completion popup/ghost text, tabs/splits, headless-testable responsive layout math. |
 | `crates/app` | `souris-terminal` (`souris_app`) | Binary entry point, `gpui_platform` (`=0.3.0`) Linux/Windows bootstrap, TOML configuration, configurable keymap. |

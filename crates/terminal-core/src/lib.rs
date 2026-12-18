@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 pub mod blocks;
+pub mod cmd_path;
 pub mod engine;
 pub mod input;
 pub mod policy;

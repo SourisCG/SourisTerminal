@@ -88,6 +88,11 @@ rows = 24
 
 [terminal]
 start_directory = "current" # o "home"
+
+# Sobrescrituras opcionales de shell (claves raíz)
+# shell = "/bin/zsh"
+# shell = "wsl.exe"
+# wsl_distro = "Ubuntu-22.04" # se usa cuando shell lanza wsl.exe
 ```
 
-Los valores por defecto abren la app con una rejilla de terminal 116×24 y nuevas pestañas/splits en el directorio actual del panel activo (`home` usa la carpeta de inicio del usuario / predeterminada de Windows). Ambos se editan en vivo en Ajustes → Ventana y Ajustes → Terminal y se guardan en `config.toml` en Linux y `%APPDATA%\SourisTerminal\config.toml` en Windows. Clic derecho en `+` abre acciones explícitas de nueva pestaña en carpeta actual/inicio, y el botón de overflow abre una lista desplazable de pestañas ocultas que promueve la elegida a la primera posición. El título de la ventana del SO sigue al `[prompt] name` configurado (`Souris` por defecto) y se actualiza en vivo desde Ajustes → Prompt.
+Los valores por defecto abren la app con una rejilla de terminal 116×24 y nuevas pestañas/splits en el directorio actual del panel activo (`home` usa la carpeta de inicio del usuario / predeterminada de Windows). Ambos se editan en vivo en Ajustes → Ventana y Ajustes → Terminal y se guardan en `config.toml` en Linux (`~/.config/souris-terminal/config.toml`) y `%APPDATA%\SourisTerminal\config\config.toml` en Windows. Los paneles WSL detectan la distro por metadatos de integración (o la clave opcional `wsl_distro`, editable en Ajustes → Terminal), mapean rutas Linux a UNC para Git/autocompletado, escanean el `PATH` Linux de la distro y heredan el cwd Linux en nuevas pestañas/splits. Clic derecho en `+` abre acciones explícitas de nueva pestaña en carpeta actual/inicio, y el botón de overflow abre una lista desplazable de pestañas ocultas que promueve la elegida a la primera posición. El título de la ventana del SO sigue al `[prompt] name` configurado (`Souris` por defecto) y se actualiza en vivo desde Ajustes → Prompt.

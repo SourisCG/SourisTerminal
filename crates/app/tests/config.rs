@@ -131,9 +131,15 @@ rows = 999
 #[test]
 fn windows_config_path_uses_souris_terminal_directory() {
     let path = AppConfig::default_path().expect("config path on Windows");
-    let rendered = path.to_string_lossy().to_ascii_lowercase();
+    let rendered = path
+        .to_string_lossy()
+        .replace('/', "\\")
+        .to_ascii_lowercase();
     assert!(rendered.contains("souristerminal"));
-    assert!(rendered.ends_with("config.toml"));
+    assert!(
+        rendered.ends_with(r"souristerminal\config\config.toml"),
+        "unexpected config path: {rendered}"
+    );
 }
 
 #[test]

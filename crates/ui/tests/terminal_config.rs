@@ -43,3 +43,22 @@ fn resolves_start_directory_with_current_and_home_fallbacks() {
         Some(current.path().to_path_buf())
     );
 }
+
+#[test]
+fn parses_and_filters_wsl_distro_settings_drafts() {
+    use souris_ui::terminal_config::{is_wsl_distro_char, parse_wsl_distro_draft};
+    assert_eq!(
+        parse_wsl_distro_draft("Ubuntu-22.04"),
+        Some("Ubuntu-22.04".to_owned())
+    );
+    assert_eq!(parse_wsl_distro_draft("   "), None);
+    assert_eq!(parse_wsl_distro_draft("bad/name"), None);
+    assert!(is_wsl_distro_char('A'));
+    assert!(is_wsl_distro_char('9'));
+    assert!(is_wsl_distro_char('.'));
+    assert!(is_wsl_distro_char('_'));
+    assert!(is_wsl_distro_char('-'));
+    assert!(!is_wsl_distro_char('/'));
+    assert!(!is_wsl_distro_char(':'));
+    assert!(!is_wsl_distro_char(' '));
+}

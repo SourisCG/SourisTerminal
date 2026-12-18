@@ -22,7 +22,7 @@ use souris_ui::layout::responsive::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
 use souris_ui::prompt::SettingsPersister;
 use souris_ui::terminal::metrics::CellMetrics;
 use souris_ui::terminal::text_cache::resolve_monospace_font;
-use souris_ui::terminal_config::TerminalSettingsPersister;
+use souris_ui::terminal_config::{TerminalSettingsPersister, WslDistroPersister};
 use souris_ui::theme::ThemePreset;
 use souris_ui::window_config::{
     WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
@@ -164,6 +164,24 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
             }
         }));
 
+    let wsl_persist_state = Arc::clone(&persisted_config);
+    let wsl_persist_path = config_path.clone();
+    let wsl_distro_persister = WslDistroPersister::new(Arc::new(move |distro| {
+        let mut updated = match wsl_persist_state.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => return,
+        };
+        updated.wsl_distro = distro.clone();
+        if let Ok(mut guard) = wsl_persist_state.lock() {
+            guard.wsl_distro = distro.clone();
+        }
+        if let Some(path) = &wsl_persist_path
+            && let Err(err) = updated.save_to_path(path)
+        {
+            tracing::warn!(error = %err, "failed to persist WSL distribution setting");
+        }
+    }));
+
     let history_persist_state = Arc::clone(&persisted_config);
     let history_persist_path = config_path.clone();
     let history_settings_persister = HistorySettingsPersister::new(Arc::new(move |settings| {
@@ -202,6 +220,7 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         window_settings_persister: Some(window_settings_persister),
         terminal: cfg.terminal.sanitized(),
         terminal_settings_persister: Some(terminal_settings_persister),
+        wsl_distro_persister: Some(wsl_distro_persister),
         home_directory: directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf()),
     };
 

@@ -1753,8 +1753,17 @@ impl TerminalView {
                     self.composer_scroll_handle
                         .set_offset(point(px(0.0), px(0.0)));
                     let cmd = self.editor.take_submission();
+                    // Shells without pre-execution OSC 133;C (cmd.exe best effort)
+                    // record submitted commands directly so Up/Down history works.
+                    if !self.shell_kind.supports_full_integration() && !cmd.trim().is_empty() {
+                        self.editor.record_session_command(cmd.trim());
+                        self.history.record(cmd.trim());
+                    }
                     self.apply_pending_pty_resize_before_input();
                     if let Some(session) = &self.session {
+                        if matches!(self.shell_kind, ShellKind::Cmd) {
+                            session.track_cmd_cwd_hint(&cmd);
+                        }
                         let strategy: ShellPasteStrategy = self.shell_kind.paste_strategy();
                         let wire = encode_command_submission(
                             &cmd,

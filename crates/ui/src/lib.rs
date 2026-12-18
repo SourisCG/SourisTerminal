@@ -78,7 +78,8 @@ use crate::terminal::metrics::ZOOM_STEP;
 use crate::terminal::text_cache::resolve_ui_font;
 use crate::terminal::view::{TerminalEvent, TerminalView};
 use crate::terminal_config::{
-    StartDirectory, TerminalConfig, TerminalSettingsPersister, resolve_start_directory,
+    StartDirectory, TerminalConfig, TerminalSettingsPersister, WslDistroPersister,
+    is_wsl_distro_char, parse_wsl_distro_draft, resolve_start_directory,
 };
 use crate::theme::{Theme, ThemePreset};
 
@@ -103,6 +104,7 @@ enum SettingsField {
     WindowColumns,
     WindowRows,
     HistoryMaxEntries,
+    WslDistro,
 }
 
 /// Initial launch options passed from `souris-terminal` (`app`) into [`SourisRootView`].
@@ -125,6 +127,7 @@ pub struct RootViewOptions {
     pub window_settings_persister: Option<WindowSettingsPersister>,
     pub terminal: TerminalConfig,
     pub terminal_settings_persister: Option<TerminalSettingsPersister>,
+    pub wsl_distro_persister: Option<WslDistroPersister>,
     pub home_directory: Option<PathBuf>,
 }
 
@@ -351,6 +354,7 @@ pub struct SourisRootView {
     keymap: Keymap,
     prompt: PromptConfig,
     terminal_config: TerminalConfig,
+    settings_wsl_draft: String,
     history_settings: HistorySettings,
     settings_history_max_draft: String,
     settings_history_max_error: bool,
@@ -418,6 +422,7 @@ impl SourisRootView {
         let settings_window_columns_draft = window_config.columns.to_string();
         let settings_window_rows_draft = window_config.rows.to_string();
         let terminal_config = options.terminal.sanitized();
+        let settings_wsl_draft = options.wsl_distro.clone().unwrap_or_default();
         let history_settings = options.history_settings.sanitized();
         let settings_history_max_draft = history_settings.max_entries.to_string();
 
@@ -457,6 +462,7 @@ impl SourisRootView {
             keymap,
             prompt,
             terminal_config,
+            settings_wsl_draft,
             history_settings,
             settings_history_max_draft,
             settings_history_max_error: false,
@@ -817,6 +823,10 @@ impl SourisRootView {
                         self.settings_history_max_error = false;
                         cx.notify();
                     }
+                    SettingsField::WslDistro => {
+                        self.settings_wsl_draft.pop();
+                        self.apply_wsl_distro_draft(cx);
+                    }
                 }
                 cx.stop_propagation();
             }
@@ -881,6 +891,14 @@ impl SourisRootView {
                             }
                             self.settings_history_max_error = false;
                             cx.notify();
+                        }
+                    }
+                    SettingsField::WslDistro => {
+                        if text.chars().all(is_wsl_distro_char)
+                            && self.settings_wsl_draft.chars().count() < 64
+                        {
+                            self.settings_wsl_draft.push_str(&text);
+                            self.apply_wsl_distro_draft(cx);
                         }
                     }
                 }
@@ -1208,6 +1226,18 @@ impl SourisRootView {
         self.options.terminal = next;
         if let Some(persister) = &self.options.terminal_settings_persister {
             persister.persist(&next);
+        }
+        cx.notify();
+    }
+
+    fn apply_wsl_distro_draft(&mut self, cx: &mut Context<Self>) {
+        let next = parse_wsl_distro_draft(&self.settings_wsl_draft);
+        if self.options.wsl_distro == next {
+            return;
+        }
+        self.options.wsl_distro = next.clone();
+        if let Some(persister) = &self.options.wsl_distro_persister {
+            persister.persist(next);
         }
         cx.notify();
     }
@@ -2886,10 +2916,21 @@ impl SourisRootView {
 
     fn render_terminal_settings(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let directory_label = self.i18n.t(MessageId::SettingsTerminalStartDirectory);
+        let wsl_label = self.i18n.t(MessageId::SettingsTerminalWslDistro);
         let current_label = self.i18n.t(MessageId::SettingsStartCurrent);
         let home_label = self.i18n.t(MessageId::SettingsStartHome);
         let current_active = self.terminal_config.start_directory == StartDirectory::Current;
         let home_active = self.terminal_config.start_directory == StartDirectory::Home;
+        let wsl_field = self.settings_text_field(
+            "settings-terminal-wsl-distro-field",
+            SettingsField::WslDistro,
+            wsl_label,
+            &self.settings_wsl_draft,
+            "Ubuntu-22.04",
+            false,
+            false,
+            cx,
+        );
         div()
             .flex()
             .flex_col()
@@ -2928,6 +2969,7 @@ impl SourisRootView {
                         },
                     )),
             )
+            .child(wsl_field)
             .into_any_element()
     }
 

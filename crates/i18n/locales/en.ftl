@@ -33,6 +33,7 @@ settings-history-apply = Apply limit
 settings-history-clear = Clear history
 settings-history-cleared = History cleared
 settings-history-hint = History is used only for ↑/↓ navigation (newest first); autocomplete does not use it.
+settings-terminal-wsl-distro = WSL distribution (wsl.exe)
 settings-terminal-start-directory = New terminal opens in
 settings-start-current = Current folder
 settings-start-home = Home folder

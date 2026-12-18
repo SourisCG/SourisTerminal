@@ -20,6 +20,7 @@ use flume::{Receiver, Sender};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
 use crate::blocks::{BlockId, CommandBlock, CommandBlockList, git_branch_for_cwd};
+use crate::cmd_path::resolve_cmd_cd_target;
 use crate::engine::{GridSnapshot, RioAdapter, TerminalEngine};
 use crate::input::paste::chunk_pty_write;
 use crate::policy::clipboard::ClipboardPolicy;
@@ -404,6 +405,33 @@ impl PtySession {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");
         st.prompt_sm.cancel_prompt();
         drop(st);
+        self.mark_dirty();
+    }
+
+    /// Applies best-effort cached cwd tracking for plain `cmd.exe` `cd`/`chdir`
+    /// submissions (which have no OSC 7/133;C integration).
+    pub fn track_cmd_cwd_hint(&self, command: &str) {
+        {
+            let mut st = self.shared.lock().expect("pty shared state lock poisoned");
+            let Some(current) = st
+                .prompt_sm
+                .cwd()
+                .map(ToOwned::to_owned)
+                .or_else(|| st.engine.current_cwd())
+            else {
+                return;
+            };
+            let Some(target) = resolve_cmd_cd_target(&current, command) else {
+                return;
+            };
+            if !target.is_dir() {
+                return;
+            }
+            let next = target.to_string_lossy().into_owned();
+            st.git_branch = git_branch_for_cwd(&next);
+            st.engine.set_cwd(&next);
+            st.prompt_sm.set_cwd(next);
+        }
         self.mark_dirty();
     }
 

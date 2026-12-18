@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use souris_terminal_core::wsl::sanitize_wsl_distro;
 
 /// Where a newly opened terminal (new tab or split pane) starts.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,5 +73,39 @@ impl fmt::Debug for TerminalSettingsPersister {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("TerminalSettingsPersister")
             .finish_non_exhaustive()
+    }
+}
+
+/// Parses a Settings draft for `wsl_distro` (`None` when empty/invalid).
+pub fn parse_wsl_distro_draft(draft: &str) -> Option<String> {
+    sanitize_wsl_distro(draft)
+}
+
+/// Returns whether `ch` may be typed into the WSL distribution settings field.
+pub const fn is_wsl_distro_char(ch: char) -> bool {
+    ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-')
+}
+
+/// Callback used by the Settings tab to persist `wsl_distro` changes into `config.toml`.
+#[derive(Clone)]
+pub struct WslDistroPersister {
+    callback: Arc<dyn Fn(Option<String>) + Send + Sync>,
+}
+
+impl WslDistroPersister {
+    /// Creates a persister from a callback invoked whenever the distro changes.
+    pub fn new(callback: Arc<dyn Fn(Option<String>) + Send + Sync>) -> Self {
+        Self { callback }
+    }
+
+    /// Persists the selected WSL distribution (`None` clears the override).
+    pub fn persist(&self, distro: Option<String>) {
+        (self.callback)(distro);
+    }
+}
+
+impl fmt::Debug for WslDistroPersister {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WslDistroPersister").finish_non_exhaustive()
     }
 }

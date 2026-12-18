@@ -33,6 +33,7 @@ settings-history-apply = Aplicar límite
 settings-history-clear = Limpiar historial
 settings-history-cleared = Historial limpiado
 settings-history-hint = El historial se usa solo para navegar con ↑/↓ (más reciente primero); el autocompletado no lo usa.
+settings-terminal-wsl-distro = Distribución WSL (wsl.exe)
 settings-terminal-start-directory = Nueva terminal se abre en
 settings-start-current = Carpeta actual
 settings-start-home = Carpeta de inicio

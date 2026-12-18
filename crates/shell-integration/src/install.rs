@@ -258,7 +258,11 @@ pub fn default_integration_base_dir() -> PathBuf {
             .join("shell-integration");
     }
 
-    if let Some(proj) = ProjectDirs::from("", "", "souris-terminal") {
+    #[cfg(target_os = "windows")]
+    let project_dirs = ProjectDirs::from("", "", "SourisTerminal");
+    #[cfg(not(target_os = "windows"))]
+    let project_dirs = ProjectDirs::from("", "", "souris-terminal");
+    if let Some(proj) = project_dirs {
         return proj.data_local_dir().join("shell-integration");
     }
 

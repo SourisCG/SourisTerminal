@@ -144,6 +144,11 @@ impl PromptStateMachine {
         &self.wsl_paths
     }
 
+    /// Updates the cached cwd for shells without OSC 7 (e.g. tracked `cmd.exe` cd).
+    pub fn set_cwd(&mut self, cwd: String) {
+        self.cwd = Some(cwd);
+    }
+
     /// Updates the alternate-screen flag from the VT engine.
     pub fn set_alt_screen(&mut self, alt_screen: bool) -> Option<PromptTransition> {
         if self.alt_screen == alt_screen {

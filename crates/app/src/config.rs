@@ -92,7 +92,7 @@ pub enum ConfigError {
 
 impl AppConfig {
     /// Returns the platform-standard configuration directory (`~/.config/souris-terminal`
-    /// on Linux, `%APPDATA%\SourisTerminal` on Windows).
+    /// on Linux, `%APPDATA%\SourisTerminal\config` on Windows).
     pub fn config_dir() -> Option<PathBuf> {
         #[cfg(target_os = "windows")]
         {

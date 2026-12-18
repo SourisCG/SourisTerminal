@@ -1,6 +1,6 @@
 //! Merged registry combining bundled specs (`crates/completion/specs/`) with
 //! user-defined specs from `~/.config/souris-terminal/completions/*.json` (Linux)
-//! or `%APPDATA%\SourisTerminal\completions\*.json` (Windows).
+//! or `%APPDATA%\SourisTerminal\config\completions\*.json` (Windows).
 
 use std::collections::BTreeMap;
 use std::fs;

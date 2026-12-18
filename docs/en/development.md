@@ -88,6 +88,11 @@ rows = 24
 
 [terminal]
 start_directory = "current" # or "home"
+
+# Optional shell overrides (top-level keys)
+# shell = "/bin/zsh"
+# shell = "wsl.exe"
+# wsl_distro = "Ubuntu-22.04" # used when shell launches wsl.exe
 ```
 
-Defaults open the app with a 116×24 terminal grid and start new tabs/splits in the active pane's current directory (`home` selects the user's home / Windows default folder). Both are editable live in Settings → Window and Settings → Terminal and are saved to `config.toml` on Linux and `%APPDATA%\SourisTerminal\config.toml` on Windows. Right-clicking `+` opens explicit current-folder/home new-tab actions, and the tab-overflow pill opens a scrollable hidden-tab list that promotes the chosen tab to the first position. The OS window title follows the configured `[prompt] name` (`Souris` by default) and updates live from Settings → Prompt.
+Defaults open the app with a 116×24 terminal grid and start new tabs/splits in the active pane's current directory (`home` selects the user's home / Windows default folder). Both are editable live in Settings → Window and Settings → Terminal and are saved to `config.toml` on Linux (`~/.config/souris-terminal/config.toml`) and `%APPDATA%\SourisTerminal\config\config.toml` on Windows. WSL panes detect the distro from integration metadata (or the optional `wsl_distro` key, editable in Settings → Terminal), map Linux paths to UNC for Git/completion, scan the distro's Linux `PATH`, and inherit the Linux cwd in new tabs/splits. Right-clicking `+` opens explicit current-folder/home new-tab actions, and the tab-overflow pill opens a scrollable hidden-tab list that promotes the chosen tab to the first position. The OS window title follows the configured `[prompt] name` (`Souris` by default) and updates live from Settings → Prompt.

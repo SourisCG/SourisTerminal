@@ -2,7 +2,7 @@ use souris_command_history::{HistoryConfig, HistoryStore};
 use souris_completion::{CandidateKind, CompletionEngine, DEFAULT_COMPLETION_LIMIT, SpecRegistry};
 use souris_i18n::{I18n, Locale, MessageId};
 use souris_line_editor::{LineEditor, VerticalDirection, VerticalKeyOutcome};
-use souris_ui::blocks::header::shorten_home_path;
+use souris_ui::blocks::header::{shorten_home_path, shorten_home_path_for};
 use souris_ui::completion::ghost_text::compute_ghost_text;
 use souris_ui::completion::popup::{CompletionPopupState, localized_kind_label, should_auto_open};
 use souris_ui::editor::view::{PromptTokenKind, tokenize_prompt_line};
@@ -191,4 +191,37 @@ fn closing_a_tab_returns_every_owned_pane() {
     assert_eq!(removed.len(), 2);
     assert_eq!(mgr.tabs().len(), 1);
     assert!(mgr.close_tab(0).is_none(), "last tab cannot be closed");
+}
+
+#[test]
+fn shortens_home_path_across_unix_and_windows_semantics() {
+    assert_eq!(
+        shorten_home_path_for("/home/ana/projects", "/home/ana", false),
+        "~/projects"
+    );
+    assert_eq!(shorten_home_path_for("/home/ana", "/home/ana/", false), "~");
+    assert_eq!(
+        shorten_home_path_for("/home/ana2/projects", "/home/ana", false),
+        "/home/ana2/projects"
+    );
+    assert_eq!(
+        shorten_home_path_for(r"C:\Users\Ana\projects", r"C:\Users\Ana", true),
+        r"~\projects"
+    );
+    assert_eq!(
+        shorten_home_path_for("C:/Users/Ana/projects", r"C:\Users\Ana", true),
+        "~/projects"
+    );
+    assert_eq!(
+        shorten_home_path_for(r"c:\users\ana", r"C:\Users\Ana", true),
+        "~"
+    );
+    assert_eq!(
+        shorten_home_path_for(r"C:\Users\Ana2\projects", r"C:\Users\Ana", true),
+        r"C:\Users\Ana2\projects"
+    );
+    assert_eq!(
+        shorten_home_path_for(r"C:\Users\Ana", r"C:\", true),
+        r"C:\Users\Ana"
+    );
 }

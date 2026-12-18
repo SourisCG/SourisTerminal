@@ -36,10 +36,16 @@ impl PtyCommandSpec {
     pub fn default_shell() -> Self {
         #[cfg(target_os = "windows")]
         {
+            if windows_path_has("pwsh.exe") {
+                return Self::new("pwsh.exe");
+            }
+            if windows_path_has("powershell.exe") {
+                return Self::new("powershell.exe");
+            }
             let program = std::env::var("COMSPEC")
                 .ok()
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| "powershell.exe".to_owned());
+                .unwrap_or_else(|| "cmd.exe".to_owned());
             Self::new(program)
         }
         #[cfg(not(target_os = "windows"))]
@@ -80,4 +86,10 @@ impl PtyCommandSpec {
         self.rows = rows.max(1);
         self
     }
+}
+
+#[cfg(target_os = "windows")]
+fn windows_path_has(name: &str) -> bool {
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(name).is_file()))
 }

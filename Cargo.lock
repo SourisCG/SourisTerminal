@@ -5766,6 +5766,7 @@ dependencies = [
 name = "souris-ui"
 version = "0.1.0"
 dependencies = [
+ "directories",
  "flume",
  "gpui",
  "lru",

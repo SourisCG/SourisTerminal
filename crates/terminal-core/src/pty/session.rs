@@ -159,7 +159,7 @@ impl PtySession {
             .take_writer()
             .map_err(|e| PtyError::IoHandle(e.to_string()))?;
 
-        let engine = RioAdapter::with_policies(
+        let mut engine = RioAdapter::with_policies(
             usize::from(initial_cols),
             usize::from(initial_rows),
             config.scrollback_lines,
@@ -167,7 +167,7 @@ impl PtySession {
             config.image_limits,
         );
 
-        let initial_branch = spec
+        let initial_cwd = spec
             .cwd
             .as_deref()
             .map(|p| p.to_string_lossy().into_owned())
@@ -175,8 +175,11 @@ impl PtySession {
                 std::env::current_dir()
                     .ok()
                     .map(|p| p.to_string_lossy().into_owned())
-            })
-            .and_then(|cwd| git_branch_for_cwd(&cwd));
+            });
+        if let Some(cwd) = initial_cwd.as_deref() {
+            engine.set_cwd(cwd);
+        }
+        let initial_branch = initial_cwd.as_deref().and_then(git_branch_for_cwd);
 
         let shared = Arc::new(Mutex::new(SharedTerminalState {
             engine,
@@ -645,7 +648,11 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     output_start_row,
                 } => {
                     state_ref.seen_command_start = true;
-                    let cwd = state_ref.prompt_sm.cwd().map(ToOwned::to_owned);
+                    let cwd = state_ref
+                        .prompt_sm
+                        .cwd()
+                        .map(ToOwned::to_owned)
+                        .or_else(|| state_ref.engine.current_cwd());
                     let prompt_rows = state_ref.prompt_sm.captured_prompt_rows().to_vec();
                     if !command_text.trim().is_empty() {
                         state_ref.executed_commands.push(command_text.clone());
@@ -666,8 +673,13 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     // Commands such as `git switch`/`git checkout` can change HEAD
                     // without emitting OSC 7; refresh the branch as soon as the
                     // command finishes so the prompt pill stays accurate.
-                    if let Some(cwd) = state_ref.prompt_sm.cwd().map(ToOwned::to_owned) {
-                        state_ref.git_branch = git_branch_for_cwd(&cwd);
+                    let cwd = state_ref
+                        .prompt_sm
+                        .cwd()
+                        .map(ToOwned::to_owned)
+                        .or_else(|| state_ref.engine.current_cwd());
+                    if let Some(cwd) = cwd.as_deref() {
+                        state_ref.git_branch = git_branch_for_cwd(cwd);
                     }
                     let (output_rows, truncated) =
                         if let Some(start_abs) = state_ref.active_block_abs_start.take() {

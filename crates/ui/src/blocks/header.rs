@@ -20,21 +20,104 @@ use crate::terminal::metrics::CellMetrics;
 use crate::terminal::text_cache::GlyphRunCache;
 use crate::theme::Theme;
 
-/// Replaces a leading `$HOME` or `%USERPROFILE%` prefix with `~` for clean CWD pills.
+/// Replaces a leading home-directory prefix (`$HOME` / `%USERPROFILE%`) with `~`
+/// for clean CWD pills, honoring platform case and separator rules.
 pub fn shorten_home_path(path: &str) -> String {
-    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
-        let home_str = home.to_string_lossy();
-        if !home_str.is_empty() && path.starts_with(home_str.as_ref()) {
-            let rest = &path[home_str.len()..];
-            if rest.is_empty() {
-                return "~".to_owned();
-            }
-            if rest.starts_with('/') || rest.starts_with('\\') {
-                return format!("~{rest}");
-            }
-        }
+    match home_directory_string() {
+        Some(home) => shorten_home_path_for(path, &home, cfg!(target_os = "windows")),
+        None => path.to_owned(),
     }
-    path.to_owned()
+}
+
+fn home_directory_string() -> Option<String> {
+    #[cfg(target_os = "windows")]
+    let env_home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
+    #[cfg(not(target_os = "windows"))]
+    let env_home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    env_home
+        .filter(|value| !value.is_empty())
+        .map(|value| value.to_string_lossy().into_owned())
+        .or_else(|| {
+            directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_string_lossy().into_owned())
+        })
+}
+
+/// Testable variant of [`shorten_home_path`] with an explicit home directory
+/// and platform semantics (Windows: case-insensitive, `/` and `\` separators).
+pub fn shorten_home_path_for(path: &str, home: &str, windows_semantics: bool) -> String {
+    if path.is_empty() || home.is_empty() {
+        return path.to_owned();
+    }
+    let home = trim_home_trailing_separators(home, windows_semantics);
+    if home.is_empty() || is_root_home(home, windows_semantics) {
+        return path.to_owned();
+    }
+    let path_norm = normalize_home_compare(path, windows_semantics);
+    let home_norm = normalize_home_compare(home, windows_semantics);
+    if !path_norm.starts_with(&home_norm) {
+        return path.to_owned();
+    }
+    let rest = &path[home.len()..];
+    if rest.is_empty() {
+        return "~".to_owned();
+    }
+    let first = rest.chars().next().unwrap_or('\0');
+    let boundary = first == '/' || (windows_semantics && first == '\\');
+    if !boundary {
+        return path.to_owned();
+    }
+    format!("~{rest}")
+}
+
+fn trim_home_trailing_separators(home: &str, windows_semantics: bool) -> &str {
+    let mut trimmed = home;
+    while trimmed.len() > 1 {
+        let bytes = trimmed.as_bytes();
+        let last = *bytes.last().unwrap_or(&0);
+        let is_sep = last == b'/' || (windows_semantics && last == b'\\');
+        if !is_sep {
+            break;
+        }
+        if windows_semantics
+            && bytes.len() == 3
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1] == b':'
+        {
+            break;
+        }
+        trimmed = &trimmed[..trimmed.len() - 1];
+    }
+    trimmed
+}
+
+fn is_root_home(home: &str, windows_semantics: bool) -> bool {
+    if home == "/" {
+        return true;
+    }
+    if windows_semantics {
+        let bytes = home.as_bytes();
+        return bytes.len() == 3
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1] == b':'
+            && (bytes[2] == b'/' || bytes[2] == b'\\');
+    }
+    false
+}
+
+fn normalize_home_compare(value: &str, windows_semantics: bool) -> String {
+    if !windows_semantics {
+        return value.to_owned();
+    }
+    value
+        .chars()
+        .map(|c| {
+            if c == '/' {
+                '\\'
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect()
 }
 
 /// Extracts a trimmed plain-text representation of captured shell prompt cells.

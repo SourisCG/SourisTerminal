@@ -26,6 +26,19 @@ fn osc7_cwd_percent_decodes_safely_and_rejects_empty() {
         sanitize_cwd("file://host/tmp/\x1b[31m\u{202E}bad"),
         Some("/tmp/[31mbad".to_owned())
     );
+    // Windows PowerShell OSC 7 forms must not keep a leading slash before the drive.
+    assert_eq!(
+        sanitize_cwd("file://localhost/C:/Users/Ana%20G%C3%B3mez"),
+        Some("C:/Users/Ana Gómez".to_owned())
+    );
+    assert_eq!(
+        sanitize_cwd("file:///C:/Windows/System32"),
+        Some("C:/Windows/System32".to_owned())
+    );
+    assert_eq!(
+        sanitize_cwd(r"C:\Users\Ana"),
+        Some(r"C:\Users\Ana".to_owned())
+    );
     assert_eq!(sanitize_cwd("   "), None);
 }
 

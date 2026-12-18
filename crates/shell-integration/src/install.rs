@@ -120,11 +120,16 @@ impl IntegrationInstall {
                 let ps_path = root.join("integration.ps1");
                 write_private_file(&ps_path, scripts::POWERSHELL_INTEGRATION)?;
                 spec.args.push("-NoLogo".to_owned());
+                spec.args.push("-NoProfile".to_owned());
                 spec.args.push("-NoExit".to_owned());
-                spec.args.push("-ExecutionPolicy".to_owned());
-                spec.args.push("Bypass".to_owned());
-                spec.args.push("-File".to_owned());
-                spec.args.push(ps_path.to_string_lossy().into_owned());
+                #[cfg(target_os = "windows")]
+                {
+                    spec.args.push("-ExecutionPolicy".to_owned());
+                    spec.args.push("Bypass".to_owned());
+                }
+                let escaped = ps_path.to_string_lossy().replace('\'', "''");
+                spec.args.push("-Command".to_owned());
+                spec.args.push(format!(". '{escaped}'"));
             }
             ShellKind::Cmd => {
                 // Best-effort cmd.exe prompt markers via session PROMPT variable.

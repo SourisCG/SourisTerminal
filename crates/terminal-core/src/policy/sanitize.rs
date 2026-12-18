@@ -49,8 +49,20 @@ pub fn sanitize_cwd(raw: &str) -> Option<String> {
         trimmed
     };
     let decoded = percent_decode_utf8(path_part);
-    let clean = sanitize_ui_text(&decoded, MAX_CWD_CHARS);
+    let normalized = normalize_windows_file_uri_path(&decoded);
+    let clean = sanitize_ui_text(normalized, MAX_CWD_CHARS);
     if clean.is_empty() { None } else { Some(clean) }
+}
+
+/// Converts the path suffix of Windows `file:///C:/...` and
+/// `file://localhost/C:/...` URIs from `/C:/...` to `C:/...`.
+fn normalize_windows_file_uri_path(path: &str) -> &str {
+    let bytes = path.as_bytes();
+    if bytes.len() >= 3 && bytes[0] == b'/' && bytes[1].is_ascii_alphabetic() && bytes[2] == b':' {
+        &path[1..]
+    } else {
+        path
+    }
 }
 
 /// Policy decision for opening an OSC 8 hyperlink.

@@ -564,6 +564,12 @@ impl TerminalView {
 
     /// Restarts the shell session inside this pane after exit or spawn failure.
     pub fn restart_shell(&mut self, cx: &mut Context<Self>) {
+        let restart_cwd = self
+            .session
+            .as_ref()
+            .and_then(PtySession::cwd)
+            .map(PathBuf::from)
+            .filter(|path| path.is_dir());
         if let Some(mut old) = self.session.take() {
             old.shutdown();
         }
@@ -585,6 +591,7 @@ impl TerminalView {
         self.seen_blocked_osc52_reads = 0;
 
         let launch_opts = souris_shell_integration::LaunchOptions {
+            cwd: restart_cwd.clone(),
             cols: self.grid_dims.cols.max(2) as u16,
             rows: self.grid_dims.rows.max(1) as u16,
             ..Default::default()
@@ -596,11 +603,12 @@ impl TerminalView {
             Ok((spec, guard)) => (spec, Some(guard)),
             Err(err) => {
                 tracing::warn!(error = %err, "shell integration unavailable on restart; using raw shell");
-                (
-                    PtyCommandSpec::new(&self.shell_program)
-                        .with_size(launch_opts.cols, launch_opts.rows),
-                    None,
-                )
+                let mut spec = PtyCommandSpec::new(&self.shell_program)
+                    .with_size(launch_opts.cols, launch_opts.rows);
+                if let Some(cwd) = &restart_cwd {
+                    spec = spec.with_cwd(cwd.clone());
+                }
+                (spec, None)
             }
         };
 

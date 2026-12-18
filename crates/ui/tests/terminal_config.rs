@@ -62,3 +62,15 @@ fn parses_and_filters_wsl_distro_settings_drafts() {
     assert!(!is_wsl_distro_char(':'));
     assert!(!is_wsl_distro_char(' '));
 }
+
+#[test]
+fn show_previous_session_defaults_on_and_roundtrips() {
+    assert!(TerminalConfig::default().show_previous_session);
+    let parsed: TerminalConfig =
+        serde_json::from_str(r#"{"start_directory":"home","show_previous_session":false}"#)
+            .unwrap();
+    assert_eq!(parsed.start_directory, StartDirectory::Home);
+    assert!(!parsed.show_previous_session);
+    let legacy: TerminalConfig = serde_json::from_str(r#"{"start_directory":"current"}"#).unwrap();
+    assert!(legacy.show_previous_session);
+}

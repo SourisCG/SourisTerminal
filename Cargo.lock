@@ -5780,6 +5780,7 @@ dependencies = [
  "souris-terminal-core",
  "tempfile",
  "thiserror 2.0.21",
+ "time",
  "tracing",
 ]
 

@@ -12,8 +12,10 @@ use souris_terminal_core::blocks::{BlockId, BlockStatus, CommandBlock};
 use souris_terminal_core::engine::{CellSnapshot, CellStyleSnapshot, UnderlineStyleKind};
 
 use crate::blocks::output::BlockOutputElement;
+use crate::components::button::toolbar_button;
 use crate::editor::view::{token_color, tokenize_prompt_line};
 use crate::prompt::PromptConfig;
+use crate::session_log::{SessionRecord, format_local_timestamp};
 use crate::terminal::grid_element::{
     BoundsObserver, GRID_PADDING_X, ViewportInputObserver, resolve_cell_colors,
 };
@@ -918,4 +920,189 @@ fn block_action_icon<V: 'static>(
         .on_click(cx.listener(on_click))
         .child(glyph)
         .into_any_element()
+}
+
+/// Renders a compact local timestamp separator between spaced command blocks.
+pub fn render_session_separator(epoch_ms: i64, theme: &Theme) -> AnyElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .w_full()
+        .px(px(12.0))
+        .pt(px(7.0))
+        .pb(px(3.0))
+        .text_size(px(10.5))
+        .text_color(theme.foreground_muted)
+        .child(div().flex_none().child(format_local_timestamp(epoch_ms)))
+        .child(div().flex_1().h(px(1.0)).bg(theme.border.opacity(0.35)))
+        .into_any_element()
+}
+
+/// Renders the dismissible previous-session card shown in an empty block stream.
+#[allow(clippy::too_many_arguments)]
+pub fn render_previous_session_card<V: 'static>(
+    started_at_ms: i64,
+    records: &[SessionRecord],
+    theme: &Theme,
+    i18n: &I18n,
+    cx: &mut Context<V>,
+    on_use: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_dismiss: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
+    on_dont_show: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
+) -> AnyElement {
+    let title = i18n.t_args(
+        MessageId::PreviousSessionTitle,
+        &[("time", format_local_timestamp(started_at_ms))],
+    );
+    let count = i18n.t_args(
+        MessageId::PreviousSessionCount,
+        &[("count", records.len().to_string())],
+    );
+    let hint = i18n.t(MessageId::PreviousSessionHint);
+    let dismiss = i18n.t(MessageId::ActionDismiss);
+    let dont_show = i18n.t(MessageId::PreviousSessionDontShow);
+
+    let mut col = div()
+        .flex()
+        .flex_col()
+        .gap(px(5.0))
+        .w_full()
+        .max_w(px(520.0))
+        .p(px(10.0))
+        .rounded(px(8.0))
+        .bg(theme.surface)
+        .border_1()
+        .border_color(theme.border)
+        .text_size(px(11.5))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(1.0))
+                        .child(
+                            div()
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .text_color(theme.foreground)
+                                .child(title),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(theme.foreground_muted)
+                                .child(count),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(4.0))
+                        .child(toolbar_button(
+                            "previous-session-dismiss",
+                            dismiss,
+                            false,
+                            theme,
+                            cx,
+                            move |view, _ev, _win, cx| {
+                                on_dismiss(view, cx);
+                            },
+                        ))
+                        .child(toolbar_button(
+                            "previous-session-dont-show",
+                            dont_show,
+                            false,
+                            theme,
+                            cx,
+                            move |view, _ev, _win, cx| {
+                                on_dont_show(view, cx);
+                            },
+                        )),
+                ),
+        )
+        .child(
+            div()
+                .text_size(px(10.5))
+                .text_color(theme.foreground_muted)
+                .child(hint),
+        );
+
+    let total = records.len();
+    let start = total.saturating_sub(5);
+    for (row_offset, record) in records[start..].iter().enumerate() {
+        let command = record.command.clone();
+        let exit = match record.exit_code {
+            Some(0) => "✓ 0".to_owned(),
+            Some(code) => format!("✗ {code}"),
+            None => String::new(),
+        };
+        let duration = record.duration_ms.map(|ms| {
+            if ms < 1_000 {
+                format!("{ms} ms")
+            } else {
+                format!("{:.2} s", ms as f64 / 1_000.0)
+            }
+        });
+        let mut row = div()
+            .id(("previous-session-row", row_offset as u64))
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(8.0))
+            .w_full()
+            .px(px(8.0))
+            .py(px(3.0))
+            .rounded(px(4.0))
+            .bg(theme.surface_elevated)
+            .text_size(px(11.0))
+            .cursor_pointer()
+            .hover(|style| style.bg(theme.border))
+            .on_click(cx.listener(move |view, _ev, _win, cx| {
+                on_use(view, command.clone(), cx);
+            }))
+            .child(
+                div()
+                    .min_w(px(0.0))
+                    .truncate()
+                    .text_color(theme.foreground)
+                    .child(record.command.clone()),
+            );
+        if !exit.is_empty() || duration.is_some() {
+            let mut meta = div()
+                .flex()
+                .flex_none()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .text_size(px(10.5))
+                .text_color(theme.foreground_muted);
+            if let Some(dur) = duration {
+                meta = meta.child(dur);
+            }
+            if !exit.is_empty() {
+                meta = meta.child(
+                    div()
+                        .text_color(if record.exit_code == Some(0) {
+                            theme.success
+                        } else {
+                            theme.error
+                        })
+                        .child(exit),
+                );
+            }
+            row = row.child(meta);
+        }
+        col = col.child(row);
+    }
+    col.into_any_element()
 }

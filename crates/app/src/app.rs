@@ -20,6 +20,7 @@ use souris_terminal_core::pty::session::PtySessionConfig;
 use souris_ui::history_config::HistorySettingsPersister;
 use souris_ui::layout::responsive::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
 use souris_ui::prompt::SettingsPersister;
+use souris_ui::session_log::SessionJournal;
 use souris_ui::terminal::metrics::CellMetrics;
 use souris_ui::terminal::text_cache::resolve_monospace_font;
 use souris_ui::terminal_config::{TerminalSettingsPersister, WslDistroPersister};
@@ -28,6 +29,7 @@ use souris_ui::window_config::{
     WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
     window_content_size_for_grid,
 };
+use souris_ui::workflows::load_default_workflows;
 use souris_ui::{RootViewOptions, SourisRootView};
 
 use crate::config::AppConfig;
@@ -204,6 +206,8 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         }
     }));
 
+    let session_journal = Arc::new(SessionJournal::load_default());
+    let workflows = load_default_workflows();
     let root_options = RootViewOptions {
         theme_preset,
         font_family: cfg.font_family.clone(),
@@ -215,6 +219,8 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         history_settings,
         history_settings_persister: Some(history_settings_persister),
         completion,
+        session_journal,
+        workflows,
         keymap: cfg.keymap.clone(),
         prompt: cfg.prompt.clone(),
         settings_persister: Some(settings_persister),

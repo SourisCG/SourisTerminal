@@ -19,10 +19,20 @@ pub enum StartDirectory {
 }
 
 /// New-terminal startup settings persisted under `[terminal]` in `config.toml`.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TerminalConfig {
     pub start_directory: StartDirectory,
+    pub show_previous_session: bool,
+}
+
+impl Default for TerminalConfig {
+    fn default() -> Self {
+        Self {
+            start_directory: StartDirectory::Current,
+            show_previous_session: true,
+        }
+    }
 }
 
 impl TerminalConfig {

@@ -35,6 +35,7 @@ settings-history-cleared = Historial limpiado
 settings-history-autosuggest = Sugerir historial al escribir
 settings-history-autosuggest-hint = Desactivado por defecto; añade comandos guardados como sugerencias inline de menor prioridad.
 settings-history-hint = El historial se usa solo para navegar con ↑/↓ (más reciente primero); el autocompletado no lo usa.
+settings-terminal-show-previous-session = Mostrar sugerencias de sesión anterior
 settings-terminal-wsl-distro = Distribución WSL (wsl.exe)
 settings-terminal-start-directory = Nueva terminal se abre en
 settings-start-current = Carpeta actual
@@ -89,6 +90,12 @@ empty-terminal-title = Iniciando sesión de shell
 empty-terminal-subtitle = Esperando el prompt del shell o salida directa
 empty-block-welcome = Listo para comandos
 empty-block-hint = Ejecuta un comando abajo para crear tu primer bloque o pulsa ↑ para ver el historial.
+
+# Sesión anterior
+previous-session-title = Sesión anterior de { $time }
+previous-session-count = { $count } comandos guardados
+previous-session-hint = Haz clic en un comando para ponerlo en el prompt.
+previous-session-dont-show = No mostrar de nuevo
 
 # Prompt y bloques
 block-copy-command = Copiar comando
@@ -166,6 +173,11 @@ action-previous-block = Bloque anterior
 action-next-block = Bloque siguiente
 action-clear-blocks = Limpiar bloques
 action-rerun-last-block = Reejecutar último bloque
+action-reload-workflows = Recargar workflows
+palette-workflow-label = Workflow · { $name }
+workflow-prompt-title = Parámetros del workflow · { $name }
+workflow-prompt-placeholder = Valor…
+workflow-prompt-hint-keys = Tab/↑↓ cambiar campo · Enter ejecutar · Esc cancelar
 action-toggle-theme = Cambiar tema
 action-restart-shell = Reiniciar shell
 action-dismiss = Cerrar

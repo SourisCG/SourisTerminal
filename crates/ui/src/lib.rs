@@ -19,12 +19,14 @@ pub mod keybindings;
 pub mod layout;
 pub mod panes;
 pub mod prompt;
+pub mod session_log;
 pub mod tab_strip;
 pub mod tab_title;
 pub mod terminal;
 pub mod terminal_config;
 pub mod theme;
 pub mod window_config;
+pub mod workflows;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -52,8 +54,13 @@ use crate::command_palette::{
 };
 use crate::history_config::{HistorySettings, HistorySettingsPersister};
 use crate::prompt::{PromptConfig, SettingsPersister, normalize_hex_color};
+use crate::session_log::SessionJournal;
 use crate::window_config::{
     WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
+};
+use crate::workflows::{
+    Workflow, WorkflowPromptState, load_default_workflows, render_workflow_prompt,
+    workflow_parameters,
 };
 
 use crate::blocks::header::truncate_header_text;
@@ -126,6 +133,8 @@ pub struct RootViewOptions {
     pub history_settings: HistorySettings,
     pub history_settings_persister: Option<HistorySettingsPersister>,
     pub completion: Arc<CompletionEngine>,
+    pub session_journal: Arc<SessionJournal>,
+    pub workflows: Vec<Workflow>,
     pub keymap: Keymap,
     pub prompt: PromptConfig,
     pub settings_persister: Option<SettingsPersister>,
@@ -365,6 +374,8 @@ pub struct SourisRootView {
     settings_history_max_draft: String,
     settings_history_max_error: bool,
     history_cleared_notice: bool,
+    workflows: Vec<Workflow>,
+    workflow_prompt: Option<WorkflowPromptState>,
     palette: CommandPaletteState,
     new_tab_menu: Option<gpui::Point<Pixels>>,
     tab_overflow_open: bool,
@@ -432,6 +443,7 @@ impl SourisRootView {
         let settings_wsl_draft = options.wsl_distro.clone().unwrap_or_default();
         let history_settings = options.history_settings.sanitized();
         let settings_history_max_draft = history_settings.max_entries.to_string();
+        let workflows = options.workflows.clone();
 
         window.focus(&initial_focus, cx);
         window.activate_window();
@@ -474,6 +486,8 @@ impl SourisRootView {
             settings_history_max_draft,
             settings_history_max_error: false,
             history_cleared_notice: false,
+            workflows,
+            workflow_prompt: None,
             palette: CommandPaletteState::default(),
             new_tab_menu: None,
             tab_overflow_open: false,
@@ -558,6 +572,8 @@ impl SourisRootView {
                 integration_guard,
                 session_config,
                 history,
+                Arc::clone(&options.session_journal),
+                options.terminal.show_previous_session,
                 options.history_settings,
                 completion,
                 keymap,
@@ -770,6 +786,7 @@ impl SourisRootView {
 
     fn clear_live_history(&mut self, cx: &mut Context<Self>) {
         self.options.history.clear();
+        self.options.session_journal.clear();
         self.history_cleared_notice = true;
         cx.notify();
     }
@@ -1244,6 +1261,7 @@ impl SourisRootView {
     fn set_start_directory(&mut self, mode: StartDirectory, cx: &mut Context<Self>) {
         let next = TerminalConfig {
             start_directory: mode,
+            show_previous_session: self.terminal_config.show_previous_session,
         }
         .sanitized();
         if next == self.terminal_config {
@@ -1251,6 +1269,26 @@ impl SourisRootView {
         }
         self.terminal_config = next;
         self.options.terminal = next;
+        if let Some(persister) = &self.options.terminal_settings_persister {
+            persister.persist(&next);
+        }
+        cx.notify();
+    }
+
+    fn set_show_previous_session(&mut self, show: bool, cx: &mut Context<Self>) {
+        let next = TerminalConfig {
+            start_directory: self.terminal_config.start_directory,
+            show_previous_session: show,
+        }
+        .sanitized();
+        if next == self.terminal_config {
+            return;
+        }
+        self.terminal_config = next;
+        self.options.terminal = next;
+        for pane in self.panes.values() {
+            pane.update(cx, |term, cx| term.set_show_previous_session(show, cx));
+        }
         if let Some(persister) = &self.options.terminal_settings_persister {
             persister.persist(&next);
         }
@@ -1550,7 +1588,7 @@ impl SourisRootView {
                 MessageId::SettingsHistoryAutosuggest,
             ),
         ];
-        definitions
+        let mut entries: Vec<PaletteEntry> = definitions
             .iter()
             .map(|&(action, app_action, label_id)| {
                 let shortcut = app_action.and_then(|wanted| {
@@ -1566,7 +1604,23 @@ impl SourisRootView {
                     shortcut,
                 }
             })
-            .collect()
+            .collect();
+        for (idx, workflow) in self.workflows.iter().enumerate() {
+            entries.push(PaletteEntry {
+                action: PaletteAction::Workflow(idx),
+                label: self.i18n.t_args(
+                    MessageId::PaletteWorkflowLabel,
+                    &[("name", workflow.name.clone())],
+                ),
+                shortcut: None,
+            });
+        }
+        entries.push(PaletteEntry {
+            action: PaletteAction::ReloadWorkflows,
+            label: self.i18n.t(MessageId::ActionReloadWorkflows),
+            shortcut: None,
+        });
+        entries
     }
 
     fn open_command_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1643,7 +1697,109 @@ impl SourisRootView {
                 self.toggle_history_autosuggest(cx);
                 self.focus_active_pane(window, cx);
             }
+            PaletteAction::Workflow(idx) => {
+                if let Some(workflow) = self.workflows.get(idx).cloned() {
+                    if workflow_parameters(&workflow.command).is_empty() {
+                        self.insert_command_into_active(&workflow.command, window, cx);
+                    } else if let Some(prompt) = WorkflowPromptState::new(workflow) {
+                        self.workflow_prompt = Some(prompt);
+                        self.focus_active_pane(window, cx);
+                    }
+                }
+                cx.notify();
+            }
+            PaletteAction::ReloadWorkflows => {
+                self.workflows = load_default_workflows();
+                if self.palette.open {
+                    let entries = self.palette_entries();
+                    self.palette.set_entries(entries);
+                }
+                self.focus_active_pane(window, cx);
+                cx.notify();
+            }
         }
+    }
+
+    fn insert_command_into_active(
+        &mut self,
+        command: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let command = command.to_owned();
+        self.active_pane_update(cx, |term, cx| term.insert_command_draft(&command, cx));
+        self.focus_active_pane(window, cx);
+        cx.notify();
+    }
+
+    fn focus_workflow_field(&mut self, idx: usize, cx: &mut Context<Self>) {
+        if let Some(state) = self.workflow_prompt.as_mut() {
+            state.active = idx;
+            cx.notify();
+        }
+    }
+
+    fn handle_workflow_prompt_key(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(state) = self.workflow_prompt.as_mut() else {
+            return false;
+        };
+        let key = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+        let mods = event.keystroke.modifiers;
+        let mut submit: Option<String> = None;
+        let mut cancel = false;
+        if key == "escape" {
+            cancel = true;
+        } else if key == "tab" || key == "down" {
+            state.active = (state.active + 1) % state.params.len();
+        } else if key == "up" {
+            state.active = if state.active == 0 {
+                state.params.len() - 1
+            } else {
+                state.active - 1
+            };
+        } else if key == "enter" || key == "return" {
+            if state.active + 1 < state.params.len() {
+                state.active += 1;
+            } else if let Some(command) = state.expanded_command() {
+                submit = Some(command);
+            }
+        } else if key == "backspace" {
+            state.values[state.active].pop();
+        } else if key == "space" && !mods.control && !mods.alt {
+            state.values[state.active].push(' ');
+        } else if !mods.control && !mods.alt {
+            let text = event
+                .keystroke
+                .key_char
+                .clone()
+                .or_else(|| {
+                    let mut chars = event.keystroke.key.chars();
+                    match (chars.next(), chars.next()) {
+                        (Some(ch), None) if !ch.is_control() && ch != ' ' => Some(ch.to_string()),
+                        _ => None,
+                    }
+                })
+                .filter(|text| !text.chars().any(char::is_control));
+            if let Some(text) = text {
+                state.values[state.active].push_str(&text);
+            }
+        }
+        if cancel {
+            self.workflow_prompt = None;
+            self.focus_active_pane(window, cx);
+            cx.notify();
+        } else if let Some(command) = submit {
+            self.workflow_prompt = None;
+            self.insert_command_into_active(&command, window, cx);
+        } else {
+            cx.notify();
+        }
+        true
     }
 
     fn active_pane_update(
@@ -1676,6 +1832,10 @@ impl SourisRootView {
     ) {
         if self.renaming_tab.is_some() {
             self.handle_tab_rename_key(event, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if self.workflow_prompt.is_some() && self.handle_workflow_prompt_key(event, window, cx) {
             cx.stop_propagation();
             return;
         }
@@ -3221,6 +3381,10 @@ impl SourisRootView {
         let home_label = self.i18n.t(MessageId::SettingsStartHome);
         let current_active = self.terminal_config.start_directory == StartDirectory::Current;
         let home_active = self.terminal_config.start_directory == StartDirectory::Home;
+        let show_previous_label = self.i18n.t(MessageId::SettingsTerminalShowPreviousSession);
+        let on_label = self.i18n.t(MessageId::SettingsEnabled);
+        let off_label = self.i18n.t(MessageId::SettingsDisabled);
+        let show_previous = self.terminal_config.show_previous_session;
         let wsl_field = self.settings_text_field(
             "settings-terminal-wsl-distro-field",
             SettingsField::WslDistro,
@@ -3269,6 +3433,20 @@ impl SourisRootView {
                         },
                     )),
             )
+            .child(toolbar_button(
+                "settings-terminal-show-previous",
+                format!(
+                    "{show_previous_label}: {}",
+                    if show_previous { &on_label } else { &off_label }
+                ),
+                show_previous,
+                &self.theme,
+                cx,
+                |view, _ev, _win, cx| {
+                    let next = !view.terminal_config.show_previous_session;
+                    view.set_show_previous_session(next, cx);
+                },
+            ))
             .child(wsl_field)
             .into_any_element()
     }
@@ -4129,6 +4307,22 @@ impl Render for SourisRootView {
                 viewport_w,
                 viewport_h,
                 cx,
+            );
+            root = root.child(popup);
+        }
+
+        if let Some(prompt) = &self.workflow_prompt {
+            let width = (viewport_w - 32.0).clamp(260.0, 500.0);
+            let x = (viewport_w - width) * 0.5;
+            let popup = render_workflow_prompt(
+                prompt,
+                x.max(8.0),
+                84.0,
+                width,
+                &self.theme,
+                &self.i18n,
+                cx,
+                Self::focus_workflow_field,
             );
             root = root.child(popup);
         }

@@ -1,6 +1,6 @@
 //! Command block data structures.
 
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::engine::snapshot::{CellSnapshot, CursorSnapshot};
 use crate::policy::sanitize::sanitize_cmdline;
@@ -36,6 +36,8 @@ pub struct CommandBlock {
     pub output_start_row: usize,
     pub output_end_row: Option<usize>,
     pub started_at: Instant,
+    /// Unix epoch milliseconds when the command started (for session logs/timestamps).
+    pub started_at_ms: i64,
     pub duration: Option<Duration>,
     pub exit_code: Option<i32>,
     pub status: BlockStatus,
@@ -66,6 +68,10 @@ impl CommandBlock {
             output_start_row,
             output_end_row: None,
             started_at: Instant::now(),
+            started_at_ms: SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|duration| duration.as_millis().min(i64::MAX as u128) as i64)
+                .unwrap_or(0),
             duration: None,
             exit_code: None,
             status: BlockStatus::Running,

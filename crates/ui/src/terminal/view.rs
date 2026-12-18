@@ -45,7 +45,10 @@ use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessio
 use souris_terminal_core::wsl::host_path_for_cwd;
 
 use crate::block_search::{BlockSearchState, SearchLineKind, render_block_search_bar};
-use crate::blocks::header::{render_block_header, render_command_block_card, truncate_header_text};
+use crate::blocks::header::{
+    render_block_header, render_command_block_card, render_previous_session_card,
+    render_session_separator, truncate_header_text,
+};
 use crate::blocks::selection::{
     StreamLineKey, StreamLineKind, StreamPoint, StreamSelection, command_display_text,
     extract_text as extract_stream_text, line_keys as stream_line_keys,
@@ -82,6 +85,7 @@ use crate::layout::responsive::{
     resize_settle_ready, scale_width_for_viewport, should_defer_pty_resize,
 };
 use crate::prompt::{PromptConfig, masked_password_parts};
+use crate::session_log::{SessionJournal, SessionRecord};
 use crate::terminal::grid_element::{
     BoundsObserver, GRID_PADDING_X, GRID_PADDING_Y, TerminalGridElement, ViewportInputObserver,
 };
@@ -146,6 +150,11 @@ pub struct TerminalView {
     password_editor: LineEditor,
     password_prompt: Option<String>,
     history: Arc<HistoryStore>,
+    session_journal: Arc<SessionJournal>,
+    previous_session: Option<(i64, Vec<SessionRecord>)>,
+    show_previous_session: bool,
+    previous_session_dismissed: bool,
+    last_recorded_block: Option<BlockId>,
     history_settings: HistorySettings,
     history_search: HistorySearchState,
     block_search: BlockSearchState,
@@ -221,6 +230,8 @@ impl TerminalView {
         integration_guard: Option<IntegrationInstall>,
         session_config: PtySessionConfig,
         history: Arc<HistoryStore>,
+        session_journal: Arc<SessionJournal>,
+        show_previous_session: bool,
         history_settings: HistorySettings,
         completion: Arc<CompletionEngine>,
         keymap: Keymap,
@@ -292,6 +303,11 @@ impl TerminalView {
             editor: LineEditor::new(),
             password_editor: LineEditor::new(),
             password_prompt: None,
+            previous_session: session_journal.previous_session(),
+            session_journal,
+            show_previous_session,
+            previous_session_dismissed: false,
+            last_recorded_block: None,
             history,
             history_settings: history_settings.sanitized(),
             history_search: HistorySearchState::default(),
@@ -628,6 +644,50 @@ impl TerminalView {
         }
     }
 
+    /// Updates whether previous-session hints are shown in an empty stream.
+    pub fn set_show_previous_session(&mut self, show: bool, cx: &mut Context<Self>) {
+        self.show_previous_session = show;
+        if show {
+            self.previous_session_dismissed = false;
+        }
+        cx.notify();
+    }
+
+    fn use_previous_session_command(&mut self, command: String, cx: &mut Context<Self>) {
+        if !self.is_editor_active() {
+            return;
+        }
+        self.previous_session_dismissed = true;
+        self.editor.replace_all(&command);
+        self.completion_popup.dismiss();
+        self.composer_follow_state = None;
+        self.refresh_completions(false, cx);
+        cx.notify();
+    }
+
+    fn dismiss_previous_session(&mut self, cx: &mut Context<Self>) {
+        self.previous_session_dismissed = true;
+        cx.notify();
+    }
+
+    fn dont_show_previous_session(&mut self, cx: &mut Context<Self>) {
+        self.show_previous_session = false;
+        self.previous_session_dismissed = true;
+        cx.notify();
+    }
+
+    /// Replaces the prompt draft with `command` and focuses it for editing.
+    pub fn insert_command_draft(&mut self, command: &str, cx: &mut Context<Self>) {
+        if !self.is_editor_active() {
+            return;
+        }
+        self.editor.replace_all(command);
+        self.completion_popup.dismiss();
+        self.composer_follow_state = None;
+        self.refresh_completions(false, cx);
+        cx.notify();
+    }
+
     /// Updates live history behavior (autosuggest setting) for this pane.
     pub fn set_history_settings(&mut self, settings: HistorySettings, cx: &mut Context<Self>) {
         self.history_settings = settings.sanitized();
@@ -781,6 +841,22 @@ impl TerminalView {
         }
 
         let blocks = session.blocks();
+        if self.history_settings.enabled {
+            let mut last_recorded = self.last_recorded_block.map(|id| id.0);
+            for block in blocks.iter() {
+                if matches!(block.status, BlockStatus::Running)
+                    || last_recorded.is_some_and(|last| block.id.0 <= last)
+                {
+                    continue;
+                }
+                self.session_journal
+                    .record(SessionRecord::from_block(block));
+                last_recorded = Some(block.id.0);
+            }
+            if let Some(last) = last_recorded {
+                self.last_recorded_block = Some(BlockId(last));
+            }
+        }
         let blocks_signature = blocks
             .last()
             .map_or((0, 0, 0, BlockStatus::CompletedUnknown), |b| {
@@ -3459,29 +3535,44 @@ impl Render for TerminalView {
             if blocks.is_empty() {
                 let welcome = self.i18n.t(MessageId::EmptyBlockWelcome);
                 let hint = self.i18n.t(MessageId::EmptyBlockHint);
-                stream = stream.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .items_center()
-                        .justify_center()
-                        .gap(px(6.0))
-                        .py(px(48.0))
-                        .child(
-                            div()
-                                .text_size(px(15.0))
-                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                .text_color(self.theme.foreground)
-                                .child(welcome),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(12.0))
-                                .text_color(self.theme.foreground_muted)
-                                .child(hint),
-                        ),
-                );
+                let mut empty = div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(10.0))
+                    .py(px(48.0))
+                    .child(
+                        div()
+                            .text_size(px(15.0))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_color(self.theme.foreground)
+                            .child(welcome),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(self.theme.foreground_muted)
+                            .child(hint),
+                    );
+                if self.show_previous_session
+                    && !self.previous_session_dismissed
+                    && let Some((started_at_ms, records)) = self.previous_session.clone()
+                    && !records.is_empty()
+                {
+                    empty = empty.child(render_previous_session_card(
+                        started_at_ms,
+                        &records,
+                        &self.theme,
+                        &self.i18n,
+                        cx,
+                        Self::use_previous_session_command,
+                        Self::dismiss_previous_session,
+                        Self::dont_show_previous_session,
+                    ));
+                }
+                stream = stream.child(empty);
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
                 let selected_search_match = self
@@ -3489,7 +3580,15 @@ impl Render for TerminalView {
                     .open
                     .then(|| self.block_search.selected_match())
                     .flatten();
+                let mut previous_started_ms: Option<i64> = None;
                 for (block, output_rows, output_metrics) in &output_blocks {
+                    if previous_started_ms.is_none_or(|previous| {
+                        block.started_at_ms.saturating_sub(previous) >= 300_000
+                    }) {
+                        stream = stream
+                            .child(render_session_separator(block.started_at_ms, &self.theme));
+                    }
+                    previous_started_ms = Some(block.started_at_ms);
                     let output_bounds_slot = Rc::clone(&self.block_output_bounds);
                     let block_id = block.id;
                     let on_output_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {

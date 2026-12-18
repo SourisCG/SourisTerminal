@@ -29,6 +29,8 @@ pub enum PaletteAction {
     RerunLastBlock,
     ClearBlocks,
     ToggleHistoryAutosuggest,
+    Workflow(usize),
+    ReloadWorkflows,
 }
 
 /// Localized command palette row.

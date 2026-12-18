@@ -6,8 +6,8 @@ use souris_ui::layout::responsive::{
 };
 use souris_ui::tab_strip::{
     AnimatedStrip, StripRect, TAB_ACCENT_DOT_SIZE, TAB_FOOT, TAB_ITEM_HEIGHT, TAB_ITEM_TOP,
-    TAB_ITEMS_START_X, TAB_MOTION_DURATION, TAB_STRIP_HEIGHT, TAB_STRIP_INSET_X, ease_out_cubic,
-    lerp_strip_rect, tab_drag_insertion_index,
+    TAB_ITEMS_START_X, TAB_MOTION_DURATION, TAB_RADIUS, TAB_STRIP_HEIGHT, TAB_STRIP_INSET_X,
+    ease_out_cubic, lerp_strip_rect, tab_drag_insertion_index,
 };
 
 #[test]
@@ -215,9 +215,10 @@ fn settling_new_tab_snaps_width_changes_without_restarting_motion() {
 
 #[test]
 fn flat_warp_tab_metrics_fill_strip_without_chrome_silhouette_features() {
-    assert_eq!(TAB_STRIP_HEIGHT, 36.0);
+    assert_eq!(TAB_STRIP_HEIGHT, 32.0);
     assert_eq!(TAB_ITEM_TOP + TAB_ITEM_HEIGHT, TAB_STRIP_HEIGHT);
     assert_eq!(TAB_FOOT, 0.0);
+    assert_eq!(TAB_RADIUS, 0.0);
     assert_eq!(TAB_ACCENT_DOT_SIZE, 0.0);
     assert_eq!(TAB_ITEMS_START_X, TAB_STRIP_INSET_X);
 }

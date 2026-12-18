@@ -79,9 +79,8 @@ use crate::panes::splits::{
 use crate::panes::tabs::{TabId, TabManager, TabState, hidden_tab_indices, visible_tab_window};
 use crate::tab_strip::{
     AnimatedStrip, StripRect, StripTransition, TAB_APPEAR_DURATION, TAB_CLOSE_DURATION,
-    TAB_CLOSE_SIZE, TAB_CONTENT_GAP, TAB_CONTENT_PADDING_X, TAB_ITEM_HEIGHT, TAB_ITEM_TOP,
-    TAB_ITEMS_START_X, TAB_MOTION_DURATION, TAB_RADIUS, TAB_STRIP_HEIGHT, ease_out_cubic,
-    lerp_strip_rect, tab_drag_insertion_index,
+    TAB_CLOSE_SIZE, TAB_ITEM_HEIGHT, TAB_ITEM_TOP, TAB_ITEMS_START_X, TAB_MOTION_DURATION,
+    TAB_STRIP_HEIGHT, ease_out_cubic, lerp_strip_rect, tab_drag_insertion_index,
 };
 use crate::tab_title::{MAX_TAB_TITLE_CHARS, normalize_custom_tab_title, resolve_tab_title};
 use crate::terminal::grid_element::{
@@ -198,7 +197,6 @@ struct TabDragGhost {
     width: f32,
     height: f32,
     theme: Theme,
-    active: bool,
 }
 
 impl Render for TabDragGhost {
@@ -209,7 +207,7 @@ impl Render for TabDragGhost {
             .w(px(self.width))
             .h(px(self.height))
             .overflow_hidden()
-            .rounded(px(TAB_RADIUS))
+            .rounded(px(6.0))
             .bg(self.theme.surface_elevated)
             .border_1()
             .border_color(self.theme.accent.opacity(0.45))
@@ -222,16 +220,17 @@ impl Render for TabDragGhost {
                     .items_center()
                     .w_full()
                     .h_full()
-                    .gap(px(TAB_CONTENT_GAP))
-                    .px(px(TAB_CONTENT_PADDING_X))
+                    .gap(px(4.0))
+                    .px(px(4.0))
                     .text_size(px(12.0))
                     .text_color(self.theme.foreground)
-                    .child(render_strip_icon(&self.theme, "", true, self.active))
+                    .child(div().w(px(TAB_CLOSE_SIZE)).flex_none())
                     .child(
                         div()
                             .flex_1()
                             .min_w(px(0.0))
                             .truncate()
+                            .text_center()
                             .child(self.title.clone()),
                     )
                     .child(
@@ -249,23 +248,6 @@ impl Render for TabDragGhost {
                     ),
             )
     }
-}
-
-/// Small status dot used by flat Warp-style tabs and drag previews.
-fn render_strip_icon(theme: &Theme, _glyph: &str, active: bool, accent: bool) -> AnyElement {
-    let size = if active { 8.0 } else { 6.0 };
-    let color = if accent || active {
-        theme.accent
-    } else {
-        theme.foreground_muted.opacity(0.55)
-    };
-    div()
-        .flex_none()
-        .w(px(size))
-        .h(px(size))
-        .rounded(px(size * 0.5))
-        .bg(color)
-        .into_any_element()
 }
 
 fn strip_key_hash(key: StripItemKey) -> u64 {
@@ -2768,9 +2750,11 @@ impl SourisRootView {
             } else if is_active {
                 self.theme.surface_elevated
             } else if is_hovered {
-                self.theme.surface
+                self.theme
+                    .surface
+                    .blend(self.theme.surface_elevated.opacity(0.45))
             } else {
-                self.theme.background
+                self.theme.surface
             };
             let close_slot = if multi_tab && !is_renaming && (is_active || is_hovered) {
                 let close_label = self.i18n.t(MessageId::TabClose);
@@ -2830,42 +2814,29 @@ impl SourisRootView {
                         .flex_1()
                         .min_w(px(0.0))
                         .truncate()
+                        .text_center()
                         .text_color(self.theme.accent)
                         .child(format!("{draft}▏"))
                         .into_any_element()
                 } else {
-                    let mut title_box = div()
+                    div()
                         .relative()
                         .flex()
                         .flex_1()
                         .min_w(px(0.0))
                         .h_full()
                         .items_center()
+                        .justify_center()
                         .overflow_hidden()
                         .child(
                             div()
                                 .w_full()
                                 .min_w(px(0.0))
-                                .whitespace_nowrap()
-                                .overflow_hidden()
+                                .truncate()
+                                .text_center()
                                 .child(entry.raw_title.clone()),
-                        );
-                    if is_truncated {
-                        title_box = title_box.child(
-                            div()
-                                .absolute()
-                                .top(px(0.0))
-                                .right(px(0.0))
-                                .w(px(18.0))
-                                .h_full()
-                                .bg(gpui::linear_gradient(
-                                    90.0,
-                                    gpui::linear_color_stop(tab_bg.opacity(0.0), 0.0),
-                                    gpui::linear_color_stop(tab_bg, 1.0),
-                                )),
-                        );
-                    }
-                    title_box.into_any_element()
+                        )
+                        .into_any_element()
                 };
                 div()
                     .relative()
@@ -2874,9 +2845,9 @@ impl SourisRootView {
                     .items_center()
                     .w_full()
                     .h_full()
-                    .gap(px(TAB_CONTENT_GAP))
-                    .px(px(TAB_CONTENT_PADDING_X + 2.0))
-                    .text_size(px(12.0))
+                    .gap(px(2.0))
+                    .px(px(4.0))
+                    .text_size(px(11.5))
                     .font_weight(if is_active {
                         gpui::FontWeight::MEDIUM
                     } else {
@@ -2887,7 +2858,7 @@ impl SourisRootView {
                     } else {
                         self.theme.foreground_muted
                     })
-                    .child(render_strip_icon(&self.theme, "", is_active, is_active))
+                    .child(div().w(px(TAB_CLOSE_SIZE)).flex_none())
                     .child(label)
                     .child(close_slot)
                     .into_any_element()
@@ -2895,7 +2866,6 @@ impl SourisRootView {
             let drag_title = entry.raw_title.clone();
             let drag_width = target.width;
             let drag_theme = self.theme.clone();
-            let drag_active = is_active;
             let mut tab_inner = div()
                 .id(("tab-item", tab_id.0))
                 .relative()
@@ -2908,23 +2878,19 @@ impl SourisRootView {
                         .absolute()
                         .top(px(0.0))
                         .bottom(px(0.0))
-                        .left(px(2.0))
-                        .right(px(2.0))
-                        .rounded(px(TAB_RADIUS))
+                        .left(px(0.0))
+                        .right(px(0.0))
                         .bg(tab_bg),
-                );
-            if is_active {
-                tab_inner = tab_inner.child(
+                )
+                .child(
                     div()
                         .absolute()
+                        .top(px(0.0))
                         .bottom(px(0.0))
-                        .left(px(10.0))
-                        .right(px(10.0))
-                        .h(px(2.0))
-                        .rounded(px(1.0))
-                        .bg(self.theme.accent),
+                        .right(px(0.0))
+                        .w(px(1.0))
+                        .bg(self.theme.background.opacity(0.7)),
                 );
-            }
             tab_inner = tab_inner
                 .child(content)
                 .cursor_pointer()
@@ -2962,7 +2928,6 @@ impl SourisRootView {
                         width: drag_width,
                         height: TAB_ITEM_HEIGHT,
                         theme,
-                        active: drag_active,
                     })
                 })
                 .on_click(cx.listener(move |view, _ev, window, cx| {
@@ -3034,9 +2999,11 @@ impl SourisRootView {
             let bg = if is_active {
                 self.theme.surface_elevated
             } else if is_hovered {
-                self.theme.surface
+                self.theme
+                    .surface
+                    .blend(self.theme.surface_elevated.opacity(0.45))
             } else {
-                self.theme.background
+                self.theme.surface
             };
             let settings_close_label = self.i18n.t(MessageId::SettingsClose);
             let settings_close_theme = self.theme.clone();
@@ -3088,10 +3055,18 @@ impl SourisRootView {
                         .absolute()
                         .top(px(0.0))
                         .bottom(px(0.0))
-                        .left(px(2.0))
-                        .right(px(2.0))
-                        .rounded(px(TAB_RADIUS))
+                        .left(px(0.0))
+                        .right(px(0.0))
                         .bg(bg),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .top(px(0.0))
+                        .bottom(px(0.0))
+                        .right(px(0.0))
+                        .w(px(1.0))
+                        .bg(self.theme.background.opacity(0.7)),
                 )
                 .child(
                     div()
@@ -3101,9 +3076,9 @@ impl SourisRootView {
                         .items_center()
                         .w_full()
                         .h_full()
-                        .gap(px(TAB_CONTENT_GAP))
-                        .px(px(TAB_CONTENT_PADDING_X + 2.0))
-                        .text_size(px(12.0))
+                        .gap(px(2.0))
+                        .px(px(4.0))
+                        .text_size(px(11.5))
                         .font_weight(if is_active {
                             gpui::FontWeight::MEDIUM
                         } else {
@@ -3114,12 +3089,13 @@ impl SourisRootView {
                         } else {
                             self.theme.foreground_muted
                         })
-                        .child(render_strip_icon(&self.theme, "", is_active, is_active))
+                        .child(div().w(px(TAB_CLOSE_SIZE)).flex_none())
                         .child(
                             div()
                                 .flex_1()
                                 .min_w(px(0.0))
                                 .truncate()
+                                .text_center()
                                 .child(settings_label.clone()),
                         )
                         .child(close_button),
@@ -3156,16 +3132,15 @@ impl SourisRootView {
                 .flex()
                 .items_center()
                 .justify_center()
-                .w_full()
-                .h(px(26.0))
-                .rounded(px(8.0))
-                .bg(self.theme.surface_elevated)
+                .h(px(24.0))
+                .px(px(8.0))
+                .rounded(px(4.0))
                 .text_size(px(11.0))
                 .text_color(self.theme.foreground_muted)
                 .cursor_pointer()
                 .hover(|style| {
                     style
-                        .bg(self.theme.border)
+                        .bg(self.theme.surface_elevated)
                         .text_color(self.theme.foreground)
                 })
                 .hoverable_tooltip(move |_window, cx| {
@@ -3261,10 +3236,13 @@ impl SourisRootView {
                         .absolute()
                         .top(px(0.0))
                         .bottom(px(0.0))
-                        .left(px(2.0))
-                        .right(px(2.0))
-                        .rounded(px(TAB_RADIUS))
-                        .bg(self.theme.surface_elevated),
+                        .left(px(0.0))
+                        .right(px(0.0))
+                        .bg(if active {
+                            self.theme.surface_elevated
+                        } else {
+                            self.theme.surface
+                        }),
                 )
                 .child(
                     div()
@@ -3274,12 +3252,19 @@ impl SourisRootView {
                         .items_center()
                         .w_full()
                         .h_full()
-                        .gap(px(TAB_CONTENT_GAP))
-                        .px(px(TAB_CONTENT_PADDING_X + 2.0))
-                        .text_size(px(12.0))
+                        .gap(px(2.0))
+                        .px(px(4.0))
+                        .text_size(px(11.5))
                         .text_color(self.theme.foreground)
-                        .child(render_strip_icon(&self.theme, "", true, active))
-                        .child(div().flex_1().min_w(px(0.0)).truncate().child(title))
+                        .child(div().w(px(TAB_CLOSE_SIZE)).flex_none())
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(0.0))
+                                .truncate()
+                                .text_center()
+                                .child(title),
+                        )
                         .child(
                             div()
                                 .w(px(TAB_CLOSE_SIZE))
@@ -4234,7 +4219,7 @@ impl Render for SourisRootView {
                 .justify_between()
                 .gap(px(6.0))
                 .px(px(6.0))
-                .bg(self.theme.background)
+                .bg(self.theme.surface)
                 .on_mouse_up(
                     MouseButton::Left,
                     cx.listener(|view, _ev, _win, cx| {

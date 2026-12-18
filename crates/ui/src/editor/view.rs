@@ -247,9 +247,9 @@ fn composer_outer() -> gpui::Div {
         .flex_col()
         .items_center()
         .w_full()
-        .px(px(14.0))
-        .pt(px(4.0))
-        .pb(px(12.0))
+        .px(px(20.0))
+        .pt(px(6.0))
+        .pb(px(14.0))
 }
 
 fn composer_card(theme: &Theme, focused: bool, warning: bool) -> gpui::Div {
@@ -257,14 +257,14 @@ fn composer_card(theme: &Theme, focused: bool, warning: bool) -> gpui::Div {
         .flex()
         .flex_col()
         .w_full()
-        .max_w(px(920.0))
+        .max_w(px(820.0))
         .rounded(px(12.0))
         .bg(theme.surface)
         .border_1()
         .border_color(if warning {
-            theme.warning.opacity(0.8)
+            theme.warning.opacity(0.75)
         } else if focused {
-            theme.accent.opacity(0.78)
+            theme.accent.opacity(0.35)
         } else {
             theme.border
         })

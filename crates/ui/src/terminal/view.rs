@@ -3593,11 +3593,29 @@ impl Render for TerminalView {
                     .flex_1()
                     .items_center()
                     .justify_center()
-                    .gap(px(10.0))
+                    .gap(px(8.0))
                     .py(px(48.0))
                     .child(
                         div()
-                            .text_size(px(15.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(px(42.0))
+                            .h(px(42.0))
+                            .mb(px(2.0))
+                            .rounded(px(11.0))
+                            .bg(self.theme.surface)
+                            .border_1()
+                            .border_color(self.theme.border)
+                            .font_family(active_font.clone())
+                            .text_size(px(14.0))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_color(self.theme.accent)
+                            .child(">_"),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(16.0))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .text_color(self.theme.foreground)
                             .child(welcome),
@@ -3976,10 +3994,10 @@ impl Render for TerminalView {
                     let wrapped_lines = self.editor.wrap_lines(composer_cols, 0).len().max(1);
                     let visible_rows = wrapped_lines.clamp(1, MAX_COMPOSER_VISIBLE_ROWS);
                     let line_h = self.composer_row_pitch.max(1.0);
-                    let composer_height = 60.0_f32 + (visible_rows as f32 * line_h);
+                    let composer_height = 62.0_f32 + (visible_rows as f32 * line_h);
                     let vp_h = grid_h + composer_height;
                     let cursor_col = self.editor.visual_cursor(composer_cols, 0).1;
-                    let card_width = (vp_w - 28.0).clamp(320.0, 920.0);
+                    let card_width = (vp_w - 40.0).clamp(320.0, 820.0);
                     let card_left = (vp_w - card_width) * 0.5;
                     let anchor_x =
                         card_left + 13.0 + prefix_width + cursor_col as f32 * char_advance;

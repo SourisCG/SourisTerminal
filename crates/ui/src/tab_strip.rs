@@ -8,21 +8,21 @@ use std::hash::Hash;
 use std::time::{Duration, Instant};
 
 /// Height of the top titlebar/tab strip row (logical px); matches `WindowChrome`.
-pub const TAB_STRIP_HEIGHT: f32 = 36.0;
+pub const TAB_STRIP_HEIGHT: f32 = 32.0;
 /// Height of an individual flat Warp-style tab pill (logical px).
-pub const TAB_ITEM_HEIGHT: f32 = 28.0;
+pub const TAB_ITEM_HEIGHT: f32 = 32.0;
 /// Top offset of a tab so it sits flush on the titlebar's bottom edge.
 pub const TAB_ITEM_TOP: f32 = TAB_STRIP_HEIGHT - TAB_ITEM_HEIGHT;
 /// Legacy concave foot flare (kept at 0 for flat Warp-style tab pills).
 pub const TAB_FOOT: f32 = 0.0;
 /// Rounded corner radius of a flat tab pill.
-pub const TAB_RADIUS: f32 = 8.0;
+pub const TAB_RADIUS: f32 = 0.0;
 /// Horizontal padding inside the tab content row.
-pub const TAB_CONTENT_PADDING_X: f32 = 10.0;
+pub const TAB_CONTENT_PADDING_X: f32 = 12.0;
 /// Gap between icon, title, and close slot inside a tab.
 pub const TAB_CONTENT_GAP: f32 = 4.0;
 /// Width of the favicon/icon slot inside a tab.
-pub const TAB_ICON_SIZE: f32 = 8.0;
+pub const TAB_ICON_SIZE: f32 = 0.0;
 /// Width of the close button/hit area inside a tab.
 pub const TAB_CLOSE_SIZE: f32 = 16.0;
 /// Left inset of the tab strip row.

@@ -94,12 +94,11 @@ impl WindowChrome {
         let caret_height = (font_px * 1.25).max(16.0);
         let input_row_height = line_height.max(caret_height);
         let context_bar_height = (10.5_f32 * std::f32::consts::GOLDEN_RATIO).round();
-        // Floating Warp-style composer card: top/bottom gaps, card padding,
-        // input area, subtle divider, and integrated context/hints footer.
-        let composer_height = 10.0 + input_row_height + 4.0 + 1.0 + context_bar_height + 8.0;
-        let dock_height = 8.0 + composer_height + 12.0;
+        // Floating Warp-style composer card: outer top/bottom margins, card
+        // padding, input area, subtle divider, and integrated context/hints footer.
+        let dock_height = 47.0 + input_row_height + context_bar_height;
         Self {
-            titlebar_height: 36.0,
+            titlebar_height: 32.0,
             statusbar_height: 0.0,
             dock_height,
             pane_border: 0.0,

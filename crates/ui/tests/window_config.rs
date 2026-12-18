@@ -53,9 +53,9 @@ fn window_chrome_dock_height_tracks_font_size() {
     let large = WindowChrome::for_font_size(20.0);
     assert!(small.dock_height < regular.dock_height);
     assert!(regular.dock_height < large.dock_height);
-    assert!(regular.dock_height >= 78.0);
+    assert!(regular.dock_height >= 85.0);
     assert_eq!(regular.statusbar_height, 0.0);
-    assert_eq!(regular.titlebar_height, 36.0);
+    assert_eq!(regular.titlebar_height, 32.0);
     assert_eq!(regular.pane_border, 0.0);
 }
 

@@ -70,6 +70,11 @@ use crate::git_branch::{
     BranchPopupAnchor, BranchPopupState, anchor_from_bounds, branch_switch_command,
     compute_branch_popup_placement, git_shell_kind_for_pane, render_branch_popup,
 };
+use crate::history_config::HistorySettings;
+use crate::history_search::{
+    HISTORY_SEARCH_CHROME_HEIGHT, HISTORY_SEARCH_MAX_VISIBLE_ROWS, HISTORY_SEARCH_ROW_HEIGHT,
+    HistorySearchState, autosuggest_suffix, render_history_search_popup,
+};
 use crate::keybindings::{AppAction, KeyStrokeSpec, Keymap};
 use crate::layout::responsive::{PopupPlacementRequest, compute_popup_placement};
 use crate::layout::responsive::{
@@ -140,6 +145,8 @@ pub struct TerminalView {
     password_editor: LineEditor,
     password_prompt: Option<String>,
     history: Arc<HistoryStore>,
+    history_settings: HistorySettings,
+    history_search: HistorySearchState,
     completion: Arc<CompletionEngine>,
     completion_popup: CompletionPopupState,
     keymap: Keymap,
@@ -212,6 +219,7 @@ impl TerminalView {
         integration_guard: Option<IntegrationInstall>,
         session_config: PtySessionConfig,
         history: Arc<HistoryStore>,
+        history_settings: HistorySettings,
         completion: Arc<CompletionEngine>,
         keymap: Keymap,
         prompt_config: PromptConfig,
@@ -283,6 +291,8 @@ impl TerminalView {
             password_editor: LineEditor::new(),
             password_prompt: None,
             history,
+            history_settings: history_settings.sanitized(),
+            history_search: HistorySearchState::default(),
             completion,
             completion_popup: CompletionPopupState::default(),
             keymap,
@@ -615,6 +625,15 @@ impl TerminalView {
         }
     }
 
+    /// Updates live history behavior (autosuggest setting) for this pane.
+    pub fn set_history_settings(&mut self, settings: HistorySettings, cx: &mut Context<Self>) {
+        self.history_settings = settings.sanitized();
+        if !self.history_settings.autosuggest {
+            self.history_search.close();
+        }
+        cx.notify();
+    }
+
     /// Restarts the shell session inside this pane after exit or spawn failure.
     pub fn restart_shell(&mut self, cx: &mut Context<Self>) {
         let restart_wsl_cwd = if matches!(self.shell_kind, ShellKind::Wsl) {
@@ -790,6 +809,10 @@ impl TerminalView {
             self.git_branch_popup.dismiss();
             cx.notify();
         }
+        if self.history_search.open && !self.is_editor_active() {
+            self.history_search.close();
+            cx.notify();
+        }
 
         let next_title = session.title();
         let next_cwd = session.cwd();
@@ -800,7 +823,65 @@ impl TerminalView {
         }
     }
 
+    fn history_search_commands(&self) -> Vec<String> {
+        let mut commands = self.history.recent_commands(500);
+        for command in self.editor.session_history().entries() {
+            if !commands.contains(command) {
+                commands.push(command.clone());
+            }
+        }
+        commands
+    }
+
+    fn history_autosuggest_ghost(&self) -> Option<String> {
+        if !self.history_settings.autosuggest {
+            return None;
+        }
+        let prefix = self.editor.text();
+        if prefix.is_empty()
+            || prefix.contains(['\n', '\r'])
+            || self.editor.cursor_offset() != prefix.len()
+            || self.editor.selection().is_some()
+        {
+            return None;
+        }
+        autosuggest_suffix(&self.history_search_commands(), prefix)
+    }
+
+    fn open_history_search(&mut self, cx: &mut Context<Self>) {
+        let commands = self.history_search_commands();
+        self.history_search.open(&commands);
+        self.completion_popup.dismiss();
+        self.git_branch_popup.dismiss();
+        self.context_menu = None;
+        cx.notify();
+    }
+
+    fn update_history_search_query(&mut self, query: String, cx: &mut Context<Self>) {
+        let commands = self.history_search_commands();
+        self.history_search.update_query(query, &commands);
+        cx.notify();
+    }
+
+    fn accept_history_search_at(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(command) = self.history_search.matches.get(index).cloned() else {
+            return;
+        };
+        self.history_search.close();
+        self.editor.replace_all(&command);
+        self.completion_popup.dismiss();
+        self.composer_follow_state = None;
+        self.refresh_completions(false, cx);
+        cx.notify();
+    }
+
+    fn scroll_history_search(&mut self, delta_rows: i32, cx: &mut Context<Self>) {
+        self.history_search.scroll_by(delta_rows);
+        cx.notify();
+    }
+
     fn submit_command_text(&mut self, cmd: String, cx: &mut Context<Self>) {
+        self.history_search.close();
         self.completion_popup.dismiss();
         self.stream_selection = None;
         self.stream_dragging = false;
@@ -1668,6 +1749,80 @@ impl TerminalView {
         let key = normalized_key.as_str();
         let shift = mods.shift;
 
+        // Ctrl+R history search overlay owns keys while open.
+        if self.history_search.open {
+            if key == "escape" || (mods.control && !mods.alt && key == "c") {
+                self.history_search.close();
+                cx.notify();
+                cx.stop_propagation();
+                return true;
+            }
+            if key == "enter" || key == "return" {
+                let index = self.history_search.selected;
+                self.accept_history_search_at(index, cx);
+                cx.stop_propagation();
+                return true;
+            }
+            if key == "up" {
+                self.history_search.select_prev();
+                cx.notify();
+                cx.stop_propagation();
+                return true;
+            }
+            if key == "down" {
+                self.history_search.select_next();
+                cx.notify();
+                cx.stop_propagation();
+                return true;
+            }
+            if mods.control && !mods.alt && key == "r" {
+                self.history_search.select_next();
+                cx.notify();
+                cx.stop_propagation();
+                return true;
+            }
+            if key == "backspace" {
+                let mut query = self.history_search.query.clone();
+                query.pop();
+                self.update_history_search_query(query, cx);
+                cx.stop_propagation();
+                return true;
+            }
+            if key == "space" && !mods.control && !mods.alt {
+                let query = format!("{} ", self.history_search.query);
+                self.update_history_search_query(query, cx);
+                cx.stop_propagation();
+                return true;
+            }
+            if !mods.control && !mods.alt {
+                let text = event
+                    .keystroke
+                    .key_char
+                    .clone()
+                    .or_else(|| {
+                        let mut chars = event.keystroke.key.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(ch), None) if !ch.is_control() && ch != ' ' => {
+                                Some(ch.to_string())
+                            }
+                            _ => None,
+                        }
+                    })
+                    .filter(|text| !text.chars().any(char::is_control));
+                if let Some(text) = text {
+                    let query = format!("{}{}", self.history_search.query, text);
+                    self.update_history_search_query(query, cx);
+                }
+            }
+            cx.stop_propagation();
+            return true;
+        }
+        if mods.control && !mods.alt && !mods.shift && key == "r" {
+            self.open_history_search(cx);
+            cx.stop_propagation();
+            return true;
+        }
+
         // Escape dismisses open completion popup.
         if key == "escape" && self.completion_popup.is_open() {
             self.completion_popup.dismiss();
@@ -1680,6 +1835,13 @@ impl TerminalView {
             if !self.completion_popup.candidates.is_empty() {
                 let idx = self.completion_popup.selected;
                 self.accept_completion_at(idx, cx);
+                return true;
+            }
+            if let Some(suffix) = self.history_autosuggest_ghost() {
+                self.editor.insert_str(&suffix);
+                self.completion_popup.dismiss();
+                self.refresh_completions(false, cx);
+                cx.notify();
                 return true;
             }
             self.refresh_completions(true, cx);
@@ -1891,6 +2053,16 @@ impl TerminalView {
                 {
                     let idx = self.completion_popup.selected;
                     self.accept_completion_at(idx, cx);
+                    return true;
+                }
+                if !shift
+                    && self.editor.cursor_offset() == self.editor.text().len()
+                    && let Some(suffix) = self.history_autosuggest_ghost()
+                {
+                    self.editor.insert_str(&suffix);
+                    self.completion_popup.dismiss();
+                    self.refresh_completions(false, cx);
+                    cx.notify();
                     return true;
                 }
                 self.editor.move_right(shift);
@@ -3281,11 +3453,18 @@ impl Render for TerminalView {
                 );
                 root = root.child(composer);
             } else if self.is_editor_active() {
-                let ghost = compute_ghost_text(
+                let structured_ghost = compute_ghost_text(
                     self.editor.text(),
                     self.editor.cursor_offset(),
                     self.completion_popup.selected_candidate(),
                 );
+                let ghost = if structured_ghost.is_some() {
+                    structured_ghost
+                } else if !self.completion_popup.is_open() {
+                    self.history_autosuggest_ghost()
+                } else {
+                    None
+                };
                 let is_cont = self
                     .session
                     .as_ref()
@@ -3448,6 +3627,51 @@ impl Render for TerminalView {
                         cx,
                         Self::accept_completion_at,
                         Self::scroll_completion_popup,
+                    );
+                    root = root.child(popup);
+                }
+
+                if self.history_search.open {
+                    let (vp_w, grid_h) =
+                        self.last_bounds
+                            .borrow()
+                            .map_or((720.0_f32, 520.0_f32), |(b, _)| {
+                                (
+                                    scale_width_for_viewport(
+                                        f32::from(b.size.width),
+                                        previous_viewport_width.unwrap_or(current_viewport_width),
+                                        current_viewport_width,
+                                    ),
+                                    b.size.height.into(),
+                                )
+                            });
+                    let vp_h = grid_h + 160.0;
+                    let placement = compute_popup_placement(PopupPlacementRequest {
+                        anchor_x: vp_w * 0.5,
+                        anchor_y: (grid_h - 4.0).max(0.0),
+                        anchor_line_height: 56.0,
+                        viewport_width: vp_w,
+                        viewport_height: vp_h,
+                        desired_width: 520.0,
+                        item_count: self.history_search.matches.len().max(1),
+                        item_height: HISTORY_SEARCH_ROW_HEIGHT,
+                        max_visible_items: HISTORY_SEARCH_MAX_VISIBLE_ROWS,
+                        chrome_height: HISTORY_SEARCH_CHROME_HEIGHT,
+                        margin: 8.0,
+                    });
+                    self.history_search.set_visible_rows(
+                        placement
+                            .visible_items
+                            .clamp(1, HISTORY_SEARCH_MAX_VISIBLE_ROWS),
+                    );
+                    let popup = render_history_search_popup(
+                        &self.history_search,
+                        placement,
+                        &self.theme,
+                        &self.i18n,
+                        cx,
+                        Self::accept_history_search_at,
+                        Self::scroll_history_search,
                     );
                     root = root.child(popup);
                 }

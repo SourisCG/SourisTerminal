@@ -6,6 +6,7 @@ use souris_ui::history_config::{
 fn history_settings_default_bounds_and_parse_input() {
     let defaults = HistorySettings::default();
     assert!(defaults.enabled);
+    assert!(!defaults.autosuggest);
     assert_eq!(defaults.max_entries, DEFAULT_HISTORY_MAX_ENTRIES);
     assert_eq!(DEFAULT_HISTORY_MAX_ENTRIES, 10_000);
 
@@ -22,6 +23,7 @@ fn history_settings_default_bounds_and_parse_input() {
     let clamped_low = HistorySettings {
         enabled: false,
         max_entries: 1,
+        autosuggest: false,
     }
     .sanitized();
     assert_eq!(clamped_low.max_entries, MIN_HISTORY_MAX_ENTRIES);
@@ -29,7 +31,9 @@ fn history_settings_default_bounds_and_parse_input() {
     let clamped_high = HistorySettings {
         enabled: true,
         max_entries: usize::MAX,
+        autosuggest: true,
     }
     .sanitized();
     assert_eq!(clamped_high.max_entries, MAX_HISTORY_MAX_ENTRIES);
+    assert!(clamped_high.autosuggest);
 }

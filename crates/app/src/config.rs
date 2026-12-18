@@ -36,6 +36,8 @@ pub struct AppConfig {
     pub history_enabled: bool,
     /// Maximum entries retained in persistent command history.
     pub history_max_entries: usize,
+    /// Opt-in inline suggestions from recency history while typing (off by default).
+    pub history_autosuggest: bool,
     /// Allow PTY applications to write to the system clipboard via OSC 52.
     pub osc52_allow_write: bool,
     /// Allow PTY applications to read the system clipboard via OSC 52 (denied by default).
@@ -66,6 +68,7 @@ impl Default for AppConfig {
             scrollback_lines: 10_000,
             history_enabled: true,
             history_max_entries: DEFAULT_HISTORY_MAX_ENTRIES,
+            history_autosuggest: false,
             osc52_allow_write: true,
             osc52_allow_read: false,
             osc8_confirm_file_links: true,
@@ -114,6 +117,7 @@ impl AppConfig {
         HistorySettings {
             enabled: self.history_enabled,
             max_entries: self.history_max_entries,
+            autosuggest: self.history_autosuggest,
         }
         .sanitized()
     }

@@ -32,6 +32,8 @@ settings-history-max-invalid = Maximum entries must be 100–1,000,000
 settings-history-apply = Apply limit
 settings-history-clear = Clear history
 settings-history-cleared = History cleared
+settings-history-autosuggest = Suggest history while typing
+settings-history-autosuggest-hint = Off by default; adds saved commands as lowest-priority inline suggestions.
 settings-history-hint = History is used only for ↑/↓ navigation (newest first); autocomplete does not use it.
 settings-terminal-wsl-distro = WSL distribution (wsl.exe)
 settings-terminal-start-directory = New terminal opens in
@@ -105,7 +107,7 @@ block-duration-ms = { $ms } ms
 block-duration-s = { $seconds } s
 prompt-placeholder = Type a command…
 prompt-continuation = Continuation (PS2)
-prompt-hint-keys = Shift+Enter newline · Ctrl+Space complete
+prompt-hint-keys = Enter run · Shift+Enter newline · Ctrl+Space complete · Ctrl+R history
 prompt-run-commands = Run commands
 prompt-running = Running…
 prompt-password = Password
@@ -120,6 +122,12 @@ completion-kind-spec = Command
 completion-kind-flag = Flag
 completion-kind-path = Path
 completion-kind-executable = Executable
+
+# History search
+history-search-title = Search command history
+history-search-placeholder = Type to filter history…
+history-search-empty = No matching commands
+history-search-hint-keys = ↑↓ navigate · Enter insert · Esc close
 
 # Git branch switcher
 git-branch-switch-title = Switch branch

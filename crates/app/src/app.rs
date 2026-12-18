@@ -191,9 +191,11 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         };
         updated.history_enabled = settings.enabled;
         updated.history_max_entries = settings.max_entries;
+        updated.history_autosuggest = settings.autosuggest;
         if let Ok(mut guard) = history_persist_state.lock() {
             guard.history_enabled = settings.enabled;
             guard.history_max_entries = settings.max_entries;
+            guard.history_autosuggest = settings.autosuggest;
         }
         if let Some(path) = &history_persist_path
             && let Err(err) = updated.save_to_path(path)

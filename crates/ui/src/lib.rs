@@ -12,6 +12,7 @@ pub mod context_menu;
 pub mod editor;
 pub mod git_branch;
 pub mod history_config;
+pub mod history_search;
 pub mod keybindings;
 pub mod layout;
 pub mod panes;
@@ -550,6 +551,7 @@ impl SourisRootView {
                 integration_guard,
                 session_config,
                 history,
+                options.history_settings,
                 completion,
                 keymap,
                 prompt,
@@ -715,6 +717,9 @@ impl SourisRootView {
         self.settings_history_max_draft = sanitized.max_entries.to_string();
         self.settings_history_max_error = false;
         self.history_cleared_notice = false;
+        for pane in self.panes.values() {
+            pane.update(cx, |term, cx| term.set_history_settings(sanitized, cx));
+        }
         if let Some(persister) = &self.options.history_settings_persister {
             persister.persist(&sanitized);
         }
@@ -732,6 +737,7 @@ impl SourisRootView {
         let next = HistorySettings {
             enabled: self.history_settings.enabled,
             max_entries,
+            autosuggest: self.history_settings.autosuggest,
         };
         self.apply_history_settings(next, cx);
         true
@@ -741,6 +747,16 @@ impl SourisRootView {
         let next = HistorySettings {
             enabled: !self.history_settings.enabled,
             max_entries: self.history_settings.max_entries,
+            autosuggest: self.history_settings.autosuggest,
+        };
+        self.apply_history_settings(next, cx);
+    }
+
+    fn toggle_history_autosuggest(&mut self, cx: &mut Context<Self>) {
+        let next = HistorySettings {
+            enabled: self.history_settings.enabled,
+            max_entries: self.history_settings.max_entries,
+            autosuggest: !self.history_settings.autosuggest,
         };
         self.apply_history_settings(next, cx);
     }
@@ -2981,9 +2997,12 @@ impl SourisRootView {
         let clear_label = self.i18n.t(MessageId::SettingsHistoryClear);
         let cleared_label = self.i18n.t(MessageId::SettingsHistoryCleared);
         let hint_label = self.i18n.t(MessageId::SettingsHistoryHint);
+        let autosuggest_label = self.i18n.t(MessageId::SettingsHistoryAutosuggest);
+        let autosuggest_hint_label = self.i18n.t(MessageId::SettingsHistoryAutosuggestHint);
         let on_label = self.i18n.t(MessageId::SettingsEnabled);
         let off_label = self.i18n.t(MessageId::SettingsDisabled);
         let enabled = self.history_settings.enabled;
+        let autosuggest = self.history_settings.autosuggest;
         let invalid = self.settings_history_max_error;
         let field = self.settings_text_field(
             "settings-history-max-field",
@@ -3012,6 +3031,23 @@ impl SourisRootView {
                 cx,
                 |view, _ev, _win, cx| view.toggle_history_enabled(cx),
             ))
+            .child(toolbar_button(
+                "settings-history-autosuggest-toggle",
+                format!(
+                    "{autosuggest_label}: {}",
+                    if autosuggest { &on_label } else { &off_label }
+                ),
+                autosuggest,
+                &self.theme,
+                cx,
+                |view, _ev, _win, cx| view.toggle_history_autosuggest(cx),
+            ))
+            .child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.foreground_muted)
+                    .child(autosuggest_hint_label),
+            )
             .child(field);
         if invalid {
             col = col.child(

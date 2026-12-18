@@ -217,6 +217,7 @@ history_max_entries = 500
         souris_ui::history_config::HistorySettings {
             enabled: false,
             max_entries: 500,
+            autosuggest: false,
         }
     );
 
@@ -248,4 +249,25 @@ wsl_distro = "Ubuntu-22.04"
         let cfg = AppConfig::from_toml_str(invalid).unwrap();
         assert_eq!(cfg.wsl_distro, None, "invalid distro: {invalid}");
     }
+}
+
+#[test]
+fn history_autosuggest_is_opt_in_and_persists() {
+    let cfg = AppConfig::default();
+    assert!(!cfg.history_autosuggest);
+    assert!(!cfg.history_settings().autosuggest);
+
+    let parsed = AppConfig::from_toml_str(
+        r#"
+history_enabled = false
+history_autosuggest = true
+"#,
+    )
+    .unwrap();
+    assert!(parsed.history_autosuggest);
+    assert!(!parsed.history_enabled);
+    assert!(parsed.history_settings().autosuggest);
+    let roundtrip = parsed.to_toml_string().unwrap();
+    let reparsed = AppConfig::from_toml_str(&roundtrip).unwrap();
+    assert!(reparsed.history_autosuggest);
 }

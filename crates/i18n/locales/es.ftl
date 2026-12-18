@@ -32,6 +32,8 @@ settings-history-max-invalid = El máximo debe ser 100–1,000,000
 settings-history-apply = Aplicar límite
 settings-history-clear = Limpiar historial
 settings-history-cleared = Historial limpiado
+settings-history-autosuggest = Sugerir historial al escribir
+settings-history-autosuggest-hint = Desactivado por defecto; añade comandos guardados como sugerencias inline de menor prioridad.
 settings-history-hint = El historial se usa solo para navegar con ↑/↓ (más reciente primero); el autocompletado no lo usa.
 settings-terminal-wsl-distro = Distribución WSL (wsl.exe)
 settings-terminal-start-directory = Nueva terminal se abre en
@@ -105,7 +107,7 @@ block-duration-ms = { $ms } ms
 block-duration-s = { $seconds } s
 prompt-placeholder = Escribe un comando…
 prompt-continuation = Continuación (PS2)
-prompt-hint-keys = Shift+Enter nueva línea · Ctrl+Space completar
+prompt-hint-keys = Enter ejecutar · Shift+Enter nueva línea · Ctrl+Space completar · Ctrl+R historial
 prompt-run-commands = Ejecuta comandos
 prompt-running = Ejecutando…
 prompt-password = Contraseña
@@ -120,6 +122,12 @@ completion-kind-spec = Comando
 completion-kind-flag = Opción
 completion-kind-path = Ruta
 completion-kind-executable = Ejecutable
+
+# Búsqueda en historial
+history-search-title = Buscar en el historial
+history-search-placeholder = Escribe para filtrar el historial…
+history-search-empty = Sin comandos coincidentes
+history-search-hint-keys = ↑↓ navegar · Enter insertar · Esc cerrar
 
 # Selector de rama Git
 git-branch-switch-title = Cambiar rama

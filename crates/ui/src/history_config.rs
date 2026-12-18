@@ -10,11 +10,13 @@ pub const MIN_HISTORY_MAX_ENTRIES: usize = 100;
 /// Maximum configurable history retention.
 pub const MAX_HISTORY_MAX_ENTRIES: usize = 1_000_000;
 
-/// User-configurable history behavior for ↑/↓ navigation (never used by autocomplete).
+/// User-configurable history behavior for ↑/↓ navigation and opt-in
+/// inline history autosuggestions (disabled by default).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HistorySettings {
     pub enabled: bool,
     pub max_entries: usize,
+    pub autosuggest: bool,
 }
 
 impl Default for HistorySettings {
@@ -22,6 +24,7 @@ impl Default for HistorySettings {
         Self {
             enabled: true,
             max_entries: DEFAULT_HISTORY_MAX_ENTRIES,
+            autosuggest: false,
         }
     }
 }
@@ -34,6 +37,7 @@ impl HistorySettings {
             max_entries: self
                 .max_entries
                 .clamp(MIN_HISTORY_MAX_ENTRIES, MAX_HISTORY_MAX_ENTRIES),
+            autosuggest: self.autosuggest,
         }
     }
 

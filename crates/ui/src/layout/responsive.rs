@@ -10,7 +10,7 @@ pub const MIN_WINDOW_HEIGHT: f32 = 240.0;
 /// Responsive layout width breakpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewportBreakpoint {
-    /// Narrow window (< 640 px): compact tabs, condensed composer chrome, truncated headers.
+    /// Narrow window (< 640 px): compact tabs, condensed status bar, truncated headers.
     Compact,
     /// Standard window (640..1080 px).
     Medium,

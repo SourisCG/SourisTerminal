@@ -1,4 +1,4 @@
-//! Warp-style flat tab strip slot geometry and animated layout.
+//! Chrome/Warp-style tab strip geometry, silhouette painting, and animated layout.
 //!
 //! The pure geometry/interpolation helpers live here so motion and sizing can be
 //! covered by headless tests while GPUI element rendering stays in the root view.
@@ -7,32 +7,36 @@ use std::collections::HashMap;
 use std::hash::Hash;
 use std::time::{Duration, Instant};
 
+use gpui::{
+    AnyElement, Bounds, Hsla, IntoElement, PathBuilder, Pixels, Styled, Window, canvas, point, px,
+};
+
 /// Height of the top titlebar/tab strip row (logical px); matches `WindowChrome`.
-pub const TAB_STRIP_HEIGHT: f32 = 32.0;
-/// Height of an individual flat Warp-style tab pill (logical px).
-pub const TAB_ITEM_HEIGHT: f32 = 32.0;
+pub const TAB_STRIP_HEIGHT: f32 = 38.0;
+/// Height of an individual Chrome-style tab shape (logical px).
+pub const TAB_ITEM_HEIGHT: f32 = 34.0;
 /// Top offset of a tab so it sits flush on the titlebar's bottom edge.
 pub const TAB_ITEM_TOP: f32 = TAB_STRIP_HEIGHT - TAB_ITEM_HEIGHT;
-/// Legacy concave foot flare (kept at 0 for flat Warp-style tab pills).
-pub const TAB_FOOT: f32 = 0.0;
-/// Rounded corner radius of a flat tab pill.
-pub const TAB_RADIUS: f32 = 0.0;
+/// Concave foot flare at the bottom corners of a tab shape.
+pub const TAB_FOOT: f32 = 6.0;
+/// Rounded top corner radius of a tab shape.
+pub const TAB_RADIUS: f32 = 10.0;
 /// Horizontal padding inside the tab content row.
-pub const TAB_CONTENT_PADDING_X: f32 = 12.0;
+pub const TAB_CONTENT_PADDING_X: f32 = 9.0;
 /// Gap between icon, title, and close slot inside a tab.
 pub const TAB_CONTENT_GAP: f32 = 4.0;
 /// Width of the favicon/icon slot inside a tab.
-pub const TAB_ICON_SIZE: f32 = 0.0;
+pub const TAB_ICON_SIZE: f32 = 14.0;
 /// Width of the close button/hit area inside a tab.
 pub const TAB_CLOSE_SIZE: f32 = 16.0;
-/// Left inset of the tab strip row.
-pub const TAB_STRIP_INSET_X: f32 = 6.0;
-/// Legacy accent dot diameter (0: flat tabs carry their own status dot).
-pub const TAB_ACCENT_DOT_SIZE: f32 = 0.0;
-/// Legacy gap after the strip accent dot (0 for flat tabs).
-pub const TAB_ACCENT_DOT_GAP: f32 = 0.0;
-/// X position where the first tab starts.
-pub const TAB_ITEMS_START_X: f32 = TAB_STRIP_INSET_X;
+/// Left inset of the accent dot at the start of the tab strip.
+pub const TAB_STRIP_INSET_X: f32 = 4.0;
+/// Diameter of the accent dot at the start of the tab strip.
+pub const TAB_ACCENT_DOT_SIZE: f32 = 8.0;
+/// Gap between the strip accent dot and the first tab.
+pub const TAB_ACCENT_DOT_GAP: f32 = 6.0;
+/// X position where the first tab starts (after the strip accent dot).
+pub const TAB_ITEMS_START_X: f32 = TAB_STRIP_INSET_X + TAB_ACCENT_DOT_SIZE + TAB_ACCENT_DOT_GAP;
 /// Duration of tab open/close/width/reorder motion.
 pub const TAB_MOTION_DURATION: Duration = Duration::from_millis(180);
 /// Duration of the closing-tab collapse ghost.
@@ -240,6 +244,64 @@ impl<K: Eq + Hash + Copy> AnimatedStrip<K> {
         self.next_generation = self.next_generation.wrapping_add(1);
         generation
     }
+}
+
+/// Paints a Chrome/Warp-style tab silhouette into `bounds` with concave bottom
+/// feet and rounded top corners.
+pub fn paint_chrome_tab(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) {
+    let width = f32::from(bounds.size.width);
+    let height = f32::from(bounds.size.height);
+    if width <= 0.5 || height <= 0.5 {
+        return;
+    }
+    let foot = TAB_FOOT.min(width * 0.25).min(height * 0.3);
+    let radius = TAB_RADIUS
+        .min((width - foot * 2.60).max(0.0) * 0.5)
+        .min(height * 0.5);
+    let x = f32::from(bounds.origin.x);
+    let y = f32::from(bounds.origin.y);
+    let right = x + width;
+    let bottom = y + height;
+    let left_side = x + foot;
+    let right_side = right - foot;
+    let top_radius = y + radius;
+
+    let mut path = PathBuilder::fill();
+    path.move_to(point(px(x), px(bottom)));
+    path.curve_to(
+        point(px(left_side), px(bottom - foot)),
+        point(px(left_side), px(bottom)),
+    );
+    path.line_to(point(px(left_side), px(top_radius)));
+    path.curve_to(
+        point(px(left_side + radius), px(y)),
+        point(px(left_side), px(y)),
+    );
+    path.line_to(point(px(right_side - radius), px(y)));
+    path.curve_to(
+        point(px(right_side), px(top_radius)),
+        point(px(right_side), px(y)),
+    );
+    path.line_to(point(px(right_side), px(bottom - foot)));
+    path.curve_to(
+        point(px(right), px(bottom)),
+        point(px(right_side), px(bottom)),
+    );
+    path.close();
+    if let Ok(path) = path.build() {
+        window.paint_path(path, color);
+    }
+}
+
+/// Builds an absolutely positioned full-size canvas painting a tab silhouette in `color`.
+pub fn tab_silhouette_background(color: Hsla) -> AnyElement {
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| paint_chrome_tab(window, bounds, color),
+    )
+    .absolute()
+    .size_full()
+    .into_any_element()
 }
 
 /// Returns the visible slot index (`0..=other_count`) where a dragged tab should

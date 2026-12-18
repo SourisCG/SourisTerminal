@@ -14,6 +14,7 @@ use souris_terminal_core::engine::{CellSnapshot, CellStyleSnapshot, UnderlineSty
 use crate::blocks::output::BlockOutputElement;
 use crate::components::button::toolbar_button;
 use crate::components::tooltip::TooltipBubble;
+use crate::editor::view::{token_color, tokenize_prompt_line};
 use crate::prompt::PromptConfig;
 use crate::session_log::{SessionRecord, format_local_timestamp};
 use crate::terminal::grid_element::{
@@ -214,7 +215,7 @@ pub fn spinner_frame(elapsed: Duration) -> &'static str {
     SPINNER_FRAMES[idx]
 }
 
-/// Returns the Warp-style status accent color for a command block.
+/// Returns the Warp-style status rail color for a command block.
 pub fn block_status_rail_color(block: &CommandBlock, theme: &Theme) -> Hsla {
     if block.bookmarked {
         return theme.accent;
@@ -332,10 +333,11 @@ pub fn render_block_header<V: 'static>(
         .justify_between()
         .gap(px(8.0))
         .w_full()
-        .pl(px(14.0))
-        .pr(px(8.0))
-        .pb(px(2.0))
-        .text_size(px(10.5))
+        .pl(px(10.0))
+        .pr(px(6.0))
+        .pt(px(5.0))
+        .pb(px(1.0))
+        .text_size(px(11.0))
         .child(meta_left)
         .child(meta_right);
 
@@ -343,14 +345,22 @@ pub fn render_block_header<V: 'static>(
         .flex()
         .flex_row()
         .items_center()
+        .gap(px(6.0))
         .w_full()
-        .pl(px(14.0))
-        .pr(px(14.0))
-        .pb(px(6.0))
+        .pl(px(10.0))
+        .pr(px(10.0))
+        .pb(px(4.0))
         .overflow_hidden()
         .child(
             div()
-                .min_w(px(0.0))
+                .flex_none()
+                .text_size(px(11.5))
+                .text_color(theme.accent)
+                .font_weight(gpui::FontWeight::BOLD)
+                .child("❯"),
+        )
+        .child(
+            div()
                 .overflow_hidden()
                 .text_size(px(12.5))
                 .font_family("monospace")
@@ -360,17 +370,32 @@ pub fn render_block_header<V: 'static>(
     div()
         .group(group_name)
         .flex()
-        .flex_col()
+        .flex_row()
         .w_full()
         .bg(theme.background)
-        .pt(px(9.0))
-        .child(meta_row)
-        .child(command_row)
+        .border_b_1()
+        .border_color(theme.border.opacity(0.45))
+        .child(
+            div()
+                .w(px(2.0))
+                .flex_none()
+                .self_stretch()
+                .bg(block_status_rail_color(block, theme)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .child(meta_row)
+                .child(command_row),
+        )
         .into_any_element()
 }
 
-/// Renders a continuous Warp-style command block with a compact metadata
-/// header, highlighted command, hover actions, and direct ANSI output.
+/// Renders a full-width Warp-style command block with a status rail, compact
+/// metadata header, highlighted command, hover actions, and ANSI output.
 #[allow(clippy::too_many_arguments)]
 pub fn render_command_block_card<V: 'static>(
     block: &CommandBlock,
@@ -568,10 +593,11 @@ pub fn render_command_block_card<V: 'static>(
         .justify_between()
         .gap(px(8.0))
         .w_full()
-        .pl(px(14.0))
-        .pr(px(8.0))
-        .pb(px(2.0))
-        .text_size(px(10.5))
+        .pl(px(10.0))
+        .pr(px(6.0))
+        .pt(px(6.0))
+        .pb(px(1.0))
+        .text_size(px(11.0))
         .child(meta_left)
         .child(
             div()
@@ -589,9 +615,11 @@ pub fn render_command_block_card<V: 'static>(
         .flex_row()
         .items_center()
         .w_full()
-        .py(px(2.0))
+        .pl(px(10.0))
+        .pr(px(10.0))
+        .py(px(1.0))
         .font_family(font_family.to_owned())
-        .text_size(px((font_size + 0.5).clamp(11.5, 20.0)));
+        .text_size(px(font_size.clamp(11.0, 20.0)));
     if let Some(callback) = on_command_bounds {
         command_row = command_row.child(
             div()
@@ -600,14 +628,21 @@ pub fn render_command_block_card<V: 'static>(
                 .child(ViewportInputObserver::new(Some(callback), None)),
         );
     }
-    let _ = prompt;
-    command_row = command_row.pl(px(14.0)).pr(px(14.0)).child(
+    command_row = command_row.child(
         div()
             .flex()
             .flex_row()
             .items_center()
+            .gap(px(6.0))
             .min_w(px(0.0))
             .overflow_hidden()
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(theme.accent)
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child(prompt.display_symbol().to_owned()),
+            )
             .child(render_highlighted_command_selected(
                 &cmd_display,
                 theme,
@@ -627,10 +662,10 @@ pub fn render_command_block_card<V: 'static>(
             .flex()
             .flex_col()
             .w_full()
-            .pl(px(14.0))
-            .pr(px(14.0))
-            .pt(px(2.0))
-            .pb(px(10.0))
+            .pl(px(GRID_PADDING_X + 14.0))
+            .pr(px(GRID_PADDING_X))
+            .pt(px(3.0))
+            .pb(px(8.0))
             .gap(px(2.0))
             .bg(theme.background);
 
@@ -666,24 +701,37 @@ pub fn render_command_block_card<V: 'static>(
         );
         body_col = body_col.child(
             div()
-                .pl(px(14.0))
-                .pb(px(8.0))
+                .pl(px(GRID_PADDING_X + 14.0))
+                .pb(px(7.0))
                 .text_size(px(11.0))
                 .text_color(theme.foreground_muted)
                 .child(hidden),
         );
     }
 
-    let _ = GRID_PADDING_X;
     div()
         .group(group_name)
         .flex()
-        .flex_col()
+        .flex_row()
         .w_full()
         .bg(theme.background)
-        .pt(px(9.0))
-        .pb(px(5.0))
-        .child(body_col)
+        .border_b_1()
+        .border_color(theme.border.opacity(0.45))
+        .child(
+            div()
+                .w(px(2.0))
+                .flex_none()
+                .self_stretch()
+                .bg(block_status_rail_color(block, theme)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .child(body_col),
+        )
         .into_any_element()
 }
 
@@ -716,30 +764,53 @@ fn render_highlighted_command_selected(
 ) -> AnyElement {
     let selection_bytes =
         selection_cells.map(|(start, end)| byte_range_for_cell_cols(cmd, start, end));
-    let mut row = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .text_color(theme.foreground)
-        .font_weight(gpui::FontWeight::SEMIBOLD);
-    if let Some(range) = selection_bytes
-        && range.start < range.end
-        && cmd.is_char_boundary(range.start)
-        && cmd.is_char_boundary(range.end)
-    {
-        if range.start > 0 {
-            row = row.child(cmd[..range.start].to_owned());
+    let tokens = tokenize_prompt_line(cmd);
+    if tokens.is_empty() {
+        let mut el = div().text_color(theme.foreground);
+        if selection_bytes
+            .as_ref()
+            .is_some_and(|range| !range.is_empty())
+        {
+            el = el.bg(theme.selection);
         }
-        row = row.child(
-            div()
-                .bg(theme.selection)
-                .child(cmd[range.start..range.end].to_owned()),
-        );
-        if range.end < cmd.len() {
-            row = row.child(cmd[range.end..].to_owned());
+        return el.child(cmd.to_owned()).into_any_element();
+    }
+    let mut row = div().flex().flex_row().items_center();
+    for (kind, start, end) in tokens {
+        let mut cuts = vec![start, end];
+        if let Some(range) = &selection_bytes {
+            for boundary in [range.start, range.end] {
+                if boundary > start && boundary < end {
+                    cuts.push(boundary);
+                }
+            }
         }
-    } else {
-        row = row.child(cmd.to_owned());
+        cuts.sort_unstable();
+        cuts.dedup();
+        for pair in cuts.windows(2) {
+            let seg_start = pair[0];
+            let seg_end = pair[1];
+            if seg_start >= seg_end
+                || !cmd.is_char_boundary(seg_start)
+                || !cmd.is_char_boundary(seg_end)
+            {
+                continue;
+            }
+            let selected = selection_bytes
+                .as_ref()
+                .is_some_and(|range| seg_start < range.end && seg_end > range.start);
+            let mut seg = div().text_color(token_color(kind, theme)).font_weight(
+                if matches!(kind, crate::editor::view::PromptTokenKind::Command) {
+                    gpui::FontWeight::SEMIBOLD
+                } else {
+                    gpui::FontWeight::NORMAL
+                },
+            );
+            if selected {
+                seg = seg.bg(theme.selection);
+            }
+            row = row.child(seg.child(cmd[seg_start..seg_end].to_owned()));
+        }
     }
     row.into_any_element()
 }
@@ -859,12 +930,12 @@ fn block_action_icon<V: 'static>(
     let tooltip_label = tooltip.to_owned();
     div()
         .id(id)
-        .w(px(24.0))
-        .h(px(22.0))
+        .w(px(21.0))
+        .h(px(18.0))
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(5.0))
+        .rounded(px(4.0))
         .text_size(px(11.5))
         .text_color(color)
         .cursor_pointer()
@@ -927,16 +998,15 @@ pub fn render_previous_session_card<V: 'static>(
     let mut col = div()
         .flex()
         .flex_col()
-        .gap(px(6.0))
+        .gap(px(5.0))
         .w_full()
-        .max_w(px(470.0))
+        .max_w(px(520.0))
         .p(px(10.0))
-        .rounded(px(10.0))
+        .rounded(px(8.0))
         .bg(theme.surface)
         .border_1()
-        .border_color(theme.border.opacity(0.65))
-        .shadow_xl()
-        .text_size(px(11.0))
+        .border_color(theme.border)
+        .text_size(px(11.5))
         .child(
             div()
                 .flex()
@@ -992,7 +1062,7 @@ pub fn render_previous_session_card<V: 'static>(
         )
         .child(
             div()
-                .text_size(px(10.0))
+                .text_size(px(10.5))
                 .text_color(theme.foreground_muted)
                 .child(hint),
         );
@@ -1021,10 +1091,10 @@ pub fn render_previous_session_card<V: 'static>(
             .justify_between()
             .gap(px(8.0))
             .w_full()
-            .px(px(9.0))
-            .py(px(4.0))
-            .rounded(px(5.0))
-            .bg(theme.background)
+            .px(px(8.0))
+            .py(px(3.0))
+            .rounded(px(4.0))
+            .bg(theme.surface_elevated)
             .text_size(px(11.0))
             .cursor_pointer()
             .hover(|style| style.bg(theme.border))

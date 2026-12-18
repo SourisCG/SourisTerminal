@@ -4,7 +4,6 @@
 use gpui::{AnyElement, Context, ScrollDelta, ScrollEvent, Window, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
 
-use crate::components::button::ghost_icon_button;
 use crate::components::scrollbar::{compute_scrollbar_geometry, render_scrollbar};
 use crate::layout::responsive::PopupPlacement;
 use crate::theme::Theme;
@@ -13,8 +12,8 @@ use crate::theme::Theme;
 pub const HISTORY_SEARCH_MAX_VISIBLE_ROWS: usize = 8;
 /// Height of one history search result row.
 pub const HISTORY_SEARCH_ROW_HEIGHT: f32 = 28.0;
-/// Fixed vertical chrome (panel padding, header actions, search field, footer).
-pub const HISTORY_SEARCH_CHROME_HEIGHT: f32 = 132.0;
+/// Header + footer chrome height for popup placement math.
+pub const HISTORY_SEARCH_CHROME_HEIGHT: f32 = 76.0;
 
 /// Returns the inline suffix for the newest command starting with `prefix`.
 /// Commands are expected in recency order (newest first).
@@ -150,7 +149,7 @@ impl HistorySearchState {
     }
 }
 
-/// Renders the floating Warp-style `Ctrl+R` history search panel positioned above the composer.
+/// Renders the floating `Ctrl+R` history search panel positioned above the composer.
 #[allow(clippy::too_many_arguments)]
 pub fn render_history_search_popup<V: 'static>(
     state: &HistorySearchState,
@@ -160,17 +159,11 @@ pub fn render_history_search_popup<V: 'static>(
     cx: &mut Context<V>,
     on_accept: impl Fn(&mut V, usize, &mut Context<V>) + Copy + 'static,
     on_scroll: impl Fn(&mut V, i32, &mut Context<V>) + Copy + 'static,
-    on_close: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-    on_prev: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-    on_next: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let title = i18n.t(MessageId::HistorySearchTitle);
     let placeholder = i18n.t(MessageId::HistorySearchPlaceholder);
     let empty = i18n.t(MessageId::HistorySearchEmpty);
     let hint = i18n.t(MessageId::HistorySearchHintKeys);
-    let close_label = i18n.t(MessageId::ActionClose);
-    let prev_label = i18n.t(MessageId::ActionPreviousMatch);
-    let next_label = i18n.t(MessageId::ActionNextMatch);
     let query_text = if state.query.is_empty() {
         placeholder
     } else {
@@ -182,23 +175,18 @@ pub fn render_history_search_popup<V: 'static>(
         .absolute()
         .left(px(placement.x))
         .top(px(placement.y))
-        .w(px(placement.width.clamp(240.0, 640.0)))
+        .w(px(placement.width.clamp(220.0, 640.0)))
         .max_h(px(placement.height.max(80.0)))
         .flex()
         .flex_col()
-        .gap(px(8.0))
-        .p(px(10.0))
-        .rounded(px(12.0))
+        .rounded(px(8.0))
         .bg(theme.surface_elevated)
         .border_1()
-        .border_color(theme.accent.opacity(0.45))
+        .border_color(theme.accent.opacity(0.65))
         .shadow_xl()
         .overflow_hidden()
         .occlude()
         .text_size(px(12.0))
-        .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
-            cx.stop_propagation();
-        })
         .on_scroll(cx.listener(
             move |view: &mut V, event: &ScrollEvent, _window: &mut Window, cx: &mut Context<V>| {
                 let delta_y = match event.delta {
@@ -219,85 +207,43 @@ pub fn render_history_search_popup<V: 'static>(
             },
         ));
 
-    panel = panel.child(
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(4.0))
-            .w_full()
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(6.0))
-                    .h(px(6.0))
-                    .rounded(px(3.0))
-                    .bg(theme.accent),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .truncate()
-                    .text_size(px(11.5))
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .text_color(theme.foreground)
-                    .child(title),
-            )
-            .child(ghost_icon_button(
-                ("history-search-prev", 0u64),
-                "↑",
-                prev_label,
-                false,
-                theme,
-                cx,
-                move |view, _ev, _win, cx| on_prev(view, cx),
-            ))
-            .child(ghost_icon_button(
-                ("history-search-next", 0u64),
-                "↓",
-                next_label,
-                false,
-                theme,
-                cx,
-                move |view, _ev, _win, cx| on_next(view, cx),
-            ))
-            .child(ghost_icon_button(
-                ("history-search-close", 0u64),
-                "×",
-                close_label,
-                false,
-                theme,
-                cx,
-                move |view, _ev, _win, cx| on_close(view, cx),
-            )),
-    );
-    panel = panel.child(
-        div()
-            .w_full()
-            .px(px(10.0))
-            .py(px(8.0))
-            .rounded(px(8.0))
-            .bg(theme.background)
-            .border_1()
-            .border_color(if state.query.is_empty() {
-                theme.border
-            } else {
-                theme.accent.opacity(0.55)
-            })
-            .text_size(px(12.5))
-            .text_color(if state.query.is_empty() {
-                theme.foreground_muted
-            } else {
-                theme.foreground
-            })
-            .child(query_text),
-    );
+    panel = panel
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .px(px(10.0))
+                .pt(px(7.0))
+                .text_size(px(11.0))
+                .text_color(theme.foreground_muted)
+                .child(title)
+                .child(div().text_color(theme.accent).child("Ctrl+R")),
+        )
+        .child(
+            div()
+                .mx(px(6.0))
+                .mt(px(4.0))
+                .mb(px(4.0))
+                .px(px(8.0))
+                .py(px(5.0))
+                .rounded(px(5.0))
+                .bg(theme.background)
+                .border_1()
+                .border_color(theme.border)
+                .text_color(if state.query.is_empty() {
+                    theme.foreground_muted
+                } else {
+                    theme.foreground
+                })
+                .child(query_text),
+        );
 
     if state.matches.is_empty() {
         panel = panel.child(
             div()
-                .px(px(4.0))
+                .px(px(12.0))
                 .py(px(10.0))
                 .text_color(theme.foreground_muted)
                 .child(empty),
@@ -317,9 +263,6 @@ pub fn render_history_search_popup<V: 'static>(
             .flex()
             .flex_col()
             .p(px(4.0))
-            .gap(px(1.0))
-            .rounded(px(8.0))
-            .bg(theme.surface)
             .w_full()
             .overflow_hidden();
         if scroll_geometry.visible {
@@ -331,7 +274,7 @@ pub fn render_history_search_popup<V: 'static>(
             let row_bg = if is_selected {
                 theme.selection
             } else {
-                theme.surface
+                theme.surface_elevated
             };
             list = list.child(
                 div()
@@ -339,19 +282,14 @@ pub fn render_history_search_popup<V: 'static>(
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(8.0))
                     .w_full()
                     .h(px(HISTORY_SEARCH_ROW_HEIGHT))
-                    .px(px(9.0))
-                    .rounded(px(6.0))
+                    .px(px(8.0))
+                    .rounded(px(4.0))
                     .bg(row_bg)
                     .border_l_2()
                     .border_color(if is_selected { theme.accent } else { row_bg })
-                    .text_color(if is_selected {
-                        theme.foreground
-                    } else {
-                        theme.foreground.opacity(0.88)
-                    })
+                    .text_color(theme.foreground)
                     .cursor_pointer()
                     .hover(|style| style.bg(theme.border))
                     .on_click(cx.listener(move |view, _ev, _win, cx| {
@@ -365,9 +303,9 @@ pub fn render_history_search_popup<V: 'static>(
             panel = panel.child(
                 div()
                     .absolute()
-                    .right(px(5.0))
-                    .top(px(86.0))
-                    .bottom(px(34.0))
+                    .right(px(3.0))
+                    .top(px(58.0))
+                    .bottom(px(28.0))
                     .w(px(6.0))
                     .child(render_scrollbar(
                         scroll_geometry,
@@ -385,27 +323,13 @@ pub fn render_history_search_popup<V: 'static>(
                 .flex_row()
                 .items_center()
                 .justify_between()
-                .gap(px(8.0))
-                .w_full()
-                .pt(px(2.0))
+                .px(px(10.0))
+                .py(px(5.0))
                 .border_t_1()
-                .border_color(theme.border.opacity(0.5))
+                .border_color(theme.border)
                 .text_size(px(10.5))
                 .text_color(theme.foreground_muted)
-                .child(div().flex_1().min_w(px(0.0)).child(hint))
-                .child(
-                    div()
-                        .flex_none()
-                        .px(px(5.0))
-                        .py(px(1.0))
-                        .rounded(px(4.0))
-                        .bg(theme.background)
-                        .border_1()
-                        .border_color(theme.border)
-                        .text_size(px(10.0))
-                        .text_color(theme.accent)
-                        .child("Ctrl+R"),
-                ),
+                .child(hint),
         )
         .into_any_element()
 }

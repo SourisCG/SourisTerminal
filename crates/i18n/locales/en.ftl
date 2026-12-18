@@ -184,6 +184,3 @@ action-restart-shell = Restart shell
 action-dismiss = Dismiss
 action-confirm = Confirm
 action-cancel = Cancel
-action-close = Close
-action-previous-match = Previous match
-action-next-match = Next match

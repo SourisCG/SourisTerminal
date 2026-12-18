@@ -1,13 +1,12 @@
 //! In-stream block search model (`Ctrl+F`) and Warp-style find bar overlay.
 
-use gpui::{AnyElement, Context, div, prelude::*, px};
+use gpui::{AnyElement, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
 use souris_line_editor::wrap::display_width;
 use souris_terminal_core::blocks::{BlockId, CommandBlock};
 use souris_terminal_core::engine::CellSnapshot;
 
 use crate::blocks::selection::command_display_text;
-use crate::components::button::ghost_icon_button;
 use crate::theme::Theme;
 
 /// Maximum matches retained for one search query.
@@ -191,24 +190,12 @@ fn find_matches_in_cells(cells: &[CellSnapshot], needle: &str) -> Vec<(usize, us
     out
 }
 
-/// Renders the floating Warp-style find bar overlay in the top-right corner of the stream.
-#[allow(clippy::too_many_arguments)]
-pub fn render_block_search_bar<V: 'static>(
-    state: &BlockSearchState,
-    theme: &Theme,
-    i18n: &I18n,
-    cx: &mut Context<V>,
-    on_close: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-    on_prev: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-    on_next: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-) -> AnyElement {
+/// Renders the compact find bar overlay in the top-right corner of the stream.
+pub fn render_block_search_bar(state: &BlockSearchState, theme: &Theme, i18n: &I18n) -> AnyElement {
     let title = i18n.t(MessageId::BlockSearchTitle);
     let placeholder = i18n.t(MessageId::BlockSearchPlaceholder);
     let empty = i18n.t(MessageId::BlockSearchEmpty);
     let hint = i18n.t(MessageId::BlockSearchHintKeys);
-    let close_label = i18n.t(MessageId::ActionClose);
-    let prev_label = i18n.t(MessageId::ActionPreviousMatch);
-    let next_label = i18n.t(MessageId::ActionNextMatch);
     let count = if state.query.trim().is_empty() {
         String::new()
     } else if state.matches.is_empty() {
@@ -227,109 +214,46 @@ pub fn render_block_search_bar<V: 'static>(
     } else {
         format!("{}▏", state.query)
     };
-
-    let mut header = div()
+    div()
+        .id("block-search-bar")
+        .absolute()
+        .top(px(8.0))
+        .right(px(14.0))
+        .w(px(360.0))
         .flex()
-        .flex_row()
-        .items_center()
+        .flex_col()
         .gap(px(4.0))
-        .w_full()
+        .p(px(8.0))
+        .rounded(px(7.0))
+        .bg(theme.surface_elevated)
+        .border_1()
+        .border_color(theme.accent.opacity(0.65))
+        .shadow_xl()
+        .occlude()
+        .text_size(px(11.5))
+        .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
+            cx.stop_propagation();
+        })
         .child(
             div()
-                .flex_none()
-                .w(px(6.0))
-                .h(px(6.0))
-                .rounded(px(3.0))
-                .bg(theme.accent),
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .text_size(px(10.5))
+                .text_color(theme.foreground_muted)
+                .child(title)
+                .child(div().flex_1())
+                .child(div().text_color(theme.accent).child(count)),
         )
         .child(
             div()
-                .flex_none()
-                .text_size(px(11.5))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(theme.foreground)
-                .child(title),
-        )
-        .child(div().flex_1());
-    if !count.is_empty() {
-        header = header.child(
-            div()
-                .flex_none()
-                .px(px(6.0))
-                .py(px(1.0))
+                .px(px(8.0))
+                .py(px(5.0))
                 .rounded(px(4.0))
                 .bg(theme.background)
                 .border_1()
                 .border_color(theme.border)
-                .text_size(px(10.5))
-                .text_color(theme.accent)
-                .child(count),
-        );
-    }
-    header = header
-        .child(ghost_icon_button(
-            ("block-search-prev", 0u64),
-            "↑",
-            prev_label,
-            false,
-            theme,
-            cx,
-            move |view, _ev, _win, cx| on_prev(view, cx),
-        ))
-        .child(ghost_icon_button(
-            ("block-search-next", 0u64),
-            "↓",
-            next_label,
-            false,
-            theme,
-            cx,
-            move |view, _ev, _win, cx| on_next(view, cx),
-        ))
-        .child(ghost_icon_button(
-            ("block-search-close", 0u64),
-            "×",
-            close_label,
-            false,
-            theme,
-            cx,
-            move |view, _ev, _win, cx| on_close(view, cx),
-        ));
-
-    div()
-        .id("block-search-bar")
-        .absolute()
-        .top(px(12.0))
-        .right(px(16.0))
-        .w(px(390.0))
-        .flex()
-        .flex_col()
-        .gap(px(8.0))
-        .p(px(10.0))
-        .rounded(px(12.0))
-        .bg(theme.surface_elevated)
-        .border_1()
-        .border_color(theme.accent.opacity(0.45))
-        .shadow_xl()
-        .occlude()
-        .text_size(px(12.0))
-        .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
-            cx.stop_propagation();
-        })
-        .child(header)
-        .child(
-            div()
-                .w_full()
-                .px(px(10.0))
-                .py(px(8.0))
-                .rounded(px(8.0))
-                .bg(theme.background)
-                .border_1()
-                .border_color(if state.query.is_empty() {
-                    theme.border
-                } else {
-                    theme.accent.opacity(0.55)
-                })
-                .text_size(px(12.5))
                 .text_color(if state.query.is_empty() {
                     theme.foreground_muted
                 } else {
@@ -339,8 +263,7 @@ pub fn render_block_search_bar<V: 'static>(
         )
         .child(
             div()
-                .px(px(2.0))
-                .text_size(px(10.5))
+                .text_size(px(10.0))
                 .text_color(theme.foreground_muted)
                 .child(hint),
         )

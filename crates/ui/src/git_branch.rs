@@ -11,7 +11,6 @@ use souris_shell_integration::ShellKind;
 use souris_terminal_core::blocks::{GitBranch, GitCommandError, GitShellKind, git_switch_command};
 
 use crate::components::scrollbar::{compute_overflow_scrollbar_geometry, render_scrollbar};
-use crate::components::tooltip::TooltipBubble;
 use crate::theme::Theme;
 
 /// Preferred width of the branch switcher popup (logical px).
@@ -361,45 +360,6 @@ pub fn compute_branch_popup_placement(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn compact_popup_icon_button<V: 'static>(
-    id: impl Into<gpui::ElementId>,
-    glyph: &'static str,
-    tooltip: String,
-    theme: &Theme,
-    cx: &mut Context<V>,
-    on_click: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-) -> AnyElement {
-    let tooltip_theme = theme.clone();
-    div()
-        .id(id)
-        .flex_none()
-        .w(px(18.0))
-        .h(px(16.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(px(4.0))
-        .text_size(px(11.0))
-        .text_color(theme.foreground_muted)
-        .cursor_pointer()
-        .hover(|style| style.bg(theme.border).text_color(theme.foreground))
-        .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
-            cx.stop_propagation();
-        })
-        .on_click(cx.listener(move |view, _ev, _win, cx| {
-            cx.stop_propagation();
-            on_click(view, cx);
-        }))
-        .hoverable_tooltip(move |_window, cx| {
-            cx.new(|_| TooltipBubble::new(&tooltip_theme, tooltip.clone(), None::<String>))
-                .into()
-        })
-        .tooltip_show_delay(std::time::Duration::from_millis(180))
-        .child(glyph)
-        .into_any_element()
-}
-
 /// Renders the branch switcher popup anchored in window coordinates.
 #[allow(clippy::too_many_arguments)]
 pub fn render_branch_popup<V: 'static>(
@@ -411,8 +371,6 @@ pub fn render_branch_popup<V: 'static>(
     on_select: impl Fn(&mut V, usize, &mut Context<V>) + Copy + 'static,
     on_scroll: impl Fn(&mut V, i32, &mut Context<V>) + Copy + 'static,
     on_dismiss: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-    on_prev: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
-    on_next: impl Fn(&mut V, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let mut panel = div()
         .id("git-branch-popup")
@@ -421,10 +379,10 @@ pub fn render_branch_popup<V: 'static>(
         .flex_col()
         .gap(px(2.0))
         .p(px(4.0))
-        .rounded(px(12.0))
+        .rounded(px(8.0))
         .bg(theme.surface_elevated)
         .border_1()
-        .border_color(theme.accent.opacity(0.45))
+        .border_color(theme.border)
         .shadow_xl()
         .occlude()
         .text_size(px(12.0))
@@ -464,9 +422,6 @@ pub fn render_branch_popup<V: 'static>(
     } else {
         format!("{}▏", state.query)
     };
-    let close_label = i18n.t(MessageId::ActionClose);
-    let prev_label = i18n.t(MessageId::ActionPreviousMatch);
-    let next_label = i18n.t(MessageId::ActionNextMatch);
     let header = div()
         .flex()
         .flex_col()
@@ -477,38 +432,12 @@ pub fn render_branch_popup<V: 'static>(
                 .flex()
                 .flex_row()
                 .items_center()
-                .justify_between()
-                .gap(px(2.0))
                 .h(px(16.0))
                 .px(px(4.0))
                 .text_size(px(11.0))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .text_color(theme.foreground)
-                .child(div().flex_1().min_w(px(0.0)).truncate().child(title))
-                .child(compact_popup_icon_button(
-                    "git-branch-prev",
-                    "↑",
-                    prev_label,
-                    theme,
-                    cx,
-                    on_prev,
-                ))
-                .child(compact_popup_icon_button(
-                    "git-branch-next",
-                    "↓",
-                    next_label,
-                    theme,
-                    cx,
-                    on_next,
-                ))
-                .child(compact_popup_icon_button(
-                    "git-branch-close",
-                    "×",
-                    close_label,
-                    theme,
-                    cx,
-                    on_dismiss,
-                )),
+                .child(title),
         )
         .child(
             div()
@@ -516,15 +445,11 @@ pub fn render_branch_popup<V: 'static>(
                 .flex_row()
                 .items_center()
                 .h(px(24.0))
-                .px(px(8.0))
-                .rounded(px(6.0))
+                .px(px(7.0))
+                .rounded(px(4.0))
                 .bg(theme.background)
                 .border_1()
-                .border_color(if state.query.is_empty() {
-                    theme.border
-                } else {
-                    theme.accent.opacity(0.55)
-                })
+                .border_color(theme.border)
                 .text_size(px(12.0))
                 .text_color(if state.query.is_empty() {
                     theme.foreground_muted
@@ -667,10 +592,8 @@ pub fn render_branch_popup<V: 'static>(
                 .w_full()
                 .h(px(BRANCH_POPUP_ROW_HEIGHT))
                 .px(px(8.0))
-                .rounded(px(6.0))
+                .rounded(px(4.0))
                 .bg(row_bg)
-                .border_l_2()
-                .border_color(if is_selected { theme.accent } else { row_bg })
                 .cursor_pointer()
                 .hover(|style| style.bg(theme.selection))
                 .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
@@ -704,8 +627,6 @@ pub fn render_branch_popup<V: 'static>(
             .items_center()
             .h(px(22.0))
             .px(px(4.0))
-            .border_t_1()
-            .border_color(theme.border.opacity(0.5))
             .text_size(px(10.0))
             .text_color(theme.foreground_muted)
             .child(hint),

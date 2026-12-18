@@ -76,7 +76,7 @@ show_cwd = true
 show_branch = true
 ```
 
-- Shell prompt profile customizations are ignored in the Warp-style blocks and floating composer.
+These values are editable live from the Settings tab (gear button or `Ctrl+,`) and persisted to `config.toml`. Shell prompt profile customizations are ignored in the Warp-style blocks and bottom dock.
 
 
 ## Window configuration

@@ -181,9 +181,6 @@ pub enum MessageId {
     ActionDismiss,
     ActionConfirm,
     ActionCancel,
-    ActionClose,
-    ActionPreviousMatch,
-    ActionNextMatch,
 }
 
 impl MessageId {
@@ -351,9 +348,6 @@ impl MessageId {
         Self::ActionDismiss,
         Self::ActionConfirm,
         Self::ActionCancel,
-        Self::ActionClose,
-        Self::ActionPreviousMatch,
-        Self::ActionNextMatch,
     ];
 
     /// Fluent message key corresponding to this identifier.
@@ -521,9 +515,6 @@ impl MessageId {
             Self::ActionDismiss => "action-dismiss",
             Self::ActionConfirm => "action-confirm",
             Self::ActionCancel => "action-cancel",
-            Self::ActionClose => "action-close",
-            Self::ActionPreviousMatch => "action-previous-match",
-            Self::ActionNextMatch => "action-next-match",
         }
     }
 

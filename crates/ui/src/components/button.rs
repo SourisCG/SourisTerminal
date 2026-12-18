@@ -14,12 +14,12 @@ pub fn toolbar_button<V: 'static>(
     cx: &mut Context<V>,
     on_click: impl Fn(&mut V, &ClickEvent, &mut Window, &mut Context<V>) + 'static,
 ) -> AnyElement {
-    let bg = if active { theme.accent } else { theme.surface };
-    let hover_bg = if active {
+    let bg = if active {
         theme.accent
     } else {
         theme.surface_elevated
     };
+    let hover_bg = if active { theme.accent } else { theme.border };
     let fg = if active {
         theme.accent_foreground
     } else {
@@ -34,12 +34,8 @@ pub fn toolbar_button<V: 'static>(
         .bg(bg)
         .text_color(fg)
         .border_1()
-        .border_color(if active {
-            theme.accent
-        } else {
-            theme.border.opacity(0.75)
-        })
-        .text_size(px(11.5))
+        .border_color(if active { theme.accent } else { theme.border })
+        .text_size(px(12.0))
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg))
         .on_click(cx.listener(on_click))
@@ -77,7 +73,7 @@ pub fn ghost_icon_button<V: 'static>(
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(6.0))
+        .rounded(px(5.0))
         .text_size(px(13.0))
         .text_color(theme.foreground_muted)
         .cursor_pointer()

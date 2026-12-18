@@ -14,7 +14,7 @@ SourisTerminal está organizado como un workspace Cargo multicrate con separaci�
 | `crates/command-history` | `souris-command-history` | SQLite embebido (`rusqlite`), migraciones, índice en memoria de recientes para ↑/↓, escritor asíncrono (`flume`), controles en vivo de activar/máximo/limpiar y permisos `0600`. |
 | `crates/completion` | `souris-completion` | Tokenizador/quoting de línea según shell (POSIX/PowerShell/cmd), fuentes Ramas Git / Specs JSON v1 / Rutas / UNC WSL / Ejecutables `PATH`, ranking fuzzy `nucleo-matcher`, motor async cancelable. |
 | `crates/shell-integration` | `souris-shell-integration` | Wrappers no invasivos y scripts para `bash`, `zsh`, `pwsh`, Windows PowerShell 5.1, WSL y `cmd.exe` best-effort. |
-| `crates/ui` | `souris-ui` | Vistas GPUI (`=0.3.0`) aisladas, `Element` propio para la rejilla con caché LRU de runs, editor de prompt y cabeceras de bloque, popup/ghost text, pestañas/splits y layout responsive testeable sin GUI. |
+| `crates/ui` | `souris-ui` | Vistas GPUI (`=0.3.0`) aisladas, `Element` propio para la rejilla con caché LRU de runs, editor de prompt y cabeceras de bloque, popup/ghost text, búsqueda en bloques, paleta fuzzy, búsqueda de historial Ctrl+R, diario de sesión y tarjeta de sesión anterior, workflows locales validados, pestañas/splits y layout responsive testeable sin GUI. |
 | `crates/app` | `souris-terminal` (`souris_app`) | Punto de entrada del binario, arranque `gpui_platform` (`=0.3.0`) en Linux/Windows, configuración TOML y mapa de atajos configurables. |
 | `crates/tui-probe` | `souris-tui-probe` | Binario `ratatui`/`crossterm` solo para desarrollo y pruebas automáticas de TUIs (no se distribuye). |
 

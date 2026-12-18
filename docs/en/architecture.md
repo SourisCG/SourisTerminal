@@ -14,7 +14,7 @@ SourisTerminal is organized as a multi-crate Cargo workspace with strict separat
 | `crates/command-history` | `souris-command-history` | Bundled SQLite (`rusqlite`), migrations, in-memory recency index for ↑/↓, async background writer (`flume`), live enable/max/clear controls, `0600` permissions. |
 | `crates/completion` | `souris-completion` | Shell-aware command-line tokenizer/quoting (POSIX/PowerShell/cmd), Git Branch / JSON v1 Spec / Path / WSL UNC / PATH Executable sources, `nucleo-matcher` fuzzy ranking, cancellable async engine. |
 | `crates/shell-integration` | `souris-shell-integration` | Non-invasive wrapper launchers and scripts for `bash`, `zsh`, `pwsh`, Windows PowerShell 5.1, WSL, and best-effort `cmd.exe`. |
-| `crates/ui` | `souris-ui` | Isolated GPUI (`=0.3.0`) views, custom grid `Element` with shaped-run LRU cache, prompt editor & block headers, completion popup/ghost text, tabs/splits, headless-testable responsive layout math. |
+| `crates/ui` | `souris-ui` | Isolated GPUI (`=0.3.0`) views, custom grid `Element` with shaped-run LRU cache, prompt editor & block headers, completion popup/ghost text, block search, fuzzy command palette, Ctrl+R history search, session journal & previous-session card, validated local workflows, tabs/splits, headless-testable responsive layout math. |
 | `crates/app` | `souris-terminal` (`souris_app`) | Binary entry point, `gpui_platform` (`=0.3.0`) Linux/Windows bootstrap, TOML configuration, configurable keymap. |
 | `crates/tui-probe` | `souris-tui-probe` | Dev-only `ratatui`/`crossterm` fixture binary for automated TUI compatibility testing (never packaged). |
 

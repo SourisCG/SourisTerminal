@@ -88,6 +88,7 @@ rows = 24
 
 [terminal]
 start_directory = "current" # or "home"
+show_previous_session = true # previous-session card in empty stream
 
 # Optional shell overrides (top-level keys)
 # shell = "/bin/zsh"
@@ -96,3 +97,18 @@ start_directory = "current" # or "home"
 ```
 
 Defaults open the app with a 116×24 terminal grid and start new tabs/splits in the active pane's current directory (`home` selects the user's home / Windows default folder). Both are editable live in Settings → Window and Settings → Terminal and are saved to `config.toml` on Linux (`~/.config/souris-terminal/config.toml`) and `%APPDATA%\SourisTerminal\config\config.toml` on Windows. WSL panes detect the distro from integration metadata (or the optional `wsl_distro` key, editable in Settings → Terminal), map Linux paths to UNC for Git/completion, scan the distro's Linux `PATH`, and inherit the Linux cwd in new tabs/splits. Right-clicking `+` opens explicit current-folder/home new-tab actions, and the tab-overflow pill opens a scrollable hidden-tab list that promotes the chosen tab to the first position. The OS window title follows the configured `[prompt] name` (`Souris` by default) and updates live from Settings → Prompt.
+
+## Local sessions & workflows
+
+- **Session journal**: finished block metadata (command, cwd, branch, duration, exit code, start timestamp — no output) is persisted to `~/.local/share/souris-terminal/sessions.json` on Linux and `%LOCALAPPDATA%\SourisTerminal\data\sessions.json` on Windows with `0700`/`0600` Unix permissions, retaining the last five sessions (up to 200 records each). Only recorded while `history_enabled = true`; Settings → History → Clear history also clears the journal. The previous-session card appears in an empty stream and can be dismissed or disabled via `[terminal] show_previous_session`.
+- **Workflows**: place `workflows.json` at `~/.config/souris-terminal/workflows.json` (Linux) or `%APPDATA%\SourisTerminal\config\workflows.json` (Windows):
+
+```json
+{
+  "workflows": [
+    { "name": "Deploy", "description": "Restart deployment", "command": "kubectl rollout restart deploy/{{service}}" }
+  ]
+}
+```
+
+Workflows are validated/sanitized declarative templates (max 100, `{{parameter}}` placeholders); selecting one from the command palette (`Ctrl+Shift+P`) inserts its command directly or opens a focused parameter form, and **Reload workflows** reloads the file without restarting. Nothing is auto-executed.

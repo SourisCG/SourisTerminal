@@ -88,6 +88,7 @@ rows = 24
 
 [terminal]
 start_directory = "current" # o "home"
+show_previous_session = true # tarjeta de sesión anterior en stream vacío
 
 # Sobrescrituras opcionales de shell (claves raíz)
 # shell = "/bin/zsh"
@@ -96,3 +97,18 @@ start_directory = "current" # o "home"
 ```
 
 Los valores por defecto abren la app con una rejilla de terminal 116×24 y nuevas pestañas/splits en el directorio actual del panel activo (`home` usa la carpeta de inicio del usuario / predeterminada de Windows). Ambos se editan en vivo en Ajustes → Ventana y Ajustes → Terminal y se guardan en `config.toml` en Linux (`~/.config/souris-terminal/config.toml`) y `%APPDATA%\SourisTerminal\config\config.toml` en Windows. Los paneles WSL detectan la distro por metadatos de integración (o la clave opcional `wsl_distro`, editable en Ajustes → Terminal), mapean rutas Linux a UNC para Git/autocompletado, escanean el `PATH` Linux de la distro y heredan el cwd Linux en nuevas pestañas/splits. Clic derecho en `+` abre acciones explícitas de nueva pestaña en carpeta actual/inicio, y el botón de overflow abre una lista desplazable de pestañas ocultas que promueve la elegida a la primera posición. El título de la ventana del SO sigue al `[prompt] name` configurado (`Souris` por defecto) y se actualiza en vivo desde Ajustes → Prompt.
+
+## Sesiones locales y workflows
+
+- **Diario de sesión**: los metadatos de bloques terminados (comando, cwd, rama, duración, código de salida, inicio — sin salida) se guardan en `~/.local/share/souris-terminal/sessions.json` en Linux y `%LOCALAPPDATA%\SourisTerminal\data\sessions.json` en Windows con permisos Unix `0700`/`0600`, reteniendo las últimas cinco sesiones (hasta 200 registros cada una). Solo se registra con `history_enabled = true`; Ajustes → Historial → Limpiar historial también borra el diario. La tarjeta de sesión anterior aparece en un stream vacío y se puede descartar o desactivar con `[terminal] show_previous_session`.
+- **Workflows**: coloca `workflows.json` en `~/.config/souris-terminal/workflows.json` (Linux) o `%APPDATA%\SourisTerminal\config\workflows.json` (Windows):
+
+```json
+{
+  "workflows": [
+    { "name": "Deploy", "description": "Reiniciar despliegue", "command": "kubectl rollout restart deploy/{{service}}" }
+  ]
+}
+```
+
+Los workflows son plantillas declarativas validadas/saneadas (máx. 100, marcadores `{{param}}`); al elegirlos en la paleta (`Ctrl+Shift+P`) se inserta el comando o se abre un formulario de parámetros enfocado, y **Recargar workflows** recarga el archivo sin reiniciar. Nada se ejecuta automáticamente.

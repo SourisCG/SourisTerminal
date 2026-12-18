@@ -1,7 +1,7 @@
 //! Cached `PATH` executable completion source supporting Unix executable bits
 //! and Windows `PATHEXT` / drive handling.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 
 use crate::candidate::{CandidateKind, CandidateSource, CompletionCandidate};
 use crate::context::CompletionContext;
+use crate::quoting::quote_argument;
 use crate::ranking::fuzzy_score;
+use crate::shell::ShellContext;
 
 /// Maximum executables scanned per `PATH` directory to bound work on huge trees.
 const MAX_EXECS_PER_DIR: usize = 2_048;
@@ -40,7 +42,7 @@ impl ExecutableIndex {
     /// (deterministic entry point for cross-platform unit tests).
     pub fn scan_dirs(dirs: &[PathBuf], pathext: Option<&str>) -> Vec<String> {
         let exts = parse_pathext(pathext);
-        let mut names = BTreeSet::new();
+        let mut names: BTreeMap<String, String> = BTreeMap::new();
 
         for dir in dirs {
             let Ok(entries) = fs::read_dir(dir) else {
@@ -58,12 +60,25 @@ impl ExecutableIndex {
                     continue;
                 }
                 if let Some(cmd_name) = executable_command_name(&path, file_name, &exts) {
-                    names.insert(cmd_name);
+                    let key = if cfg!(target_os = "windows") {
+                        cmd_name.to_ascii_lowercase()
+                    } else {
+                        cmd_name.clone()
+                    };
+                    names.entry(key).or_insert(cmd_name);
                 }
             }
         }
 
-        names.into_iter().collect()
+        let mut out: Vec<String> = names.into_values().collect();
+        if cfg!(target_os = "windows") {
+            out.sort_by(|a, b| {
+                a.to_ascii_lowercase()
+                    .cmp(&b.to_ascii_lowercase())
+                    .then_with(|| a.cmp(b))
+            });
+        }
+        out
     }
 
     /// Refreshes the cached list of executables from the process `PATH` (and `PATHEXT`) if stale.
@@ -99,6 +114,20 @@ impl ExecutableIndex {
         }
         self.refresh_from_env();
         self.query_from_names(&self.names, ctx, limit)
+    }
+
+    /// Shell-aware executable query that quotes names containing shell metacharacters.
+    pub fn query_for_shell(
+        &mut self,
+        ctx: &CompletionContext,
+        limit: usize,
+        shell: ShellContext,
+    ) -> Vec<CompletionCandidate> {
+        let mut out = self.query(ctx, limit);
+        for candidate in &mut out {
+            candidate.insert_text = quote_argument(&candidate.insert_text, shell);
+        }
+        out
     }
 
     /// Queries an explicit list of executable names (for fast tests & benchmarks).

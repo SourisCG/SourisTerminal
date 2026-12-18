@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 
 use crate::candidate::{CandidateKind, CandidateSource, CompletionCandidate};
 use crate::context::CompletionContext;
+use crate::quoting::quote_argument;
 use crate::ranking::fuzzy_score;
+use crate::shell::ShellContext;
 
 /// Maximum directory entries inspected per listing to prevent UI/worker stalls.
 pub const MAX_DIR_SCAN_ENTRIES: usize = 512;
@@ -64,8 +66,25 @@ impl PathCompleter {
         ctx: &CompletionContext,
         directories_only: bool,
     ) -> Vec<CompletionCandidate> {
+        self.query_for_shell(cwd, ctx, directories_only, ShellContext::any())
+    }
+
+    /// Shell-aware path query using the pane's separator and quoting rules.
+    pub fn query_for_shell(
+        &mut self,
+        cwd: &Path,
+        ctx: &CompletionContext,
+        directories_only: bool,
+        shell: ShellContext,
+    ) -> Vec<CompletionCandidate> {
         let word = ctx.current_word.as_str();
-        let (search_dir, display_prefix, needle) = resolve_search_dir(cwd, word);
+        let windows_native = shell.prefers_backslash_paths();
+        let (search_dir, display_prefix, needle) = resolve_search_dir(cwd, word, windows_native);
+        let default_sep = if windows_native { '\\' } else { '/' };
+        let separator = word
+            .rfind(['/', '\\'])
+            .and_then(|pos| word[pos..].chars().next())
+            .unwrap_or(default_sep);
 
         let entries = self.read_dir_cached(&search_dir);
         let include_hidden = needle.starts_with('.');
@@ -79,8 +98,13 @@ impl PathCompleter {
                 continue;
             }
             if let Some(score) = fuzzy_score(&needle, &entry.name) {
-                let suffix = if entry.is_dir { "/" } else { "" };
-                let insert_text = format!("{display_prefix}{}{suffix}", entry.name);
+                let suffix = if entry.is_dir {
+                    separator.to_string()
+                } else {
+                    String::new()
+                };
+                let raw_insert = format!("{display_prefix}{}{suffix}", entry.name);
+                let insert_text = quote_argument(&raw_insert, shell);
                 let label = format!("{}{suffix}", entry.name);
                 out.push(CompletionCandidate {
                     label,
@@ -141,7 +165,7 @@ impl PathCompleter {
     }
 }
 
-fn resolve_search_dir(cwd: &Path, word: &str) -> (PathBuf, String, String) {
+fn resolve_search_dir(cwd: &Path, word: &str, windows_native: bool) -> (PathBuf, String, String) {
     if word.is_empty() {
         return (cwd.to_path_buf(), String::new(), String::new());
     }
@@ -151,6 +175,13 @@ fn resolve_search_dir(cwd: &Path, word: &str) -> (PathBuf, String, String) {
         && let Some(home) = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf())
     {
         return split_dir_and_needle(&home, "~/", rest);
+    }
+
+    // Bare drive roots (`C:` / `c:`) resolve to the drive root, not drive-relative CWD.
+    if is_windows_drive_prefix(word) && word.len() == 2 {
+        let sep = if windows_native { '\\' } else { '/' };
+        let root = format!("{word}{sep}");
+        return (PathBuf::from(&root), root, String::new());
     }
 
     // Handle absolute Unix or Windows paths (`/...`, `C:\...`, `\\wsl.localhost\...`).

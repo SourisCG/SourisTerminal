@@ -9,6 +9,7 @@
 pub mod candidate;
 pub mod context;
 pub mod engine;
+pub mod quoting;
 pub mod ranking;
 pub mod shell;
 pub mod sources;
@@ -19,7 +20,8 @@ pub use context::CompletionContext;
 pub use engine::{
     CompletionEngine, CompletionRequest, CompletionResponse, DEFAULT_COMPLETION_LIMIT,
 };
-pub use shell::{ShellContext, ShellFlavor, ShellPlatform};
+pub use quoting::quote_argument;
+pub use shell::{ShellContext, ShellFlavor, ShellPlatform, ShellSyntax};
 pub use sources::branches::{
     BranchCompleter, BranchCompletionResult, GitBranchArgContext, git_branch_argument_context,
 };

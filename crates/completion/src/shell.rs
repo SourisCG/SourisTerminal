@@ -65,6 +65,18 @@ pub struct ShellContext {
     pub platform: ShellPlatform,
 }
 
+/// Command-line parsing/quoting family for a pane shell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ShellSyntax {
+    /// POSIX shells (`bash`, `zsh`, WSL shells) and legacy shell-agnostic callers.
+    #[default]
+    Posix,
+    /// PowerShell 7 (`pwsh`) and Windows PowerShell 5.1.
+    PowerShell,
+    /// `cmd.exe`.
+    Cmd,
+}
+
 impl ShellContext {
     /// Context allowing every shell/platform (used by tests and legacy callers).
     pub const fn any() -> Self {
@@ -72,6 +84,29 @@ impl ShellContext {
             shell: ShellFlavor::Any,
             platform: ShellPlatform::Any,
         }
+    }
+
+    /// Returns the parsing/quoting family for this pane shell.
+    pub const fn syntax(self) -> ShellSyntax {
+        match self.shell {
+            ShellFlavor::Pwsh | ShellFlavor::WindowsPowerShell => ShellSyntax::PowerShell,
+            ShellFlavor::Cmd => ShellSyntax::Cmd,
+            _ => ShellSyntax::Posix,
+        }
+    }
+
+    /// Returns `true` when path completions should prefer Windows `\\`
+    /// separators (native PowerShell/cmd panes, not Git Bash or WSL).
+    pub const fn prefers_backslash_paths(self) -> bool {
+        matches!(self.platform, ShellPlatform::Windows)
+            && !matches!(
+                self.shell,
+                ShellFlavor::Bash
+                    | ShellFlavor::Zsh
+                    | ShellFlavor::WslBash
+                    | ShellFlavor::WslZsh
+                    | ShellFlavor::WslUnknown
+            )
     }
 
     /// Returns true when a spec with the given `shells`/`platforms` restrictions

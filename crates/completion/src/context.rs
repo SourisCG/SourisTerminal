@@ -1,5 +1,7 @@
 //! Shell command-line tokenizer and completion context extractor.
 
+use crate::shell::{ShellContext, ShellSyntax};
+
 /// Single tokenized word with byte offsets inside the input prefix.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token {
@@ -41,19 +43,26 @@ impl CompletionContext {
     /// `time`, `nice`, `ionice`, `timeout`, `stdbuf` and `xargs`, so
     /// `sudo dnf inst` resolves the effective command as `dnf`.
     pub fn parse(line: &str, cursor_byte: usize) -> Self {
+        Self::parse_for_shell(line, cursor_byte, ShellContext::any())
+    }
+
+    /// Shell-aware parse using the pane's quoting, escaping, and command
+    /// separator syntax (POSIX, PowerShell, or `cmd.exe`).
+    pub fn parse_for_shell(line: &str, cursor_byte: usize, shell: ShellContext) -> Self {
+        let syntax = shell.syntax();
         let mut clamped = cursor_byte.min(line.len());
         while clamped > 0 && !line.is_char_boundary(clamped) {
             clamped -= 1;
         }
         let raw_prefix = line[..clamped].to_owned();
-        let seg_start = find_last_segment_start(&raw_prefix);
+        let seg_start = find_last_segment_start(&raw_prefix, syntax);
         let segment_prefix = raw_prefix[seg_start..].to_owned();
-        let tokens = tokenize_segment(&segment_prefix, seg_start);
+        let tokens = tokenize_segment(&segment_prefix, seg_start, syntax);
 
         let ends_with_space = segment_prefix
             .chars()
             .last()
-            .is_some_and(|c| c.is_whitespace() && !is_escaped_tail(&segment_prefix));
+            .is_some_and(|c| c.is_whitespace() && !is_escaped_tail(&segment_prefix, syntax));
 
         if tokens.is_empty() {
             return Self {
@@ -326,14 +335,14 @@ fn find_effective_command_index(tokens: &[Token]) -> Option<usize> {
     None
 }
 
-fn find_last_segment_start(prefix: &str) -> usize {
+fn find_last_segment_start(prefix: &str, syntax: ShellSyntax) -> usize {
     let mut in_single = false;
     let mut in_double = false;
     let mut escaped = false;
     let mut last_sep_end = 0usize;
 
     let bytes = prefix.as_bytes();
-    let mut i = 0;
+    let mut i = 0usize;
     while i < bytes.len() {
         let b = bytes[i];
         if escaped {
@@ -341,12 +350,21 @@ fn find_last_segment_start(prefix: &str) -> usize {
             i += 1;
             continue;
         }
-        if b == b'\\' && !in_single {
+        if is_escape_byte(b, syntax, in_single, in_double) {
             escaped = true;
             i += 1;
             continue;
         }
-        if b == b'\'' && !in_double {
+        if syntax == ShellSyntax::PowerShell && in_single && b == b'\'' {
+            if i + 1 < bytes.len() && bytes[i + 1] == b'\'' {
+                i += 2;
+                continue;
+            }
+            in_single = false;
+            i += 1;
+            continue;
+        }
+        if b == b'\'' && syntax != ShellSyntax::Cmd && !in_double {
             in_single = !in_single;
             i += 1;
             continue;
@@ -357,19 +375,40 @@ fn find_last_segment_start(prefix: &str) -> usize {
             continue;
         }
         if !in_single && !in_double {
-            if b == b';' || b == b'\n' {
-                last_sep_end = i + 1;
-            } else if b == b'|' {
-                if i + 1 < bytes.len() && bytes[i + 1] == b'|' {
+            match b {
+                b';' if syntax != ShellSyntax::Cmd => {
+                    last_sep_end = i + 1;
+                    i += 1;
+                    continue;
+                }
+                b'\n' | b'\r' => {
+                    last_sep_end = i + 1;
+                    i += 1;
+                    continue;
+                }
+                b'|' => {
+                    if i + 1 < bytes.len() && bytes[i + 1] == b'|' {
+                        last_sep_end = i + 2;
+                        i += 2;
+                    } else {
+                        last_sep_end = i + 1;
+                        i += 1;
+                    }
+                    continue;
+                }
+                b'&' if i + 1 < bytes.len() && bytes[i + 1] == b'&' => {
                     last_sep_end = i + 2;
                     i += 2;
                     continue;
                 }
-                last_sep_end = i + 1;
-            } else if b == b'&' && i + 1 < bytes.len() && bytes[i + 1] == b'&' {
-                last_sep_end = i + 2;
-                i += 2;
-                continue;
+                b'&' if syntax != ShellSyntax::PowerShell
+                    && !is_redirection_ampersand(bytes, i) =>
+                {
+                    last_sep_end = i + 1;
+                    i += 1;
+                    continue;
+                }
+                _ => {}
             }
         }
         i += 1;
@@ -377,7 +416,13 @@ fn find_last_segment_start(prefix: &str) -> usize {
     last_sep_end
 }
 
-fn tokenize_segment(segment: &str, base_offset: usize) -> Vec<Token> {
+fn is_redirection_ampersand(bytes: &[u8], idx: usize) -> bool {
+    let prev_redirect = idx > 0 && matches!(bytes[idx - 1], b'>' | b'<');
+    let next_redirect = idx + 1 < bytes.len() && bytes[idx + 1] == b'>';
+    prev_redirect || next_redirect
+}
+
+fn tokenize_segment(segment: &str, base_offset: usize, syntax: ShellSyntax) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut in_single = false;
     let mut in_double = false;
@@ -385,7 +430,8 @@ fn tokenize_segment(segment: &str, base_offset: usize) -> Vec<Token> {
     let mut cur = String::new();
     let mut cur_start: Option<usize> = None;
 
-    for (rel_idx, ch) in segment.char_indices() {
+    let mut chars = segment.char_indices().peekable();
+    while let Some((rel_idx, ch)) = chars.next() {
         if escaped {
             if cur_start.is_none() {
                 cur_start = Some(base_offset + rel_idx.saturating_sub(1));
@@ -394,14 +440,28 @@ fn tokenize_segment(segment: &str, base_offset: usize) -> Vec<Token> {
             escaped = false;
             continue;
         }
-        if ch == '\\' && !in_single {
+        if is_escape_char(ch, syntax, in_single, in_double) {
             if cur_start.is_none() {
                 cur_start = Some(base_offset + rel_idx);
             }
             escaped = true;
             continue;
         }
-        if ch == '\'' && !in_double {
+        if syntax == ShellSyntax::PowerShell && in_single && ch == '\'' {
+            if let Some(&(_, next_ch)) = chars.peek()
+                && next_ch == '\''
+            {
+                chars.next();
+                if cur_start.is_none() {
+                    cur_start = Some(base_offset + rel_idx);
+                }
+                cur.push('\'');
+                continue;
+            }
+            in_single = false;
+            continue;
+        }
+        if ch == '\'' && syntax != ShellSyntax::Cmd && !in_double {
             if cur_start.is_none() {
                 cur_start = Some(base_offset + rel_idx);
             }
@@ -442,16 +502,37 @@ fn tokenize_segment(segment: &str, base_offset: usize) -> Vec<Token> {
     tokens
 }
 
-fn is_escaped_tail(segment: &str) -> bool {
+fn is_escape_char(ch: char, syntax: ShellSyntax, in_single: bool, in_double: bool) -> bool {
+    match syntax {
+        ShellSyntax::Posix => ch == '\\' && !in_single,
+        ShellSyntax::PowerShell => ch == '`' && !in_single,
+        ShellSyntax::Cmd => ch == '^' && !in_single && !in_double,
+    }
+}
+
+fn is_escape_byte(b: u8, syntax: ShellSyntax, in_single: bool, in_double: bool) -> bool {
+    match syntax {
+        ShellSyntax::Posix => b == b'\\' && !in_single,
+        ShellSyntax::PowerShell => b == b'`' && !in_single,
+        ShellSyntax::Cmd => b == b'^' && !in_single && !in_double,
+    }
+}
+
+fn is_escaped_tail(segment: &str, syntax: ShellSyntax) -> bool {
+    let escape = match syntax {
+        ShellSyntax::Posix => '\\',
+        ShellSyntax::PowerShell => '`',
+        ShellSyntax::Cmd => '^',
+    };
     let mut chars = segment.chars().rev();
     let _last = chars.next();
-    let mut backslashes = 0usize;
+    let mut escapes = 0usize;
     for c in chars {
-        if c == '\\' {
-            backslashes += 1;
+        if c == escape {
+            escapes += 1;
         } else {
             break;
         }
     }
-    backslashes % 2 == 1
+    escapes % 2 == 1
 }

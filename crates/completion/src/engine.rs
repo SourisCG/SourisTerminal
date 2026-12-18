@@ -133,7 +133,7 @@ impl CompletionEngine {
         shell: ShellContext,
     ) -> CompletionResponse {
         let generation = self.latest_generation.load(Ordering::Acquire);
-        let ctx = CompletionContext::parse(line, cursor_byte);
+        let ctx = CompletionContext::parse_for_shell(line, cursor_byte, shell);
         let (specs, _) = query_specs_for(&self.registry, &ctx, shell);
         let candidates = combine_and_rank(&ctx, Vec::new(), specs, Vec::new(), Vec::new(), limit);
         let ghost_suffix = candidates
@@ -270,9 +270,9 @@ fn evaluate_full(
     branch_completer: &mut BranchCompleter,
     req: &CompletionRequest,
 ) -> CompletionResponse {
-    let ctx = CompletionContext::parse(&req.line, req.cursor_byte);
+    let ctx = CompletionContext::parse_for_shell(&req.line, req.cursor_byte, req.shell);
     let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
-    let branch_result = branch_completer.query(&req.cwd, &ctx, req.limit);
+    let branch_result = branch_completer.query_for_shell(&req.cwd, &ctx, req.limit, req.shell);
 
     let looks_like_url = ctx.current_word.contains("://");
     let word_bytes = ctx.current_word.as_bytes();
@@ -288,14 +288,14 @@ fn evaluate_full(
         && (hint.files || hint.directories_only || explicit_path);
 
     let path_items = if wants_paths {
-        path_completer.query(&req.cwd, &ctx, hint.directories_only)
+        path_completer.query_for_shell(&req.cwd, &ctx, hint.directories_only, req.shell)
     } else {
         Vec::new()
     };
 
     let exec_items =
         if (ctx.is_command_position || hint.executables) && !ctx.current_word.is_empty() {
-            exec_index.query(&ctx, req.limit)
+            exec_index.query_for_shell(&ctx, req.limit, req.shell)
         } else {
             Vec::new()
         };

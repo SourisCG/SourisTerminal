@@ -11,7 +11,9 @@ use souris_terminal_core::blocks::{GitBranch, list_git_branches, resolve_git_rep
 
 use crate::candidate::{CandidateKind, CandidateSource, CompletionCandidate};
 use crate::context::CompletionContext;
+use crate::quoting::quote_argument;
 use crate::ranking::fuzzy_score;
+use crate::shell::ShellContext;
 
 /// Short TTL for cached branch listings in the completion worker.
 const BRANCH_CACHE_TTL: Duration = Duration::from_millis(900);
@@ -61,6 +63,17 @@ impl BranchCompleter {
         cwd: &Path,
         ctx: &CompletionContext,
         limit: usize,
+    ) -> BranchCompletionResult {
+        self.query_for_shell(cwd, ctx, limit, ShellContext::any())
+    }
+
+    /// Shell-aware branch query quoting branch names when the shell requires it.
+    pub fn query_for_shell(
+        &mut self,
+        cwd: &Path,
+        ctx: &CompletionContext,
+        limit: usize,
+        shell: ShellContext,
     ) -> BranchCompletionResult {
         let Some(arg_ctx) = git_branch_argument_context(ctx) else {
             return BranchCompletionResult::default();
@@ -119,7 +132,7 @@ impl BranchCompleter {
             };
             out.push(CompletionCandidate {
                 label: branch.name.clone(),
-                insert_text,
+                insert_text: quote_argument(&insert_text, shell),
                 replace_start: ctx.replace_start,
                 replace_end: ctx.replace_end,
                 description,

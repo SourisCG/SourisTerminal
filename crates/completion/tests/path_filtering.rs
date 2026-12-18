@@ -1,18 +1,12 @@
 use std::fs;
-use std::sync::Arc;
 
-use souris_command_history::HistoryStore;
 use souris_completion::{
     CandidateSource, CompletionEngine, CompletionRequest, DEFAULT_COMPLETION_LIMIT, ShellContext,
     SpecRegistry,
 };
 
 fn engine() -> CompletionEngine {
-    CompletionEngine::new(
-        Arc::new(HistoryStore::disabled()),
-        SpecRegistry::with_bundled(),
-        vec![],
-    )
+    CompletionEngine::new(SpecRegistry::with_bundled(), vec![])
 }
 
 fn query(

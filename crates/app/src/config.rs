@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use souris_terminal_core::policy::clipboard::ClipboardPolicy;
+use souris_ui::history_config::{
+    DEFAULT_HISTORY_MAX_ENTRIES, HistorySettings, MAX_HISTORY_MAX_ENTRIES, MIN_HISTORY_MAX_ENTRIES,
+};
 use souris_ui::prompt::PromptConfig;
 use souris_ui::terminal_config::TerminalConfig;
 use souris_ui::window_config::WindowConfig;
@@ -59,7 +62,7 @@ impl Default for AppConfig {
             font_size: 14.0,
             scrollback_lines: 10_000,
             history_enabled: true,
-            history_max_entries: 100_000,
+            history_max_entries: DEFAULT_HISTORY_MAX_ENTRIES,
             osc52_allow_write: true,
             osc52_allow_read: false,
             osc8_confirm_file_links: true,
@@ -100,6 +103,15 @@ impl AppConfig {
     /// Returns the default `config.toml` file path.
     pub fn default_path() -> Option<PathBuf> {
         Self::config_dir().map(|dir| dir.join("config.toml"))
+    }
+
+    /// Returns the history behavior configuration used by ↑/↓ navigation.
+    pub fn history_settings(&self) -> HistorySettings {
+        HistorySettings {
+            enabled: self.history_enabled,
+            max_entries: self.history_max_entries,
+        }
+        .sanitized()
     }
 
     /// Returns the OS window title, which follows the configured profile name
@@ -183,7 +195,9 @@ impl AppConfig {
     fn sanitize(&mut self) {
         self.font_size = self.font_size.clamp(8.0, 48.0);
         self.scrollback_lines = self.scrollback_lines.clamp(100, 1_000_000);
-        self.history_max_entries = self.history_max_entries.clamp(100, 1_000_000);
+        self.history_max_entries = self
+            .history_max_entries
+            .clamp(MIN_HISTORY_MAX_ENTRIES, MAX_HISTORY_MAX_ENTRIES);
         self.prompt = self.prompt.clone().sanitized();
         self.window = self.window.sanitized();
         self.terminal = self.terminal.sanitized();

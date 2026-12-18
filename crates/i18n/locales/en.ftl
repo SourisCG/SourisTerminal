@@ -25,6 +25,14 @@ settings-close = Close settings
 settings-zoom = Zoom level
 settings-prompt = Prompt
 settings-terminal = Terminal
+settings-history = History
+settings-history-enabled = Save command history
+settings-history-max-entries = Maximum entries
+settings-history-max-invalid = Maximum entries must be 100–1,000,000
+settings-history-apply = Apply limit
+settings-history-clear = Clear history
+settings-history-cleared = History cleared
+settings-history-hint = History is used only for ↑/↓ navigation (newest first); autocomplete does not use it.
 settings-terminal-start-directory = New terminal opens in
 settings-start-current = Current folder
 settings-start-home = Home folder
@@ -101,13 +109,11 @@ prompt-password-hint-keys = Enter submit · Ctrl+C cancel
 # Completion
 completion-empty = No suggestions
 completion-hint-keys = Tab accept · ↑↓ navigate · Esc close
-completion-kind-history = History
 completion-kind-branch = Branch
 completion-kind-spec = Command
 completion-kind-flag = Flag
 completion-kind-path = Path
 completion-kind-executable = Executable
-completion-usage-count = { $count }×
 
 # Git branch switcher
 git-branch-switch-title = Switch branch

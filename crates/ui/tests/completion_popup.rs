@@ -17,14 +17,12 @@ fn completion_hover_shows_only_metadata_for_the_hovered_candidate() {
         description: Some("Record changes".to_owned()),
         kind: CandidateKind::Subcommand,
         source: CandidateSource::Spec,
-        usage_count: Some(3),
         score: 100,
     };
     let details = hover_details(&candidate, &i18n);
     assert_eq!(details.title, "commit");
     assert_eq!(details.kind, "Command");
     assert_eq!(details.description.as_deref(), Some("Record changes"));
-    assert_eq!(details.usage.as_deref(), Some("3×"));
 
     i18n.set_locale(Locale::Es);
     let details = hover_details(&candidate, &i18n);
@@ -33,7 +31,6 @@ fn completion_hover_shows_only_metadata_for_the_hovered_candidate() {
 
     let no_description = CompletionCandidate {
         description: None,
-        usage_count: None,
         kind: CandidateKind::Executable,
         source: CandidateSource::Executable,
         ..candidate
@@ -41,7 +38,6 @@ fn completion_hover_shows_only_metadata_for_the_hovered_candidate() {
     let details = hover_details(&no_description, &i18n);
     assert_eq!(details.kind, "Ejecutable");
     assert_eq!(details.description, None);
-    assert_eq!(details.usage, None);
 }
 
 fn candidates(count: usize) -> Vec<CompletionCandidate> {
@@ -54,7 +50,6 @@ fn candidates(count: usize) -> Vec<CompletionCandidate> {
             description: None,
             kind: CandidateKind::Executable,
             source: CandidateSource::Executable,
-            usage_count: None,
             score: 100,
         })
         .collect()

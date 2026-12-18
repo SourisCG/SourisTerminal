@@ -106,7 +106,13 @@ pub fn upsert_command(
         params![command, timestamp_ms],
     )?;
 
-    let limit = i64::try_from(max_entries.max(1)).unwrap_or(100_000);
+    prune_history(conn, max_entries)?;
+    Ok(())
+}
+
+/// Deletes entries beyond `max_entries`, keeping the most recently used commands.
+pub fn prune_history(conn: &Connection, max_entries: usize) -> Result<(), HistoryDbError> {
+    let limit = i64::try_from(max_entries.max(1)).unwrap_or(10_000);
     conn.execute(
         "DELETE FROM command_history
          WHERE command NOT IN (
@@ -116,7 +122,12 @@ pub fn upsert_command(
          )",
         params![limit],
     )?;
+    Ok(())
+}
 
+/// Removes every saved history entry while preserving schema, permissions, and WAL setup.
+pub fn clear_history(conn: &Connection) -> Result<(), HistoryDbError> {
+    conn.execute("DELETE FROM command_history", [])?;
     Ok(())
 }
 

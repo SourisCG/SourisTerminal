@@ -1,7 +1,5 @@
 use std::fs;
-use std::sync::Arc;
 
-use souris_command_history::HistoryStore;
 use souris_completion::{
     CandidateKind, CandidateSource, CompletionContext, CompletionEngine, CompletionRequest,
     DEFAULT_COMPLETION_LIMIT, ShellContext, SpecRegistry, git_branch_argument_context,
@@ -20,11 +18,7 @@ fn init_repo(root: &std::path::Path) {
 }
 
 fn engine() -> CompletionEngine {
-    CompletionEngine::new(
-        Arc::new(HistoryStore::disabled()),
-        SpecRegistry::with_bundled(),
-        vec![],
-    )
+    CompletionEngine::new(SpecRegistry::with_bundled(), vec![])
 }
 
 fn query(

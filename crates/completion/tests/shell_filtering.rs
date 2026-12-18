@@ -134,7 +134,6 @@ fn wsl_bash_does_not_offer_windows_only_builtins_or_cmdlets() {
 #[test]
 fn sudo_dnf_completes_dnf_subcommands_not_home_directories() {
     use souris_completion::engine::CompletionResponse;
-    use std::sync::Arc;
 
     let registry = SpecRegistry::with_bundled();
     let ctx = CompletionContext::parse("sudo dnf ", 10);
@@ -146,8 +145,7 @@ fn sudo_dnf_completes_dnf_subcommands_not_home_directories() {
     assert!(items.iter().all(|c| !c.label.ends_with('/')));
 
     // Engine fast path returns the same spec candidates and no path noise.
-    let history = Arc::new(souris_command_history::HistoryStore::disabled());
-    let engine = souris_completion::CompletionEngine::new(history, registry, vec![]);
+    let engine = souris_completion::CompletionEngine::new(registry, vec![]);
     let CompletionResponse { candidates, .. } =
         engine.query_in_memory_for("sudo dnf ", 9, 64, bash_linux());
     assert!(candidates.iter().any(|c| c.label == "install"));

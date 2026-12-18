@@ -4,15 +4,14 @@
 
 ## Fuentes y ranking combinado
 
-`crates/completion` combina cinco fuentes en un hilo de trabajo cancelable (generación `AtomicU64` por tecla + debounce de `20 ms` para el sistema de archivos), más una ruta rápida sin E/S en memoria para historial y specs:
+`crates/completion` combina cuatro fuentes estructuradas en un hilo de trabajo cancelable (generación `AtomicU64` por tecla + debounce de `20 ms` para el sistema de archivos), más una ruta rápida sin E/S en memoria para specs:
 
-1. **Historial de comandos**: Prefijo literal exacto hasta el cursor, ordenado por `usage_count DESC, last_used_at DESC` (sin fuzzy). Siempre primero en posición de comando.
-2. **Specs JSON v1**: Subcomandos anidados, opciones (`-f`, `--flag`) y argumentos tipados (`none`, `string`, `file`, `directory`, `executable`, `choice`) puntuados con `nucleo-matcher`.
+1. **Specs JSON v1**: Subcomandos anidados, opciones (`-f`, `--flag`) y argumentos tipados (`none`, `string`, `file`, `directory`, `executable`, `choice`) puntuados con `nucleo-matcher`.
    - **Ramas Git** (fuente dinámica): en posiciones de argumento de rama para `git checkout`, `switch`, `merge`, `rebase`, `cherry-pick`, `reset`, `branch -d/-D/-m/-M/-c/-C/--delete/--move/--copy/--set-upstream-to` y comandos de refs, devuelve ramas locales y remotas cacheadas leídas de `.git` (`HEAD`, refs sueltas, `packed-refs`, worktrees). Las ramas actual/locales se ordenan antes que las remotas; el fuzzy usa `nucleo-matcher`; se suprimen rutas genéricas en posición de rama (las rutas siguen completándose tras `checkout --`). Las formas de rama nueva (`checkout -b`, `switch -c`) no sugieren ramas existentes. Para `git switch`, una rama remota única sin local inserta el nombre local de tracking; el resto de comandos inserta la ref completa `origin/rama`.
 3. **Rutas del sistema de archivos**: Listado acotado no recursivo (máximo 512 entradas, caché con TTL corto, seguro frente a bucles de symlinks, filtro de archivos ocultos `.`, expansión de `~/` y mapeo UNC WSL `\\wsl.localhost\<distro>\...`). Solo se sugieren rutas cuando un spec declara un argumento `file`/`directory` o el token actual es una ruta explícita (`/`, `\`, `.`, `./`, `~/`, `C:\`); los comandos desconocidos nunca caen al listado del directorio actual.
 4. **Ejecutables en `PATH`**: Escaneo cacheado de `PATH` respetando bits `+x` en Unix y `PATHEXT` en Windows (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), puntuado con `nucleo-matcher`.
 
-Los candidatos se deduplican entre fuentes conservando el origen de mayor prioridad (incluyendo los contadores de uso del historial).
+El orden de prioridad es `GitBranch → Spec → Path → Executable`. Los candidatos se deduplican entre fuentes conservando el origen de mayor prioridad. El historial de comandos **no** es fuente de autocompletado: se usa solo para la navegación clásica con ↑/↓ por recencia.
 
 ## Interacción por teclado
 
@@ -21,7 +20,7 @@ Los candidatos se deduplican entre fuentes conservando el origen de mayor priori
 - **`↑` / `↓`**: Navega los elementos del popup (siempre tiene prioridad sobre el historial ↑/↓ mientras el popup está abierto).
 - **`Tab` / `Enter` (con popup abierto) / `→` (al final con ghost text)**: Acepta la sugerencia seleccionada.
 - **`Esc`**: Cierra el popup sin modificar el texto.
-- **Visualización**: Las filas del popup muestran solo el texto del candidato a insertar. El tipo, la descripción y el contador de uso del historial aparecen únicamente en un tooltip al hacer hover (estilo VS Code), nunca inline en la fila ni en un pie persistente.
+- **Visualización**: Las filas del popup muestran solo el texto del candidato a insertar. El tipo y la descripción aparecen únicamente en un tooltip al hacer hover (estilo VS Code), nunca inline en la fila ni en un pie persistente.
 - **Scroll del popup**: Cuando los candidatos superan las filas visibles, el popup muestra una scrollbar vertical, admite rueda del ratón sobre la lista y reserva la altura del pie para que las pistas de teclas sigan visibles.
 - **Detalle hover responsive**: La caja de hover se adapta al ancho/alto de la ventana, ajusta el texto de la descripción y usa un área desplazable interna con su propia scrollbar si la descripción es demasiado alta.
 

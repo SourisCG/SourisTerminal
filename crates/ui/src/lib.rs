@@ -11,6 +11,7 @@ pub mod components;
 pub mod context_menu;
 pub mod editor;
 pub mod git_branch;
+pub mod history_config;
 pub mod keybindings;
 pub mod layout;
 pub mod panes;
@@ -43,6 +44,7 @@ use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
+use crate::history_config::{HistorySettings, HistorySettingsPersister};
 use crate::prompt::{PromptConfig, SettingsPersister, normalize_hex_color};
 use crate::window_config::{
     WindowChrome, WindowConfig, WindowSettingsPersister, clamp_window_content_size,
@@ -85,6 +87,7 @@ use crate::theme::{Theme, ThemePreset};
 enum SettingsSection {
     Prompt,
     Terminal,
+    History,
     Window,
     Appearance,
     Keybindings,
@@ -99,6 +102,7 @@ enum SettingsField {
     Symbol,
     WindowColumns,
     WindowRows,
+    HistoryMaxEntries,
 }
 
 /// Initial launch options passed from `souris-terminal` (`app`) into [`SourisRootView`].
@@ -110,6 +114,8 @@ pub struct RootViewOptions {
     pub shell_program: String,
     pub session_config: PtySessionConfig,
     pub history: Arc<HistoryStore>,
+    pub history_settings: HistorySettings,
+    pub history_settings_persister: Option<HistorySettingsPersister>,
     pub completion: Arc<CompletionEngine>,
     pub keymap: Keymap,
     pub prompt: PromptConfig,
@@ -334,6 +340,10 @@ pub struct SourisRootView {
     keymap: Keymap,
     prompt: PromptConfig,
     terminal_config: TerminalConfig,
+    history_settings: HistorySettings,
+    settings_history_max_draft: String,
+    settings_history_max_error: bool,
+    history_cleared_notice: bool,
     new_tab_menu: Option<gpui::Point<Pixels>>,
     tab_overflow_open: bool,
     tab_overflow_position: Option<gpui::Point<Pixels>>,
@@ -393,6 +403,8 @@ impl SourisRootView {
         let settings_window_columns_draft = window_config.columns.to_string();
         let settings_window_rows_draft = window_config.rows.to_string();
         let terminal_config = options.terminal.sanitized();
+        let history_settings = options.history_settings.sanitized();
+        let settings_history_max_draft = history_settings.max_entries.to_string();
 
         window.focus(&initial_focus, cx);
         window.activate_window();
@@ -430,6 +442,10 @@ impl SourisRootView {
             keymap,
             prompt,
             terminal_config,
+            history_settings,
+            settings_history_max_draft,
+            settings_history_max_error: false,
+            history_cleared_notice: false,
             new_tab_menu: None,
             tab_overflow_open: false,
             tab_overflow_position: None,
@@ -663,6 +679,54 @@ impl SourisRootView {
         self.apply_window_drafts(window, cx);
     }
 
+    fn apply_history_settings(&mut self, next: HistorySettings, cx: &mut Context<Self>) {
+        let mut sanitized = next.sanitized();
+        self.options.history.set_max_entries(sanitized.max_entries);
+        if let Err(err) = self.options.history.set_enabled(sanitized.enabled) {
+            tracing::warn!(error = %err, "failed to update command history state");
+            sanitized.enabled = self.options.history.is_enabled();
+        }
+        self.history_settings = sanitized;
+        self.options.history_settings = sanitized;
+        self.settings_history_max_draft = sanitized.max_entries.to_string();
+        self.settings_history_max_error = false;
+        self.history_cleared_notice = false;
+        if let Some(persister) = &self.options.history_settings_persister {
+            persister.persist(&sanitized);
+        }
+        cx.notify();
+    }
+
+    fn apply_history_max_draft(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(max_entries) =
+            HistorySettings::parse_max_entries(&self.settings_history_max_draft)
+        else {
+            self.settings_history_max_error = true;
+            cx.notify();
+            return false;
+        };
+        let next = HistorySettings {
+            enabled: self.history_settings.enabled,
+            max_entries,
+        };
+        self.apply_history_settings(next, cx);
+        true
+    }
+
+    fn toggle_history_enabled(&mut self, cx: &mut Context<Self>) {
+        let next = HistorySettings {
+            enabled: !self.history_settings.enabled,
+            max_entries: self.history_settings.max_entries,
+        };
+        self.apply_history_settings(next, cx);
+    }
+
+    fn clear_live_history(&mut self, cx: &mut Context<Self>) {
+        self.options.history.clear();
+        self.history_cleared_notice = true;
+        cx.notify();
+    }
+
     fn handle_settings_key_down(
         &mut self,
         event: &KeyDownEvent,
@@ -684,6 +748,10 @@ impl SourisRootView {
                     self.settings_window_rows_draft = self.window_config.rows.to_string();
                     self.settings_window_error = false;
                 }
+                if field == SettingsField::HistoryMaxEntries {
+                    self.settings_history_max_draft = self.history_settings.max_entries.to_string();
+                    self.settings_history_max_error = false;
+                }
                 self.settings_field = None;
                 cx.notify();
                 cx.stop_propagation();
@@ -694,6 +762,9 @@ impl SourisRootView {
                     SettingsField::WindowColumns | SettingsField::WindowRows
                 ) {
                     self.apply_window_drafts(window, cx);
+                }
+                if field == SettingsField::HistoryMaxEntries {
+                    self.apply_history_max_draft(cx);
                 }
                 self.settings_field = None;
                 cx.notify();
@@ -721,6 +792,11 @@ impl SourisRootView {
                     SettingsField::WindowRows => {
                         self.settings_window_rows_draft.pop();
                         self.settings_window_error = false;
+                        cx.notify();
+                    }
+                    SettingsField::HistoryMaxEntries => {
+                        self.settings_history_max_draft.pop();
+                        self.settings_history_max_error = false;
                         cx.notify();
                     }
                 }
@@ -777,6 +853,15 @@ impl SourisRootView {
                                 draft.push_str(&text);
                             }
                             self.settings_window_error = false;
+                            cx.notify();
+                        }
+                    }
+                    SettingsField::HistoryMaxEntries => {
+                        if text.chars().all(|c| c.is_ascii_digit()) {
+                            if self.settings_history_max_draft.chars().count() < 7 {
+                                self.settings_history_max_draft.push_str(&text);
+                            }
+                            self.settings_history_max_error = false;
                             cx.notify();
                         }
                     }
@@ -2814,6 +2899,97 @@ impl SourisRootView {
             .into_any_element()
     }
 
+    fn render_history_settings(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let enabled_label = self.i18n.t(MessageId::SettingsHistoryEnabled);
+        let max_label = self.i18n.t(MessageId::SettingsHistoryMaxEntries);
+        let invalid_label = self.i18n.t(MessageId::SettingsHistoryMaxInvalid);
+        let apply_label = self.i18n.t(MessageId::SettingsHistoryApply);
+        let clear_label = self.i18n.t(MessageId::SettingsHistoryClear);
+        let cleared_label = self.i18n.t(MessageId::SettingsHistoryCleared);
+        let hint_label = self.i18n.t(MessageId::SettingsHistoryHint);
+        let on_label = self.i18n.t(MessageId::SettingsEnabled);
+        let off_label = self.i18n.t(MessageId::SettingsDisabled);
+        let enabled = self.history_settings.enabled;
+        let invalid = self.settings_history_max_error;
+        let field = self.settings_text_field(
+            "settings-history-max-field",
+            SettingsField::HistoryMaxEntries,
+            max_label,
+            &self.settings_history_max_draft,
+            "10000",
+            invalid,
+            false,
+            cx,
+        );
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .w_full()
+            .max_w(px(420.0))
+            .child(toolbar_button(
+                "settings-history-toggle",
+                format!(
+                    "{enabled_label}: {}",
+                    if enabled { &on_label } else { &off_label }
+                ),
+                enabled,
+                &self.theme,
+                cx,
+                |view, _ev, _win, cx| view.toggle_history_enabled(cx),
+            ))
+            .child(field);
+        if invalid {
+            col = col.child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.error)
+                    .child(invalid_label),
+            );
+        }
+        col = col
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(toolbar_button(
+                        "settings-history-apply",
+                        apply_label,
+                        false,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| {
+                            view.apply_history_max_draft(cx);
+                        },
+                    ))
+                    .child(toolbar_button(
+                        "settings-history-clear",
+                        clear_label,
+                        false,
+                        &self.theme,
+                        cx,
+                        |view, _ev, _win, cx| view.clear_live_history(cx),
+                    )),
+            )
+            .child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.foreground_muted)
+                    .child(hint_label),
+            );
+        if self.history_cleared_notice {
+            col = col.child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(self.theme.success)
+                    .child(cleared_label),
+            );
+        }
+        col.into_any_element()
+    }
+
     fn render_appearance_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let lang_header = self.i18n.t(MessageId::MenuLanguage);
         let theme_header = self.i18n.t(MessageId::MenuTheme);
@@ -2992,6 +3168,11 @@ impl SourisRootView {
                 "terminal",
                 MessageId::SettingsTerminal,
             ),
+            (
+                SettingsSection::History,
+                "history",
+                MessageId::SettingsHistory,
+            ),
             (SettingsSection::Window, "window", MessageId::SettingsWindow),
             (
                 SettingsSection::Appearance,
@@ -3028,6 +3209,7 @@ impl SourisRootView {
             let section_id = match id {
                 "prompt" => "settings-section-prompt",
                 "terminal" => "settings-section-terminal",
+                "history" => "settings-section-history",
                 "window" => "settings-section-window",
                 "appearance" => "settings-section-appearance",
                 "keybindings" => "settings-section-keybindings",
@@ -3066,6 +3248,9 @@ impl SourisRootView {
                 MessageId::SettingsTerminal,
                 self.render_terminal_settings(cx),
             ),
+            SettingsSection::History => {
+                (MessageId::SettingsHistory, self.render_history_settings(cx))
+            }
             SettingsSection::Window => (MessageId::SettingsWindow, self.render_window_settings(cx)),
             SettingsSection::Appearance => (
                 MessageId::SettingsAppearance,

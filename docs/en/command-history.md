@@ -2,7 +2,7 @@
 
 > [Versión en español](../es/command-history.md)
 
-`crates/command-history` provides persistent SQLite-backed command history designed for sub-millisecond completion lookups and classic shell Up/Down recency navigation — with zero disk I/O on the UI thread.
+`crates/command-history` provides persistent SQLite-backed command history used **only** for classic shell Up/Down recency navigation — with zero disk I/O on the UI thread. Autocomplete (popup/ghost text) intentionally does not use history, so one-off typos never outrank structured suggestions.
 
 ## Storage, Schema & Privacy
 
@@ -12,19 +12,14 @@
   - Windows: `%LOCALAPPDATA%\SourisTerminal\data\history.sqlite`
 - **Columns**: `command` (PRIMARY KEY), `usage_count`, `first_used_at`, `last_used_at` (UTC epoch ms).
 - **Recording trigger**: Recorded strictly upon `OSC 133;C` execution — canceled prompts (`Ctrl+C`) and blank lines are never recorded. Existing external shell history files are not imported in v1.
+- **Defaults & Settings**: Default retention is **10,000** unique commands. Settings → **History** exposes live enable/disable, maximum entries (100–1,000,000, applying pruning immediately), and **Clear history** (removes memory + SQLite rows); values persist to `config.toml` (`history_enabled`, `history_max_entries`). Enabling a store that started disabled lazily opens the SQLite database and loads prior entries.
 - **Background writer**: Writes enqueue onto a `flume` channel drained by a dedicated `souris-history-writer` OS thread.
 - **Security**: Parameterized SQL queries only, Unix `0700` directory / `0600` DB file permissions, configurable opt-out (`history_enabled = false`), bounded retention (`history_max_entries`), never logged, never sent over the network, and never auto-executed. *Caution*: just like `~/.bash_history`, commands typed with inline credentials may be stored unless history is disabled.
 
-## Two Independent Query Modes
+## Up/Down Navigation — Recency Order (`recent_commands`)
 
-1. **Autocompletion — Literal Prefix Frequency Ranking (`search_prefix`)**:
-   - Uses the entire prompt text up to the cursor as an exact literal prefix (`BTreeMap` range scan, **no fuzzy matching** for history in v1).
-   - Ordered by `usage_count DESC`, tie-broken by `last_used_at DESC`.
-   - Example: typing `p` suggests your most-executed `p*` command first; typing `git c` filters strictly to `git c*` commands ranked by frequency.
-   - Ghost text displays the suffix of the top candidate; the popup shows each entry's execution count (`12×`).
-2. **Classic Up/Down Navigation — Recency Order (`recent_commands`)**:
-   - Independent from frequency ranking: ordered strictly by `last_used_at DESC` (deduplicated).
+1. Ordered strictly by `last_used_at DESC` (deduplicated); frequency counters remain in the schema for compatibility but do not drive navigation or completion.
    - Active ONLY when the prompt buffer is empty (or stepping through an unmodified recalled entry) and the completion popup is closed.
    - Pressing **Up** recalls older commands; pressing **Down** returns forward and restores the empty buffer past the newest command.
    - Typing manually or editing a recalled command immediately disables history stepping (in multiline buffers, Up/Down move cursor vertically across lines).
-   - When `history_enabled = false`, Up/Down seamlessly falls back to in-memory `SessionHistory` with identical behavior.
+   - When history is disabled, Up/Down seamlessly falls back to in-memory `SessionHistory` with identical behavior.

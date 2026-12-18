@@ -25,6 +25,14 @@ settings-close = Cerrar ajustes
 settings-zoom = Nivel de zoom
 settings-prompt = Prompt
 settings-terminal = Terminal
+settings-history = Historial
+settings-history-enabled = Guardar historial de comandos
+settings-history-max-entries = Máximo de entradas
+settings-history-max-invalid = El máximo debe ser 100–1,000,000
+settings-history-apply = Aplicar límite
+settings-history-clear = Limpiar historial
+settings-history-cleared = Historial limpiado
+settings-history-hint = El historial se usa solo para navegar con ↑/↓ (más reciente primero); el autocompletado no lo usa.
 settings-terminal-start-directory = Nueva terminal se abre en
 settings-start-current = Carpeta actual
 settings-start-home = Carpeta de inicio
@@ -101,13 +109,11 @@ prompt-password-hint-keys = Enter enviar · Ctrl+C cancelar
 # Autocompletado
 completion-empty = Sin sugerencias
 completion-hint-keys = Tab aceptar · ↑↓ navegar · Esc cerrar
-completion-kind-history = Historial
 completion-kind-branch = Rama
 completion-kind-spec = Comando
 completion-kind-flag = Opción
 completion-kind-path = Ruta
 completion-kind-executable = Ejecutable
-completion-usage-count = { $count }×
 
 # Selector de rama Git
 git-branch-switch-title = Cambiar rama

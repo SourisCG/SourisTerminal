@@ -90,7 +90,6 @@ impl PathCompleter {
                     description: None,
                     kind: CandidateKind::Path,
                     source: CandidateSource::Path,
-                    usage_count: None,
                     score: u64::from(score),
                 });
             }

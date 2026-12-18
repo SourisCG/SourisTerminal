@@ -177,8 +177,7 @@ pub fn should_auto_open(line: &str, candidates: &[CompletionCandidate]) -> bool 
     let has_high_signal = candidates.iter().any(|c| {
         matches!(
             c.kind,
-            CandidateKind::History
-                | CandidateKind::Branch
+            CandidateKind::Branch
                 | CandidateKind::Subcommand
                 | CandidateKind::Flag
                 | CandidateKind::Choice
@@ -191,7 +190,6 @@ pub fn should_auto_open(line: &str, candidates: &[CompletionCandidate]) -> bool 
 /// Returns the localized short badge label for a completion [`CandidateKind`].
 pub fn localized_kind_label(kind: CandidateKind, i18n: &I18n) -> String {
     match kind {
-        CandidateKind::History => i18n.t(MessageId::CompletionKindHistory),
         CandidateKind::Branch => i18n.t(MessageId::CompletionKindBranch),
         CandidateKind::Subcommand | CandidateKind::Choice => i18n.t(MessageId::CompletionKindSpec),
         CandidateKind::Flag => i18n.t(MessageId::CompletionKindFlag),
@@ -206,21 +204,14 @@ pub struct CompletionHoverDetails {
     pub title: String,
     pub kind: String,
     pub description: Option<String>,
-    pub usage: Option<String>,
 }
 
-/// Builds localized hover metadata for a candidate: kind, optional description, and usage count.
+/// Builds localized hover metadata for a candidate: kind and optional description.
 pub fn hover_details(candidate: &CompletionCandidate, i18n: &I18n) -> CompletionHoverDetails {
     CompletionHoverDetails {
         title: candidate.label.clone(),
         kind: localized_kind_label(candidate.kind, i18n),
         description: candidate.description.clone(),
-        usage: candidate.usage_count.map(|count| {
-            i18n.t_args(
-                MessageId::CompletionUsageCount,
-                &[("count", count.to_string())],
-            )
-        }),
     }
 }
 
@@ -348,14 +339,6 @@ impl Render for CompletionDetailView {
                 }
             }
             panel = panel.child(body);
-        }
-        if let Some(usage) = &self.details.usage {
-            panel = panel.child(
-                div()
-                    .text_size(px(10.0))
-                    .text_color(self.theme.success)
-                    .child(usage.clone()),
-            );
         }
         panel
     }

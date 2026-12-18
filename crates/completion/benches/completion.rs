@@ -1,27 +1,13 @@
-use std::hint::black_box;
-use std::path::PathBuf;
-use std::sync::Arc;
-
 use criterion::{Criterion, criterion_group, criterion_main};
-use souris_command_history::{HistoryConfig, HistoryStore};
 use souris_completion::{
     CompletionEngine, CompletionRequest, DEFAULT_COMPLETION_LIMIT, ShellContext, SpecRegistry,
 };
+use std::hint::black_box;
+use std::path::PathBuf;
 
 fn bench_completion_query(c: &mut Criterion) {
     let dir = tempfile::tempdir().unwrap();
-    let history = Arc::new(
-        HistoryStore::open(HistoryConfig {
-            enabled: true,
-            db_path: Some(dir.path().join("bench.sqlite")),
-            max_entries: 50_000,
-        })
-        .unwrap(),
-    );
-    for i in 0..10_000_i64 {
-        history.record_at(&format!("git checkout feature-{i}"), i);
-    }
-    let engine = CompletionEngine::new(history, SpecRegistry::with_bundled(), vec![]);
+    let engine = CompletionEngine::new(SpecRegistry::with_bundled(), vec![]);
 
     c.bench_function("completion_in_memory_fast_path", |b| {
         b.iter(|| {

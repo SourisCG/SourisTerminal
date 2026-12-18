@@ -1,4 +1,4 @@
-//! Combined source ranking and `nucleo-matcher` fuzzy scoring (strictly non-history only).
+//! Combined source ranking and `nucleo-matcher` fuzzy scoring.
 
 use std::collections::HashSet;
 
@@ -8,7 +8,7 @@ use nucleo_matcher::{Config, Matcher, Utf32Str};
 use crate::candidate::{CandidateSource, CompletionCandidate};
 use crate::context::CompletionContext;
 
-/// Scores a non-history candidate label against `needle` using `nucleo-matcher`.
+/// Scores a candidate label against `needle` using `nucleo-matcher`.
 ///
 /// Returns `Some(score)` if matched (with empty `needle` matching everything at score 1),
 /// or `None` if it does not match.
@@ -38,18 +38,12 @@ pub fn fuzzy_score(needle: &str, haystack: &str) -> Option<u32> {
     Some(base.saturating_add(prefix_bonus))
 }
 
-/// Combines candidates from history, specs, paths, and PATH executables,
+/// Combines candidates from branches, specs, paths, and PATH executables,
 /// applying source priority ordering, deduplication, and result limit.
 ///
-/// Priority order:
-/// - In command position: `History` → `Spec` → `Path` → `Executable`
-/// - In subcommand/flag/arg position: `History` (exact full-line prefix) → `Spec` → `Path` → `Executable`
-///
-/// History candidates preserve their exact frequency-ranked order (`usage_count DESC`,
-/// `last_used_at DESC`) and are NEVER fuzzy-reordered.
+/// Priority order: `GitBranch` → `Spec` → `Path` → `Executable`.
 pub fn combine_and_rank(
     ctx: &CompletionContext,
-    history: Vec<CompletionCandidate>,
     branches: Vec<CompletionCandidate>,
     specs: Vec<CompletionCandidate>,
     paths: Vec<CompletionCandidate>,
@@ -76,26 +70,23 @@ pub fn combine_and_rank(
         }
     };
 
-    // Tier 1: History (already strictly frequency DESC, recency DESC — never re-sorted).
-    push_dedup(history);
-
-    // Tier 2: Git branches (locals before remotes, fuzzy score DESC, label ASC).
+    // Tier 1: Git branches (locals before remotes, fuzzy score DESC, label ASC).
     let mut branches_sorted = branches;
     branches_sorted
         .sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(branches_sorted);
 
-    // Tier 3: Specs (sorted by nucleo score DESC, then label ASC).
+    // Tier 2: Specs (sorted by nucleo score DESC, then label ASC).
     let mut specs_sorted = specs;
     specs_sorted.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(specs_sorted);
 
-    // Tier 4: Filesystem paths.
+    // Tier 3: Filesystem paths.
     let mut paths_sorted = paths;
     paths_sorted.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(paths_sorted);
 
-    // Tier 5: PATH executables.
+    // Tier 4: PATH executables.
     let mut execs_sorted = executables;
     execs_sorted.sort_unstable_by(|a, b| b.score.cmp(&a.score).then_with(|| a.label.cmp(&b.label)));
     push_dedup(execs_sorted);
@@ -103,8 +94,7 @@ pub fn combine_and_rank(
     // Ensure source tag integrity (compile-time exhaustiveness anchor).
     debug_assert!(out.iter().all(|c| matches!(
         c.source,
-        CandidateSource::History
-            | CandidateSource::GitBranch
+        CandidateSource::GitBranch
             | CandidateSource::Spec
             | CandidateSource::Path
             | CandidateSource::Executable

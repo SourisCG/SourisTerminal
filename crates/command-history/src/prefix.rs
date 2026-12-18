@@ -115,6 +115,18 @@ impl PrefixIndex {
         refs.into_iter().map(|e| e.command.clone()).collect()
     }
 
+    /// Removes all entries from the index.
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+
+    /// Updates the retention bound and immediately evicts the oldest entries
+    /// if the new limit is smaller than the current entry count.
+    pub fn set_max_entries(&mut self, max_entries: usize) {
+        self.max_entries = max_entries.max(1);
+        self.enforce_retention();
+    }
+
     /// Looks up a single exact command entry.
     pub fn get(&self, command: &str) -> Option<&HistoryEntry> {
         self.entries.get(command)

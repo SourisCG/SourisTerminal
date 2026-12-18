@@ -188,3 +188,37 @@ name = "   "
     .unwrap();
     assert_eq!(empty.window_title(), "Souris");
 }
+
+#[test]
+fn history_settings_default_to_ten_thousand_and_persist() {
+    let cfg = AppConfig::default();
+    assert_eq!(cfg.history_max_entries, 10_000);
+    let settings = cfg.history_settings();
+    assert!(settings.enabled);
+    assert_eq!(settings.max_entries, 10_000);
+
+    let parsed = AppConfig::from_toml_str(
+        r#"
+history_enabled = false
+history_max_entries = 500
+"#,
+    )
+    .unwrap();
+    assert!(!parsed.history_enabled);
+    assert_eq!(parsed.history_max_entries, 500);
+    assert_eq!(
+        parsed.history_settings(),
+        souris_ui::history_config::HistorySettings {
+            enabled: false,
+            max_entries: 500,
+        }
+    );
+
+    let clamped = AppConfig::from_toml_str(
+        r#"
+history_max_entries = 1
+"#,
+    )
+    .unwrap();
+    assert_eq!(clamped.history_max_entries, 100);
+}

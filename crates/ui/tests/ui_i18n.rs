@@ -25,10 +25,7 @@ fn bundled_themes_parse_and_ui_locale_switches_cleanly() {
     assert_eq!(i18n.t(MessageId::SettingsTitle), "Preferences");
     assert_eq!(i18n.t(MessageId::PaneSplitRight), "Split right");
     assert_eq!(i18n.t(MessageId::ThemeDark), "Dark");
-    assert_eq!(
-        localized_kind_label(CandidateKind::History, &i18n),
-        "History"
-    );
+    assert_eq!(localized_kind_label(CandidateKind::Branch, &i18n), "Branch");
     assert_eq!(localized_kind_label(CandidateKind::Flag, &i18n), "Flag");
 
     // Verify hot locale switching across tabs, splits, settings, completion kinds, and status messages.
@@ -37,10 +34,7 @@ fn bundled_themes_parse_and_ui_locale_switches_cleanly() {
     assert_eq!(i18n.t(MessageId::PaneSplitRight), "Dividir a la derecha");
     assert_eq!(i18n.t(MessageId::ThemeDark), "Oscuro");
     assert_eq!(i18n.t(MessageId::ThemeLight), "Claro");
-    assert_eq!(
-        localized_kind_label(CandidateKind::History, &i18n),
-        "Historial"
-    );
+    assert_eq!(localized_kind_label(CandidateKind::Branch, &i18n), "Rama");
     assert_eq!(localized_kind_label(CandidateKind::Flag, &i18n), "Opción");
     assert_eq!(
         i18n.t_args(MessageId::TabOverflowTooltip, &[("count", "3".to_owned())]),
@@ -101,15 +95,21 @@ fn connects_line_editor_up_down_to_persistent_history_and_popup_priority() {
     );
     assert_eq!(editor.text(), "echo session-fallback");
 
-    // Completion popup & ghost text integration.
-    let engine = CompletionEngine::new(Arc::clone(&store), SpecRegistry::with_bundled(), vec![]);
+    // Completion popup & ghost text integration (structured specs only).
+    store.record_at("zzz-mistyped-command", 900);
+    let engine = CompletionEngine::new(SpecRegistry::with_bundled(), vec![]);
+    let typo = engine.query_in_memory("zzz", 3, DEFAULT_COMPLETION_LIMIT);
+    assert!(
+        typo.candidates.is_empty(),
+        "history must not feed autocomplete"
+    );
     let resp = engine.query_in_memory("cargo b", 7, DEFAULT_COMPLETION_LIMIT);
     let mut popup = CompletionPopupState::default();
     popup.apply_response(resp, true);
     assert!(popup.is_open());
     assert_eq!(
         compute_ghost_text("cargo b", 7, popup.selected_candidate()).as_deref(),
-        Some("uild")
+        Some("ench")
     );
 
     // While popup is open, Up/Down navigate popup rather than history.
@@ -130,7 +130,6 @@ fn popup_auto_open_and_user_navigated_enter_safety_and_prompt_highlighting() {
         description: None,
         kind: CandidateKind::Executable,
         source: CandidateSource::Executable,
-        usage_count: None,
         score: 100,
         replace_start: 0,
         replace_end: 1,

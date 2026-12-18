@@ -50,7 +50,6 @@ pub fn query_specs_for(
                     description: spec.description.clone(),
                     kind: CandidateKind::Subcommand,
                     source: CandidateSource::Spec,
-                    usage_count: None,
                     score: u64::from(score),
                 });
             }
@@ -64,7 +63,6 @@ pub fn query_specs_for(
                         description: spec.description.clone(),
                         kind: CandidateKind::Subcommand,
                         source: CandidateSource::Spec,
-                        usage_count: None,
                         score: u64::from(score),
                     });
                 }
@@ -217,7 +215,6 @@ fn collect_flag_candidates(
                     description: flag.description.clone(),
                     kind: CandidateKind::Flag,
                     source: CandidateSource::Spec,
-                    usage_count: None,
                     score: u64::from(score),
                 });
             }
@@ -240,7 +237,6 @@ fn collect_subcommand_candidates(
                 description: sub.description.clone(),
                 kind: CandidateKind::Subcommand,
                 source: CandidateSource::Spec,
-                usage_count: None,
                 score: u64::from(score),
             });
         }
@@ -277,7 +273,6 @@ fn apply_arg_type(
                         description: choice.description.clone(),
                         kind: CandidateKind::Choice,
                         source: CandidateSource::Spec,
-                        usage_count: None,
                         score: u64::from(score),
                     });
                 }

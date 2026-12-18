@@ -125,7 +125,6 @@ impl BranchCompleter {
                 description,
                 kind: CandidateKind::Branch,
                 source: CandidateSource::GitBranch,
-                usage_count: None,
                 score,
             });
         }

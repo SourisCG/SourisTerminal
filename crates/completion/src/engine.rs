@@ -1,5 +1,5 @@
-//! Asynchronous, generation-cancelled autocompletion engine combining history,
-//! JSON v1 specs, filesystem paths, and cached `PATH` executables.
+//! Asynchronous, generation-cancelled autocompletion engine combining Git
+//! branches, JSON v1 specs, filesystem paths, and cached `PATH` executables.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -8,7 +8,6 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use flume::{Receiver, Sender};
-use souris_command_history::HistoryStore;
 
 use crate::candidate::CompletionCandidate;
 use crate::context::CompletionContext;
@@ -16,7 +15,6 @@ use crate::ranking::combine_and_rank;
 use crate::shell::ShellContext;
 use crate::sources::branches::BranchCompleter;
 use crate::sources::executables::ExecutableIndex;
-use crate::sources::history::query_history;
 use crate::sources::paths::PathCompleter;
 use crate::sources::specs::query_specs_for;
 use crate::spec::loader::SpecLoadError;
@@ -55,10 +53,9 @@ enum WorkerMsg {
     Shutdown,
 }
 
-/// Thread-safe completion engine serving both fast synchronous queries (in-memory
-/// history + specs) and cancellable background queries (including paths + PATH).
+/// Thread-safe completion engine serving both fast synchronous queries (specs)
+/// and cancellable background queries (including branches, paths, and PATH).
 pub struct CompletionEngine {
-    history: Arc<HistoryStore>,
     registry: Arc<SpecRegistry>,
     spec_errors: Vec<SpecLoadError>,
     latest_generation: Arc<AtomicU64>,
@@ -79,24 +76,14 @@ impl std::fmt::Debug for CompletionEngine {
 
 impl CompletionEngine {
     /// Creates a new [`CompletionEngine`] with a dedicated background worker thread.
-    pub fn new(
-        history: Arc<HistoryStore>,
-        registry: SpecRegistry,
-        spec_errors: Vec<SpecLoadError>,
-    ) -> Self {
+    pub fn new(registry: SpecRegistry, spec_errors: Vec<SpecLoadError>) -> Self {
         let registry = Arc::new(registry);
         let latest_generation = Arc::new(AtomicU64::new(0));
         let (tx, rx) = flume::unbounded::<WorkerMsg>();
 
-        let worker_thread = spawn_worker(
-            Arc::clone(&history),
-            Arc::clone(&registry),
-            Arc::clone(&latest_generation),
-            rx,
-        );
+        let worker_thread = spawn_worker(Arc::clone(&registry), Arc::clone(&latest_generation), rx);
 
         Self {
-            history,
             registry,
             spec_errors,
             latest_generation,
@@ -126,8 +113,8 @@ impl CompletionEngine {
         self.latest_generation.fetch_add(1, Ordering::AcqRel) + 1
     }
 
-    /// Fast synchronous path using ONLY in-memory sources (history + specs) for
-    /// immediate next-frame ghost text with zero disk I/O on the UI thread.
+    /// Fast synchronous path using ONLY in-memory specs for immediate next-frame
+    /// ghost text with zero disk I/O on the UI thread.
     pub fn query_in_memory(
         &self,
         line: &str,
@@ -137,7 +124,7 @@ impl CompletionEngine {
         self.query_in_memory_for(line, cursor_byte, limit, ShellContext::any())
     }
 
-    /// Shell-aware synchronous in-memory query (history + applicable specs only).
+    /// Shell-aware synchronous in-memory query (applicable specs only).
     pub fn query_in_memory_for(
         &self,
         line: &str,
@@ -147,10 +134,8 @@ impl CompletionEngine {
     ) -> CompletionResponse {
         let generation = self.latest_generation.load(Ordering::Acquire);
         let ctx = CompletionContext::parse(line, cursor_byte);
-        let hist = query_history(&self.history, &ctx, limit);
         let (specs, _) = query_specs_for(&self.registry, &ctx, shell);
-        let candidates =
-            combine_and_rank(&ctx, hist, Vec::new(), specs, Vec::new(), Vec::new(), limit);
+        let candidates = combine_and_rank(&ctx, Vec::new(), specs, Vec::new(), Vec::new(), limit);
         let ghost_suffix = candidates
             .first()
             .and_then(|c| c.ghost_suffix(&ctx.raw_prefix));
@@ -162,14 +147,14 @@ impl CompletionEngine {
         }
     }
 
-    /// Full synchronous evaluation across all 4 sources (used in tests and benchmarks).
+    /// Full synchronous evaluation across all sources (used in tests and benchmarks).
     pub fn query_sync(&self, req: &CompletionRequest) -> CompletionResponse {
         let mut guard = self
             .sync_state
             .lock()
             .expect("completion sync lock poisoned");
         let (paths, execs, branches) = &mut *guard;
-        evaluate_full(&self.history, &self.registry, paths, execs, branches, req)
+        evaluate_full(&self.registry, paths, execs, branches, req)
     }
 
     /// Submits a cancellable background query (including debounced filesystem & PATH scan).
@@ -226,7 +211,6 @@ impl Drop for CompletionEngine {
 }
 
 fn spawn_worker(
-    history: Arc<HistoryStore>,
     registry: Arc<SpecRegistry>,
     latest_generation: Arc<AtomicU64>,
     rx: Receiver<WorkerMsg>,
@@ -269,14 +253,8 @@ fn spawn_worker(
                     continue;
                 }
 
-                let response = evaluate_full(
-                    &history,
-                    &registry,
-                    &mut paths,
-                    &mut execs,
-                    &mut branches,
-                    &req,
-                );
+                let response =
+                    evaluate_full(&registry, &mut paths, &mut execs, &mut branches, &req);
                 if req.generation == latest_generation.load(Ordering::Acquire) {
                     let _ = reply.send(response);
                 }
@@ -286,7 +264,6 @@ fn spawn_worker(
 }
 
 fn evaluate_full(
-    history: &HistoryStore,
     registry: &SpecRegistry,
     path_completer: &mut PathCompleter,
     exec_index: &mut ExecutableIndex,
@@ -294,7 +271,6 @@ fn evaluate_full(
     req: &CompletionRequest,
 ) -> CompletionResponse {
     let ctx = CompletionContext::parse(&req.line, req.cursor_byte);
-    let hist_items = query_history(history, &ctx, req.limit);
     let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
     let branch_result = branch_completer.query(&req.cwd, &ctx, req.limit);
 
@@ -326,7 +302,6 @@ fn evaluate_full(
 
     let candidates = combine_and_rank(
         &ctx,
-        hist_items,
         branch_result.candidates,
         spec_items,
         path_items,

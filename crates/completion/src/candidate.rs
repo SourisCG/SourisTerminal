@@ -3,7 +3,6 @@
 /// Origin source that generated a [`CompletionCandidate`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CandidateSource {
-    History,
     GitBranch,
     Spec,
     Path,
@@ -13,7 +12,6 @@ pub enum CandidateSource {
 /// Display kind icon/badge category rendered in the VSCode-style popup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CandidateKind {
-    History,
     Branch,
     Subcommand,
     Flag,
@@ -39,8 +37,6 @@ pub struct CompletionCandidate {
     pub kind: CandidateKind,
     /// Source category for ranking tiers.
     pub source: CandidateSource,
-    /// Execution frequency counter (present for [`CandidateSource::History`] items).
-    pub usage_count: Option<u64>,
     /// Internal ranking score (higher is better within the same tier).
     pub score: u64,
 }

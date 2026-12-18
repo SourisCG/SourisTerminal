@@ -4,15 +4,14 @@
 
 ## Completion Sources & Ranking
 
-`crates/completion` combines five sources on a cancellable background worker (`AtomicU64` generation per keystroke + `20 ms` filesystem debounce), with an instant zero-I/O in-memory fast path for history and specs:
+`crates/completion` combines four structured sources on a cancellable background worker (`AtomicU64` generation per keystroke + `20 ms` filesystem debounce), with an instant zero-I/O in-memory fast path for specs:
 
-1. **Command History**: Exact literal prefix up to cursor, ordered by `usage_count DESC, last_used_at DESC` (no fuzzy matching). Always ranked first in command position.
-2. **JSON v1 Specs**: Nested subcommands, flags (`-f`, `--flag`), and typed arguments (`none`, `string`, `file`, `directory`, `executable`, `choice`) scored via `nucleo-matcher`.
+1. **JSON v1 Specs**: Nested subcommands, flags (`-f`, `--flag`), and typed arguments (`none`, `string`, `file`, `directory`, `executable`, `choice`) scored via `nucleo-matcher`.
    - **Git Branches** (dynamic source): in branch-argument positions for `git checkout`, `switch`, `merge`, `rebase`, `cherry-pick`, `reset`, `branch -d/-D/-m/-M/-c/-C/--delete/--move/--copy/--set-upstream-to` and ref commands, reports cached local and remote branches read from `.git` refs/`packed-refs` (`HEAD`, loose refs, worktrees). Current/local branches rank ahead of remotes; fuzzy scoring uses `nucleo-matcher`; generic path completion is suppressed in branch position (routes still complete after `checkout --`). New-branch forms (`checkout -b`, `switch -c`) do not suggest existing branches. For `git switch`, a unique remote-only branch inserts its local tracking name; other ref-taking commands insert the full `origin/branch` ref.
 3. **Filesystem Paths**: Non-recursive bounded directory listing (max 512 entries, short-TTL cache, symlink-loop safe, hidden-file `.` filter, `~/` expansion, Windows WSL `\\wsl.localhost\<distro>\...` UNC mapping). Paths are only suggested when a spec declares a `file`/`directory` argument or the current token is an explicit path (`/`, `\`, `.`, `./`, `~/`, `C:\`); unknown commands never fall back to listing the current directory.
 4. **PATH Executables**: Cached `PATH` scan respecting Unix `+x` bits and Windows `PATHEXT` (`.EXE`, `.CMD`, `.BAT`, `.PS1`, `.COM`), scored via `nucleo-matcher`.
 
-Candidates are deduplicated across sources by resulting command line while preserving the highest-priority source metadata (including history usage counters).
+Priority order is `GitBranch → Spec → Path → Executable`. Candidates are deduplicated across sources by resulting command line while preserving the highest-priority source metadata. Command history is intentionally **not** a completion source: it is used only by classic ↑/↓ recency navigation.
 
 ## Keyboard Interaction
 
@@ -21,7 +20,7 @@ Candidates are deduplicated across sources by resulting command line while prese
 - **`Up` / `Down`**: Navigates popup rows (always takes priority over prompt Up/Down history while popup is open).
 - **`Tab` / `Enter` (when popup open) / `Right` (at end with ghost text)**: Accepts the selected suggestion.
 - **`Esc`**: Dismisses the popup without altering input.
-- **Display**: Popup rows show only the candidate text to insert. Kind, description, and history usage count are displayed in a hover tooltip only (VS Code-style), never inline in the row or persistent footer.
+- **Display**: Popup rows show only the candidate text to insert. Kind and description are displayed in a hover tooltip only (VS Code-style), never inline in the row or persistent footer.
 - **Popup scrolling**: When candidates exceed the visible row budget, the popup renders a vertical scrollbar, supports mouse wheel scrolling over the list, and reserves footer height so key hints stay visible.
 - **Responsive hover detail**: The hover card scales with the window width/height, wraps descriptions to fit, and switches the description body to an internal scrollable area with its own scrollbar when a description is too tall.
 
@@ -68,7 +67,7 @@ Optional root fields: `kind` (`command`, `builtin`, `cmdlet`, `alias`), `shells`
 ## Shell-Aware Filtering & Bundled Command Corpus
 
 - Every completion query carries the active pane's shell context (`bash`, `zsh`, `pwsh`, `powershell`, `cmd`, WSL bash/zsh, and the host platform). Specs declare optional `shells`, `platforms`, `kind` (`command`, `builtin`, `cmdlet`, `alias`) and `aliases`.
-- PowerShell cmdlets appear only in PowerShell, cmd builtins only in cmd, and POSIX builtins only in bash/zsh/WSL; external CLI specs stay visible across shells when applicable. If the shell cannot be detected, only shell-agnostic executable/path/history suggestions are shown.
+- PowerShell cmdlets appear only in PowerShell, cmd builtins only in cmd, and POSIX builtins only in bash/zsh/WSL; external CLI specs stay visible across shells when applicable. If the shell cannot be detected, only shell-agnostic executable/path suggestions are shown.
 - The bundled corpus now covers 240+ commands with complete subcommands/flags/choices: git, gh, dnf, apt, pacman/rpm/dpkg/snap, flatpak, systemctl/journalctl, Linux core/system tools, cargo, npm/pnpm/yarn/bun/deno/node, maven, gradle, tauri, godot, VS Code (`code`/`code-insiders`), opencode, Java tools, Python (`python`, pip/pipx/poetry/uv/pyenv/pytest/ruff/mypy/black/tox/flask/django-admin, pipenv/conda/mamba/uvicorn/gunicorn/celery/jupyter), PHP (php/composer/artisan/laravel/phpunit/phpstan/psalm/pint/symfony), JS tooling (`npx`, `tsc`, `eslint`, `prettier`, `webpack`, `nvm`), PowerShell cmdlets (files, processes, services, jobs, networking, disks, users, archives, CIM, scheduled tasks) and Windows cmd/admin tools including `winget`, `choco`, `scoop`, and `wsl`.
 - PATH executable scanning augments the process PATH with common user tool directories (`~/.local/bin`, `~/.cargo/bin`, pnpm/go/deno/bun locations, `%APPDATA%\npm`).
 - Command-line parsing unwraps leading assignments and wrappers (`sudo`, `doas`, `env`, `command`, `exec`, `nohup`, `time`, `nice`, `ionice`, `timeout`, `stdbuf`, `xargs`, `setsid`) so `sudo dnf install pkg --opt` completes the effective `dnf` command and its nested subcommands/flags. Flags work before/after positional arguments, `--flag=value` completes choice values in place, and `--` disables flag suggestions while positional/file completion continues.

@@ -1,9 +1,8 @@
 //! VSCode-style autocompletion engine for SourisTerminal.
 //!
-//! Combines frequency-ranked literal prefix command history, declarative JSON v1
-//! specs, bounded filesystem path listings (with WSL UNC mapping), and cached
-//! `PATH`/`PATHEXT` executables using `nucleo-matcher` fuzzy scoring for
-//! non-history sources only.
+//! Combines declarative JSON v1 specs, Git branches, bounded filesystem path
+//! listings (with WSL UNC mapping), and cached `PATH`/`PATHEXT` executables
+//! using `nucleo-matcher` fuzzy scoring.
 
 #![forbid(unsafe_code)]
 

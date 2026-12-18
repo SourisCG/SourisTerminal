@@ -17,6 +17,7 @@ use souris_completion::{CompletionEngine, SpecRegistry};
 use souris_i18n::{I18n, MessageId};
 use souris_shell_integration::ShellKind;
 use souris_terminal_core::pty::session::PtySessionConfig;
+use souris_ui::history_config::HistorySettingsPersister;
 use souris_ui::layout::responsive::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
 use souris_ui::prompt::SettingsPersister;
 use souris_ui::terminal::metrics::CellMetrics;
@@ -72,11 +73,12 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         _ => ShellKind::detect_default().0,
     };
 
+    let history_settings = cfg.history_settings();
     let history = Arc::new(
         match HistoryStore::open(HistoryConfig {
-            enabled: cfg.history_enabled,
+            enabled: history_settings.enabled,
             db_path: None,
-            max_entries: cfg.history_max_entries,
+            max_entries: history_settings.max_entries,
         }) {
             Ok(store) => store,
             Err(err) => {
@@ -98,11 +100,7 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         );
         tracing::warn!("{localized}");
     }
-    let completion = Arc::new(CompletionEngine::new(
-        Arc::clone(&history),
-        spec_registry,
-        spec_errors,
-    ));
+    let completion = Arc::new(CompletionEngine::new(spec_registry, spec_errors));
 
     let session_config = PtySessionConfig {
         scrollback_lines: cfg.scrollback_lines,
@@ -166,6 +164,26 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
             }
         }));
 
+    let history_persist_state = Arc::clone(&persisted_config);
+    let history_persist_path = config_path.clone();
+    let history_settings_persister = HistorySettingsPersister::new(Arc::new(move |settings| {
+        let mut updated = match history_persist_state.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => return,
+        };
+        updated.history_enabled = settings.enabled;
+        updated.history_max_entries = settings.max_entries;
+        if let Ok(mut guard) = history_persist_state.lock() {
+            guard.history_enabled = settings.enabled;
+            guard.history_max_entries = settings.max_entries;
+        }
+        if let Some(path) = &history_persist_path
+            && let Err(err) = updated.save_to_path(path)
+        {
+            tracing::warn!(error = %err, "failed to persist history settings");
+        }
+    }));
+
     let root_options = RootViewOptions {
         theme_preset,
         font_family: cfg.font_family.clone(),
@@ -173,6 +191,8 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         shell_program,
         session_config,
         history,
+        history_settings,
+        history_settings_persister: Some(history_settings_persister),
         completion,
         keymap: cfg.keymap.clone(),
         prompt: cfg.prompt.clone(),

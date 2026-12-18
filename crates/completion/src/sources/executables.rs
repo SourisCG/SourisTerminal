@@ -119,7 +119,6 @@ impl ExecutableIndex {
                     description: None,
                     kind: CandidateKind::Executable,
                     source: CandidateSource::Executable,
-                    usage_count: None,
                     score: u64::from(score),
                 });
             }

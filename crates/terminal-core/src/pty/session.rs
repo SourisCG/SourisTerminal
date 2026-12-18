@@ -472,6 +472,12 @@ impl PtySession {
         st.blocks.toggle_collapsed(id);
     }
 
+    /// Toggles bookmarked state for a specific command block.
+    pub fn toggle_block_bookmark(&self, id: BlockId) {
+        let mut st = self.shared.lock().expect("pty shared state lock poisoned");
+        st.blocks.toggle_bookmark(id);
+    }
+
     /// Clears all recorded command blocks in this session.
     pub fn clear_blocks(&self) {
         let mut st = self.shared.lock().expect("pty shared state lock poisoned");

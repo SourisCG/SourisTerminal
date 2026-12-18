@@ -91,6 +91,11 @@ empty-block-hint = Ejecuta un comando abajo para crear tu primer bloque o pulsa 
 # Prompt y bloques
 block-copy-command = Copiar comando
 block-copy-output = Copiar salida
+block-copy-block = Copiar bloque
+block-rerun = Reejecutar
+block-bookmark = Marcar
+block-unbookmark = Quitar marca
+block-hidden-lines = { $count } líneas ocultas
 block-collapse = Contraer
 block-expand = Expandir
 block-output-truncated = { $count } líneas anteriores omitidas

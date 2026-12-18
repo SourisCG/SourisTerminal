@@ -89,3 +89,22 @@ fn live_output_tracks_relative_cursor_and_finish_clears_it() {
     assert_eq!(list.latest().unwrap().live_cursor, None);
     assert!(!list.update_active_output_live(Vec::new(), 0, Some(cursor)));
 }
+
+#[test]
+fn bookmarks_and_combined_plain_text_work_for_blocks() {
+    let mut list = CommandBlockList::new(5);
+    let id = list.start_block("echo hello", Some("/tmp".to_owned()), Vec::new(), 0);
+    let row = vec![souris_terminal_core::engine::CellSnapshot {
+        ch: 'h',
+        ..Default::default()
+    }];
+    list.finish_active_with_output(Some(0), 1, vec![row], 0);
+    let block = list.get(id).expect("block lookup");
+    assert_eq!(block.combined_plain_text(), "echo hello\nh");
+    assert!(!block.bookmarked);
+    assert!(list.toggle_bookmark(id));
+    assert!(list.get(id).unwrap().bookmarked);
+    assert!(list.toggle_bookmark(id));
+    assert!(!list.get(id).unwrap().bookmarked);
+    assert!(!list.toggle_bookmark(souris_terminal_core::blocks::BlockId(999)));
+}

@@ -40,6 +40,8 @@ pub struct CommandBlock {
     pub exit_code: Option<i32>,
     pub status: BlockStatus,
     pub collapsed: bool,
+    /// User-marked block kept highlighted for quick visual reference.
+    pub bookmarked: bool,
 }
 
 impl CommandBlock {
@@ -68,6 +70,7 @@ impl CommandBlock {
             exit_code: None,
             status: BlockStatus::Running,
             collapsed: false,
+            bookmarked: false,
         }
     }
 
@@ -118,6 +121,16 @@ impl CommandBlock {
             lines.push(s.trim_end().to_owned());
         }
         lines.join("\n")
+    }
+
+    /// Returns the full command and output as plain text for copying a block.
+    pub fn combined_plain_text(&self) -> String {
+        let output = self.output_plain_text();
+        if output.is_empty() {
+            self.command.clone()
+        } else {
+            format!("{}\n{}", self.command, output)
+        }
     }
 
     /// Completes the block with an optional exit status and output end row.
@@ -239,6 +252,20 @@ impl CommandBlockList {
             return true;
         }
         false
+    }
+
+    /// Toggles the bookmark flag of the block with `id`.
+    pub fn toggle_bookmark(&mut self, id: BlockId) -> bool {
+        if let Some(block) = self.blocks.iter_mut().find(|b| b.id == id) {
+            block.bookmarked = !block.bookmarked;
+            return true;
+        }
+        false
+    }
+
+    /// Looks up a stored block by id.
+    pub fn get(&self, id: BlockId) -> Option<&CommandBlock> {
+        self.blocks.iter().find(|b| b.id == id)
     }
 
     /// Clears all stored blocks (e.g. after `clear`).

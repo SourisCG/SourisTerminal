@@ -189,6 +189,7 @@ pub struct TerminalView {
     composer_width: Rc<RefCell<Option<f32>>>,
     caret_visible: bool,
     caret_blink_running: bool,
+    block_tick_active: bool,
     reported_title: Option<String>,
     reported_cwd: Option<String>,
 }
@@ -331,6 +332,7 @@ impl TerminalView {
             composer_width: Rc::new(RefCell::new(None)),
             caret_visible: true,
             caret_blink_running: false,
+            block_tick_active: false,
             reported_title,
             reported_cwd,
         }
@@ -531,6 +533,30 @@ impl TerminalView {
         if let Some(session) = &self.session {
             session.toggle_block_collapsed(id);
             cx.notify();
+        }
+    }
+
+    fn toggle_block_bookmark(&mut self, id: BlockId, cx: &mut Context<Self>) {
+        if let Some(session) = &self.session {
+            session.toggle_block_bookmark(id);
+            cx.notify();
+        }
+    }
+
+    fn rerun_block(&mut self, id: BlockId, cx: &mut Context<Self>) {
+        if !self.is_editor_active() {
+            return;
+        }
+        let command = self
+            .session
+            .as_ref()
+            .and_then(|session| session.blocks().into_iter().find(|block| block.id == id))
+            .map(|block| block.command);
+        if let Some(command) = command
+            && !command.trim().is_empty()
+        {
+            self.editor.clear();
+            self.submit_command_text(command, cx);
         }
     }
 
@@ -774,6 +800,33 @@ impl TerminalView {
         }
     }
 
+    fn submit_command_text(&mut self, cmd: String, cx: &mut Context<Self>) {
+        self.completion_popup.dismiss();
+        self.stream_selection = None;
+        self.stream_dragging = false;
+        self.stream_drag_anchor = None;
+        self.context_menu = None;
+        self.composer_follow_state = None;
+        self.composer_scroll_handle
+            .set_offset(point(px(0.0), px(0.0)));
+        if !self.shell_kind.supports_full_integration() && !cmd.trim().is_empty() {
+            self.editor.record_session_command(cmd.trim());
+            self.history.record(cmd.trim());
+        }
+        self.apply_pending_pty_resize_before_input();
+        if let Some(session) = &self.session {
+            if matches!(self.shell_kind, ShellKind::Cmd) {
+                session.track_cmd_cwd_hint(&cmd);
+            }
+            let strategy: ShellPasteStrategy = self.shell_kind.paste_strategy();
+            let wire =
+                encode_command_submission(&cmd, self.snapshot.modes.bracketed_paste, strategy);
+            session.begin_editor_submit(cmd);
+            let _ = session.write_bytes(&wire);
+        }
+        cx.notify();
+    }
+
     fn refresh_completions(&mut self, explicit: bool, cx: &mut Context<Self>) {
         let text = self.editor.text().to_owned();
         let cursor = self.editor.cursor_offset();
@@ -1008,6 +1061,43 @@ impl TerminalView {
                     view.resize_settle_running = false;
                     view.apply_final_pty_resize();
                     false
+                });
+                if !matches!(keep_going, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn ensure_running_block_tick(&mut self, cx: &mut Context<Self>) {
+        if self.block_tick_active {
+            return;
+        }
+        self.block_tick_active = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let timer = cx.background_executor().timer(Duration::from_millis(200));
+                timer.await;
+                let keep_going = this.update(cx, |view, cx| {
+                    let running = view
+                        .session
+                        .as_ref()
+                        .map(PtySession::blocks)
+                        .unwrap_or_default()
+                        .last()
+                        .is_some_and(|block| {
+                            matches!(
+                                block.status,
+                                souris_terminal_core::blocks::BlockStatus::Running
+                            )
+                        });
+                    if !running {
+                        view.block_tick_active = false;
+                        return false;
+                    }
+                    cx.notify();
+                    true
                 });
                 if !matches!(keep_going, Ok(true)) {
                     break;
@@ -1744,35 +1834,8 @@ impl TerminalView {
                     self.editor.insert_newline();
                     self.completion_popup.dismiss();
                 } else {
-                    self.completion_popup.dismiss();
-                    self.stream_selection = None;
-                    self.stream_dragging = false;
-                    self.stream_drag_anchor = None;
-                    self.context_menu = None;
-                    self.composer_follow_state = None;
-                    self.composer_scroll_handle
-                        .set_offset(point(px(0.0), px(0.0)));
                     let cmd = self.editor.take_submission();
-                    // Shells without pre-execution OSC 133;C (cmd.exe best effort)
-                    // record submitted commands directly so Up/Down history works.
-                    if !self.shell_kind.supports_full_integration() && !cmd.trim().is_empty() {
-                        self.editor.record_session_command(cmd.trim());
-                        self.history.record(cmd.trim());
-                    }
-                    self.apply_pending_pty_resize_before_input();
-                    if let Some(session) = &self.session {
-                        if matches!(self.shell_kind, ShellKind::Cmd) {
-                            session.track_cmd_cwd_hint(&cmd);
-                        }
-                        let strategy: ShellPasteStrategy = self.shell_kind.paste_strategy();
-                        let wire = encode_command_submission(
-                            &cmd,
-                            self.snapshot.modes.bracketed_paste,
-                            strategy,
-                        );
-                        session.begin_editor_submit(cmd);
-                        let _ = session.write_bytes(&wire);
-                    }
+                    self.submit_command_text(cmd, cx);
                 }
                 cx.notify();
                 true
@@ -2138,8 +2201,16 @@ impl TerminalView {
         let Some(menu) = self.context_menu.take() else {
             return;
         };
+        let target = menu.target;
+        let block = match target {
+            ContextMenuTarget::Block(id) => self
+                .session
+                .as_ref()
+                .and_then(|session| session.blocks().into_iter().find(|b| b.id == id)),
+            _ => None,
+        };
         match action {
-            ContextMenuAction::Copy => match menu.target {
+            ContextMenuAction::Copy => match target {
                 ContextMenuTarget::Composer => {
                     if let Some(text) = self.editor.selected_text() {
                         cx.write_to_clipboard(ClipboardItem::new_string(text.to_owned()));
@@ -2150,9 +2221,16 @@ impl TerminalView {
                         cx.write_to_clipboard(ClipboardItem::new_string(text));
                     }
                 }
+                ContextMenuTarget::Block(id) => {
+                    if let Some(block) = block {
+                        cx.write_to_clipboard(ClipboardItem::new_string(block.command));
+                    } else {
+                        let _ = id;
+                    }
+                }
             },
             ContextMenuAction::Cut => {
-                if menu.target == ContextMenuTarget::Composer
+                if target == ContextMenuTarget::Composer
                     && let Some(text) = self.editor.cut_selection()
                 {
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
@@ -2161,16 +2239,50 @@ impl TerminalView {
                 }
             }
             ContextMenuAction::Paste => {
-                if menu.target == ContextMenuTarget::Composer {
+                if target == ContextMenuTarget::Composer {
                     self.paste_from_clipboard(cx);
                     self.composer_follow_state = None;
                 }
             }
             ContextMenuAction::SelectAll => {
-                if menu.target == ContextMenuTarget::Composer {
+                if target == ContextMenuTarget::Composer {
                     self.editor.select_all();
                     self.completion_popup.dismiss();
                     self.composer_follow_state = None;
+                }
+            }
+            ContextMenuAction::CopyCommand => {
+                if let Some(block) = block {
+                    cx.write_to_clipboard(ClipboardItem::new_string(block.command));
+                }
+            }
+            ContextMenuAction::CopyOutput => {
+                if let Some(block) = block {
+                    cx.write_to_clipboard(ClipboardItem::new_string(block.output_plain_text()));
+                }
+            }
+            ContextMenuAction::CopyBlock => {
+                if let Some(block) = block {
+                    cx.write_to_clipboard(ClipboardItem::new_string(block.combined_plain_text()));
+                }
+            }
+            ContextMenuAction::Rerun => {
+                if let ContextMenuTarget::Block(id) = target {
+                    self.rerun_block(id, cx);
+                }
+            }
+            ContextMenuAction::ToggleCollapse => {
+                if let ContextMenuTarget::Block(id) = target
+                    && let Some(session) = &self.session
+                {
+                    session.toggle_block_collapsed(id);
+                }
+            }
+            ContextMenuAction::ToggleBookmark => {
+                if let ContextMenuTarget::Block(id) = target
+                    && let Some(session) = &self.session
+                {
+                    session.toggle_block_bookmark(id);
                 }
             }
         }
@@ -2180,6 +2292,13 @@ impl TerminalView {
 
     fn render_context_menu(&self, menu: ContextMenuState, cx: &mut Context<Self>) -> AnyElement {
         let items = items_for_target(menu.target);
+        let target_block = match menu.target {
+            ContextMenuTarget::Block(id) => self
+                .session
+                .as_ref()
+                .and_then(|session| session.blocks().into_iter().find(|b| b.id == id)),
+            _ => None,
+        };
         let mut panel = div()
             .id("terminal-context-menu")
             .flex()
@@ -2211,6 +2330,24 @@ impl TerminalView {
                 ContextMenuAction::Copy => self.i18n.t(MessageId::MenuCopy),
                 ContextMenuAction::Paste => self.i18n.t(MessageId::MenuPaste),
                 ContextMenuAction::SelectAll => self.i18n.t(MessageId::MenuSelectAll),
+                ContextMenuAction::CopyCommand => self.i18n.t(MessageId::BlockCopyCommand),
+                ContextMenuAction::CopyOutput => self.i18n.t(MessageId::BlockCopyOutput),
+                ContextMenuAction::CopyBlock => self.i18n.t(MessageId::BlockCopyBlock),
+                ContextMenuAction::Rerun => self.i18n.t(MessageId::BlockRerun),
+                ContextMenuAction::ToggleCollapse => {
+                    if target_block.as_ref().is_some_and(|b| b.collapsed) {
+                        self.i18n.t(MessageId::BlockExpand)
+                    } else {
+                        self.i18n.t(MessageId::BlockCollapse)
+                    }
+                }
+                ContextMenuAction::ToggleBookmark => {
+                    if target_block.as_ref().is_some_and(|b| b.bookmarked) {
+                        self.i18n.t(MessageId::BlockUnbookmark)
+                    } else {
+                        self.i18n.t(MessageId::BlockBookmark)
+                    }
+                }
             };
             panel = panel.child(
                 div()
@@ -2257,18 +2394,24 @@ impl TerminalView {
                 && self.is_editor_active()
                 && self.editor.selected_text().is_some()
                 && self.composer_hit_test(event.position).is_some();
-            let stream_target = !self.is_password_mode()
-                && !composer_target
-                && self.is_block_stream_active()
-                && self.stream_selection.is_some()
-                && self.stream_hit_test_exact(event.position).is_some();
-            if composer_target || stream_target {
+            let stream_hit =
+                if !self.is_password_mode() && !composer_target && self.is_block_stream_active() {
+                    self.stream_hit_test_exact(event.position)
+                } else {
+                    None
+                };
+            let stream_target = stream_hit.is_some() && self.stream_selection.is_some();
+            let block_target = stream_hit.map(|point| point.block_id);
+            if composer_target || stream_target || block_target.is_some() {
+                let target = if composer_target {
+                    ContextMenuTarget::Composer
+                } else if stream_target {
+                    ContextMenuTarget::Stream
+                } else {
+                    ContextMenuTarget::Block(block_target.expect("block target"))
+                };
                 self.context_menu = Some(ContextMenuState {
-                    target: if composer_target {
-                        ContextMenuTarget::Composer
-                    } else {
-                        ContextMenuTarget::Stream
-                    },
+                    target,
                     position: event.position,
                 });
                 self.completion_popup.dismiss();
@@ -2843,6 +2986,9 @@ impl Render for TerminalView {
             let running = blocks
                 .last()
                 .is_some_and(|b| b.status == souris_terminal_core::blocks::BlockStatus::Running);
+            if running {
+                self.ensure_running_block_tick(cx);
+            }
             let signature = (blocks.len(), total_rows + usize::from(running));
             if signature != self.last_stream_signature {
                 self.last_stream_signature = signature;
@@ -3027,6 +3173,8 @@ impl Render for TerminalView {
                         max_cmd_chars,
                         cx,
                         Self::toggle_block_collapsed,
+                        Self::toggle_block_bookmark,
+                        Self::rerun_block,
                         command_selection,
                         output_selection_rows,
                         Some(on_command_bounds),

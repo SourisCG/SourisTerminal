@@ -102,6 +102,11 @@ pub enum MessageId {
     EmptyBlockHint,
     BlockCopyCommand,
     BlockCopyOutput,
+    BlockCopyBlock,
+    BlockRerun,
+    BlockBookmark,
+    BlockUnbookmark,
+    BlockHiddenLines,
     BlockCollapse,
     BlockExpand,
     BlockOutputTruncated,
@@ -230,6 +235,11 @@ impl MessageId {
         Self::EmptyBlockHint,
         Self::BlockCopyCommand,
         Self::BlockCopyOutput,
+        Self::BlockCopyBlock,
+        Self::BlockRerun,
+        Self::BlockBookmark,
+        Self::BlockUnbookmark,
+        Self::BlockHiddenLines,
         Self::BlockCollapse,
         Self::BlockExpand,
         Self::BlockOutputTruncated,
@@ -358,6 +368,11 @@ impl MessageId {
             Self::EmptyBlockHint => "empty-block-hint",
             Self::BlockCopyCommand => "block-copy-command",
             Self::BlockCopyOutput => "block-copy-output",
+            Self::BlockCopyBlock => "block-copy-block",
+            Self::BlockRerun => "block-rerun",
+            Self::BlockBookmark => "block-bookmark",
+            Self::BlockUnbookmark => "block-unbookmark",
+            Self::BlockHiddenLines => "block-hidden-lines",
             Self::BlockCollapse => "block-collapse",
             Self::BlockExpand => "block-expand",
             Self::BlockOutputTruncated => "block-output-truncated",
@@ -404,7 +419,9 @@ impl MessageId {
     /// Required placeholder names for this message identifier.
     pub const fn placeholders(self) -> &'static [&'static str] {
         match self {
-            Self::TabOverflowTooltip | Self::BlockOutputTruncated => &["count"],
+            Self::TabOverflowTooltip | Self::BlockOutputTruncated | Self::BlockHiddenLines => {
+                &["count"]
+            }
             Self::StatusShellExited | Self::BlockExitError => &["code"],
             Self::StatusGridSize => &["cols", "rows"],
             Self::StatusZoom => &["percent"],

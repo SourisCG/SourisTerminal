@@ -91,6 +91,11 @@ empty-block-hint = Run a command below to create your first block, or press ↑ 
 # Prompt & blocks
 block-copy-command = Copy command
 block-copy-output = Copy output
+block-copy-block = Copy block
+block-rerun = Rerun
+block-bookmark = Bookmark
+block-unbookmark = Remove bookmark
+block-hidden-lines = { $count } lines hidden
 block-collapse = Collapse
 block-expand = Expand
 block-output-truncated = { $count } earlier lines omitted

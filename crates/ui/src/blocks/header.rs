@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use gpui::{AnyElement, ClipboardItem, Context, Hsla, IntoElement, div, prelude::*, px};
 use souris_i18n::{I18n, MessageId};
@@ -176,7 +177,9 @@ pub(crate) fn render_styled_prompt_inline(
 
 /// Formats block duration using localized `ms` or `s` templates.
 pub fn format_block_duration(block: &CommandBlock, i18n: &I18n) -> Option<String> {
-    let dur = block.duration?;
+    let dur = block.duration.or_else(|| {
+        matches!(block.status, BlockStatus::Running).then(|| block.started_at.elapsed())
+    })?;
     let ms = dur.as_millis();
     if ms < 1_000 {
         Some(i18n.t_args(MessageId::BlockDurationMs, &[("ms", ms.to_string())]))
@@ -200,7 +203,42 @@ pub fn truncate_header_text(input: &str, max_chars: usize) -> String {
     out
 }
 
-/// Renders a compact header bar for the currently running command above the raw grid.
+/// Animation frames for a running command block indicator.
+const SPINNER_FRAMES: &[&str] = &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+/// Returns the spinner glyph for the given elapsed running time.
+pub fn spinner_frame(elapsed: Duration) -> &'static str {
+    let idx = ((elapsed.as_millis() / 100) as usize) % SPINNER_FRAMES.len();
+    SPINNER_FRAMES[idx]
+}
+
+/// Returns the Warp-style status rail color for a command block.
+pub fn block_status_rail_color(block: &CommandBlock, theme: &Theme) -> Hsla {
+    if block.bookmarked {
+        return theme.accent;
+    }
+    match block.status {
+        BlockStatus::Running => theme.accent,
+        BlockStatus::Succeeded => theme.success.opacity(0.55),
+        BlockStatus::Failed(_) => theme.error,
+        BlockStatus::CompletedUnknown => theme.foreground_muted.opacity(0.45),
+    }
+}
+
+/// Returns the compact status glyph for a block.
+pub fn block_status_glyph(block: &CommandBlock) -> &'static str {
+    if matches!(block.status, BlockStatus::Running) {
+        return spinner_frame(block.started_at.elapsed());
+    }
+    match block.status {
+        BlockStatus::Succeeded => "✓",
+        BlockStatus::Failed(_) => "✗",
+        BlockStatus::Running => "⠋",
+        BlockStatus::CompletedUnknown => "•",
+    }
+}
+
+/// Renders a compact Warp-style header bar above the raw grid fallback.
 pub fn render_block_header<V: 'static>(
     block: &CommandBlock,
     theme: &Theme,
@@ -209,94 +247,150 @@ pub fn render_block_header<V: 'static>(
     cx: &mut Context<V>,
 ) -> AnyElement {
     let (badge_text, badge_color) = block_status_badge(block, i18n, theme);
-    let duration_text = format_block_duration(block, i18n);
+    let duration_text = format_block_duration(block, i18n).map(|value| format!("({value})"));
     let cwd_text = block
         .cwd
         .as_deref()
         .map(shorten_home_path)
-        .map(|c| truncate_header_text(&c, 36));
+        .map(|c| truncate_header_text(&c, 44));
+    let branch_text = block
+        .git_branch
+        .as_deref()
+        .filter(|branch| !branch.is_empty())
+        .map(|branch| format!("git:({})", truncate_header_text(branch, 28)));
     let cmd_display = truncate_header_text(&block.command, max_cmd_chars);
-    let copy_label = i18n.t(MessageId::BlockCopyCommand);
     let command_for_copy = block.command.clone();
-    let block_id_num = block.id.0;
+    let group_name = format!("block-header-{}", block.id.0);
 
-    let mut row = div()
+    let mut meta_left = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .min_w(px(0.0))
+        .overflow_hidden()
+        .child(
+            div()
+                .flex_none()
+                .text_color(block_status_rail_color(block, theme))
+                .child(block_status_glyph(block)),
+        );
+    if let Some(cwd) = cwd_text {
+        meta_left = meta_left.child(
+            div()
+                .truncate()
+                .text_color(theme.foreground_muted)
+                .child(cwd),
+        );
+    }
+    if let Some(branch) = branch_text {
+        meta_left = meta_left.child(div().flex_none().text_color(theme.success).child(branch));
+    }
+    if block.bookmarked {
+        meta_left = meta_left.child(div().flex_none().text_color(theme.accent).child("★"));
+    }
+    let mut meta_right = div().flex().flex_row().items_center().gap(px(6.0));
+    if let Some(dur) = duration_text {
+        meta_right = meta_right.child(
+            div()
+                .flex_none()
+                .text_color(theme.foreground_muted)
+                .child(dur),
+        );
+    }
+    if !matches!(block.status, BlockStatus::Succeeded) {
+        meta_right = meta_right.child(
+            div()
+                .px(px(5.0))
+                .py(px(0.0))
+                .rounded(px(3.0))
+                .bg(theme.surface_elevated)
+                .text_size(px(10.5))
+                .text_color(badge_color)
+                .child(badge_text),
+        );
+    }
+    meta_right = meta_right.child(block_action_icon(
+        ("block-header-copy", block.id.0),
+        "⧉",
+        theme.foreground_muted,
+        theme,
+        cx,
+        move |_view, _ev, _win, cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(command_for_copy.clone()));
+        },
+    ));
+
+    let meta_row = div()
         .flex()
         .flex_row()
         .items_center()
         .justify_between()
         .gap(px(8.0))
-        .px(px(12.0))
-        .py(px(6.0))
-        .bg(theme.surface)
-        .border_b_1()
-        .border_color(theme.border)
-        .text_size(px(12.0));
+        .w_full()
+        .pl(px(10.0))
+        .pr(px(6.0))
+        .pt(px(5.0))
+        .pb(px(1.0))
+        .text_size(px(11.0))
+        .child(meta_left)
+        .child(meta_right);
 
-    let mut left = div()
+    let command_row = div()
         .flex()
         .flex_row()
         .items_center()
-        .gap(px(8.0))
-        .overflow_hidden();
-
-    if let Some(cwd) = cwd_text {
-        left = left.child(
-            div()
-                .px(px(6.0))
-                .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface_elevated)
-                .text_color(theme.accent)
-                .child(cwd),
-        );
-    }
-
-    left = left.child(render_highlighted_command(&cmd_display, theme));
-
-    let mut right = div().flex().flex_row().items_center().gap(px(8.0));
-
-    if let Some(dur) = duration_text {
-        right = right.child(div().text_color(theme.foreground_muted).child(dur));
-    }
-
-    right = right
+        .gap(px(6.0))
+        .w_full()
+        .pl(px(10.0))
+        .pr(px(10.0))
+        .pb(px(4.0))
+        .overflow_hidden()
         .child(
             div()
-                .px(px(6.0))
-                .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface_elevated)
-                .text_color(badge_color)
-                .child(badge_text),
+                .flex_none()
+                .text_size(px(11.5))
+                .text_color(theme.accent)
+                .font_weight(gpui::FontWeight::BOLD)
+                .child("❯"),
         )
         .child(
             div()
-                .id(("block-copy-cmd", block_id_num))
-                .px(px(6.0))
-                .py(px(1.0))
-                .rounded(px(4.0))
-                .bg(theme.surface_elevated)
-                .border_1()
-                .border_color(theme.border)
-                .text_color(theme.foreground_muted)
-                .cursor_pointer()
-                .hover(|s| s.bg(theme.border).text_color(theme.foreground))
-                .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
-                    cx.stop_propagation();
-                })
-                .on_click(cx.listener(move |_view, _ev, _win, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(command_for_copy.clone()));
-                }))
-                .child(copy_label),
+                .overflow_hidden()
+                .text_size(px(12.5))
+                .font_family("monospace")
+                .child(render_highlighted_command(&cmd_display, theme)),
         );
 
-    row = row.child(left).child(right);
-    row.into_any_element()
+    div()
+        .group(group_name)
+        .flex()
+        .flex_row()
+        .w_full()
+        .bg(theme.background)
+        .border_b_1()
+        .border_color(theme.border.opacity(0.45))
+        .child(
+            div()
+                .w(px(2.0))
+                .flex_none()
+                .self_stretch()
+                .bg(block_status_rail_color(block, theme)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .child(meta_row)
+                .child(command_row),
+        )
+        .into_any_element()
 }
 
-/// Renders a full-width, flat Warp-style command block with context header,
-/// command line, and live ANSI-styled output rows.
+/// Renders a full-width Warp-style command block with a status rail, compact
+/// metadata header, highlighted command, hover actions, and ANSI output.
 #[allow(clippy::too_many_arguments)]
 pub fn render_command_block_card<V: 'static>(
     block: &CommandBlock,
@@ -311,84 +405,194 @@ pub fn render_command_block_card<V: 'static>(
     max_cmd_chars: usize,
     cx: &mut Context<V>,
     on_toggle_collapse: impl Fn(&mut V, BlockId, &mut Context<V>) + Copy + 'static,
+    on_toggle_bookmark: impl Fn(&mut V, BlockId, &mut Context<V>) + Copy + 'static,
+    on_rerun: impl Fn(&mut V, BlockId, &mut Context<V>) + Copy + 'static,
     command_selection: Option<(usize, usize)>,
     output_selection_rows: Option<Vec<Option<(usize, usize)>>>,
     on_command_bounds: Option<BoundsObserver>,
     on_output_bounds: Option<BoundsObserver>,
 ) -> AnyElement {
     let (badge_text, badge_color) = block_status_badge(block, i18n, theme);
-    let duration_text = format_block_duration(block, i18n);
+    let duration_text = format_block_duration(block, i18n).map(|value| format!("({value})"));
     let cmd_display = truncate_header_text(&block.command, max_cmd_chars);
-    let copy_cmd_label = i18n.t(MessageId::BlockCopyCommand);
-    let copy_out_label = i18n.t(MessageId::BlockCopyOutput);
-    let collapse_label = if block.collapsed {
-        i18n.t(MessageId::BlockExpand)
-    } else {
-        i18n.t(MessageId::BlockCollapse)
-    };
     let command_for_copy = block.command.clone();
+    let output_for_copy = block.output_plain_text();
+    let block_for_copy = block.combined_plain_text();
     let has_output = !block.output_rows.is_empty();
     let block_id = block.id;
+    let group_name = format!("block-card-{}", block_id.0);
+    let cwd_text = block
+        .cwd
+        .as_deref()
+        .map(shorten_home_path)
+        .map(|c| truncate_header_text(&c, 44));
+    let branch_text = block
+        .git_branch
+        .as_deref()
+        .filter(|branch| !branch.is_empty())
+        .map(|branch| format!("git:({})", truncate_header_text(branch, 28)));
 
-    let mut meta = div().flex().flex_row().items_center().gap(px(6.0));
-    if let Some(dur) = duration_text {
-        meta = meta.child(div().text_color(theme.foreground_muted).child(dur));
-    }
-    meta = meta
+    let mut meta_left = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .min_w(px(0.0))
+        .overflow_hidden()
         .child(
             div()
-                .px(px(6.0))
-                .py(px(1.0))
+                .flex_none()
+                .text_color(block_status_rail_color(block, theme))
+                .child(block_status_glyph(block)),
+        );
+    if let Some(cwd) = cwd_text {
+        meta_left = meta_left.child(
+            div()
+                .truncate()
+                .text_color(theme.foreground_muted)
+                .child(cwd),
+        );
+    }
+    if let Some(branch) = branch_text {
+        meta_left = meta_left.child(div().flex_none().text_color(theme.success).child(branch));
+    }
+    if block.bookmarked {
+        meta_left = meta_left.child(div().flex_none().text_color(theme.accent).child("★"));
+    }
+
+    let mut actions = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(1.0))
+        .opacity(0.62)
+        .group_hover(group_name.clone(), |style| style.opacity(1.0));
+
+    if let Some(dur) = duration_text {
+        actions = actions.child(
+            div()
+                .mr(px(4.0))
+                .flex_none()
+                .text_color(theme.foreground_muted)
+                .child(dur),
+        );
+    }
+    if !matches!(block.status, BlockStatus::Succeeded) {
+        actions = actions.child(
+            div()
+                .mr(px(3.0))
+                .px(px(5.0))
+                .py(px(0.0))
                 .rounded(px(3.0))
                 .bg(theme.surface_elevated)
+                .text_size(px(10.5))
                 .text_color(badge_color)
                 .child(badge_text),
-        )
-        .child(block_action_pill(
+        );
+    }
+
+    actions = actions
+        .child(block_action_icon(
             ("card-copy-cmd", block_id.0),
-            copy_cmd_label,
+            "⧉",
+            theme.foreground_muted,
             theme,
             cx,
             move |_view, _ev, _win, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(command_for_copy.clone()));
             },
+        ))
+        .child(block_action_icon(
+            ("card-copy-block", block_id.0),
+            "❐",
+            theme.foreground_muted,
+            theme,
+            cx,
+            move |_view, _ev, _win, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(block_for_copy.clone()));
+            },
+        ))
+        .child(block_action_icon(
+            ("card-rerun", block_id.0),
+            "↻",
+            theme.foreground_muted,
+            theme,
+            cx,
+            move |view, _ev, _win, cx| {
+                on_rerun(view, block_id, cx);
+            },
         ));
     if has_output {
-        let output_for_copy = block.output_plain_text();
-        meta = meta
-            .child(block_action_pill(
-                ("card-copy-out", block_id.0),
-                copy_out_label,
-                theme,
-                cx,
-                move |_view, _ev, _win, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(output_for_copy.clone()));
-                },
-            ))
-            .child(block_action_pill(
-                ("card-toggle-collapse", block_id.0),
-                collapse_label,
-                theme,
-                cx,
-                move |view, _ev, _win, cx| {
-                    on_toggle_collapse(view, block_id, cx);
-                },
-            ));
+        actions = actions.child(block_action_icon(
+            ("card-copy-out", block_id.0),
+            "▤",
+            theme.foreground_muted,
+            theme,
+            cx,
+            move |_view, _ev, _win, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(output_for_copy.clone()));
+            },
+        ));
+    }
+    actions = actions.child(block_action_icon(
+        ("card-toggle-bookmark", block_id.0),
+        if block.bookmarked { "★" } else { "☆" },
+        if block.bookmarked {
+            theme.accent
+        } else {
+            theme.foreground_muted
+        },
+        theme,
+        cx,
+        move |view, _ev, _win, cx| {
+            on_toggle_bookmark(view, block_id, cx);
+        },
+    ));
+    if has_output {
+        actions = actions.child(block_action_icon(
+            ("card-toggle-collapse", block_id.0),
+            if block.collapsed { "⌄" } else { "⌃" },
+            theme.foreground_muted,
+            theme,
+            cx,
+            move |view, _ev, _win, cx| {
+                on_toggle_collapse(view, block_id, cx);
+            },
+        ));
     }
 
-    let mut command_row = div()
-        .relative()
+    let meta_row = div()
         .flex()
         .flex_row()
         .items_center()
         .justify_between()
         .gap(px(8.0))
         .w_full()
-        .px(px(12.0))
-        .py(px(4.0))
-        .bg(theme.surface)
-        .border_b_1()
-        .border_color(theme.border)
+        .pl(px(10.0))
+        .pr(px(6.0))
+        .pt(px(6.0))
+        .pb(px(1.0))
+        .text_size(px(11.0))
+        .child(meta_left)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .flex_none()
+                .child(actions),
+        );
+
+    let mut command_row = div()
+        .relative()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .pl(px(10.0))
+        .pr(px(10.0))
+        .py(px(1.0))
         .font_family(font_family.to_owned())
         .text_size(px(font_size.clamp(11.0, 20.0)));
     if let Some(callback) = on_command_bounds {
@@ -399,37 +603,44 @@ pub fn render_command_block_card<V: 'static>(
                 .child(ViewportInputObserver::new(Some(callback), None)),
         );
     }
-    command_row = command_row
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(6.0))
-                .overflow_hidden()
-                .child(
-                    div()
-                        .text_color(prompt.resolved_color(theme))
-                        .font_weight(gpui::FontWeight::BOLD)
-                        .child(prompt.display_symbol().to_owned()),
-                )
-                .child(render_highlighted_command_selected(
-                    &cmd_display,
-                    theme,
-                    command_selection,
-                )),
-        )
-        .child(meta);
+    command_row = command_row.child(
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .min_w(px(0.0))
+            .overflow_hidden()
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(theme.accent)
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child(prompt.display_symbol().to_owned()),
+            )
+            .child(render_highlighted_command_selected(
+                &cmd_display,
+                theme,
+                command_selection,
+            )),
+    );
 
-    let mut body_col = div().flex().flex_col().w_full().child(command_row);
+    let mut body_col = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .child(meta_row)
+        .child(command_row);
 
     if !block.collapsed && has_output {
         let mut output_box = div()
             .flex()
             .flex_col()
             .w_full()
-            .px(px(GRID_PADDING_X))
-            .py(px(4.0))
+            .pl(px(GRID_PADDING_X + 14.0))
+            .pr(px(GRID_PADDING_X))
+            .pt(px(3.0))
+            .pb(px(8.0))
             .gap(px(2.0))
             .bg(theme.background);
 
@@ -458,16 +669,44 @@ pub fn render_command_block_card<V: 'static>(
             on_output_bounds,
         ));
         body_col = body_col.child(output_box);
+    } else if block.collapsed && has_output {
+        let hidden = i18n.t_args(
+            MessageId::BlockHiddenLines,
+            &[("count", block.output_rows.len().to_string())],
+        );
+        body_col = body_col.child(
+            div()
+                .pl(px(GRID_PADDING_X + 14.0))
+                .pb(px(7.0))
+                .text_size(px(11.0))
+                .text_color(theme.foreground_muted)
+                .child(hidden),
+        );
     }
 
     div()
+        .group(group_name)
         .flex()
-        .flex_col()
+        .flex_row()
         .w_full()
-        .bg(theme.surface)
+        .bg(theme.background)
         .border_b_1()
-        .border_color(theme.border)
-        .child(body_col)
+        .border_color(theme.border.opacity(0.45))
+        .child(
+            div()
+                .w(px(2.0))
+                .flex_none()
+                .self_stretch()
+                .bg(block_status_rail_color(block, theme)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .child(body_col),
+        )
         .into_any_element()
 }
 
@@ -651,29 +890,32 @@ fn styled_span(
     span.child(text).into_any_element()
 }
 
-fn block_action_pill<V: 'static>(
+fn block_action_icon<V: 'static>(
     id: (&'static str, u64),
-    label: String,
+    glyph: &'static str,
+    color: Hsla,
     theme: &Theme,
     cx: &mut Context<V>,
     on_click: impl Fn(&mut V, &gpui::ClickEvent, &mut gpui::Window, &mut Context<V>) + 'static,
 ) -> AnyElement {
+    let hover_bg = theme.border;
+    let hover_fg = theme.foreground;
     div()
         .id(id)
-        .px(px(6.0))
-        .py(px(1.0))
+        .w(px(21.0))
+        .h(px(18.0))
+        .flex()
+        .items_center()
+        .justify_center()
         .rounded(px(4.0))
-        .bg(theme.surface)
-        .border_1()
-        .border_color(theme.border)
-        .text_size(px(11.0))
-        .text_color(theme.foreground_muted)
+        .text_size(px(11.5))
+        .text_color(color)
         .cursor_pointer()
-        .hover(|s| s.bg(theme.border).text_color(theme.foreground))
+        .hover(move |s| s.bg(hover_bg).text_color(hover_fg))
         .on_mouse_down(gpui::MouseButton::Left, |_ev, _win, cx| {
             cx.stop_propagation();
         })
         .on_click(cx.listener(on_click))
-        .child(label)
+        .child(glyph)
         .into_any_element()
 }

@@ -129,6 +129,19 @@ history-search-placeholder = Type to filter history…
 history-search-empty = No matching commands
 history-search-hint-keys = ↑↓ navigate · Enter insert · Esc close
 
+# Block search
+block-search-title = Find in blocks
+block-search-placeholder = Find…
+block-search-empty = No matches
+block-search-count = { $current } of { $total }
+block-search-hint-keys = Enter next · Shift+Enter previous · Esc close
+
+# Command palette
+palette-title = Command palette
+palette-placeholder = Type a command…
+palette-empty = No actions match
+palette-hint-keys = ↑↓ navigate · Enter run · Esc close
+
 # Git branch switcher
 git-branch-switch-title = Switch branch
 git-branch-search-placeholder = Filter branches…
@@ -146,6 +159,14 @@ error-config-load = Could not load configuration: { $reason }
 error-spec-invalid = Invalid completion spec ({ $file }): { $reason }
 security-osc52-denied = Clipboard read request blocked by security policy
 security-osc8-confirm = Open external link { $url }?
+action-find-blocks = Find in blocks
+action-history-search = Search history
+action-command-palette = Command palette
+action-previous-block = Previous block
+action-next-block = Next block
+action-clear-blocks = Clear blocks
+action-rerun-last-block = Rerun last block
+action-toggle-theme = Toggle theme
 action-restart-shell = Restart shell
 action-dismiss = Dismiss
 action-confirm = Confirm

@@ -129,6 +129,19 @@ history-search-placeholder = Escribe para filtrar el historial…
 history-search-empty = Sin comandos coincidentes
 history-search-hint-keys = ↑↓ navegar · Enter insertar · Esc cerrar
 
+# Búsqueda en bloques
+block-search-title = Buscar en bloques
+block-search-placeholder = Buscar…
+block-search-empty = Sin coincidencias
+block-search-count = { $current } de { $total }
+block-search-hint-keys = Enter siguiente · Shift+Enter anterior · Esc cerrar
+
+# Paleta de comandos
+palette-title = Paleta de comandos
+palette-placeholder = Escribe un comando…
+palette-empty = Sin acciones coincidentes
+palette-hint-keys = ↑↓ navegar · Enter ejecutar · Esc cerrar
+
 # Selector de rama Git
 git-branch-switch-title = Cambiar rama
 git-branch-search-placeholder = Filtrar ramas…
@@ -146,6 +159,14 @@ error-config-load = No se pudo cargar la configuración: { $reason }
 error-spec-invalid = Especificación de autocompletado inválida ({ $file }): { $reason }
 security-osc52-denied = Solicitud de lectura del portapapeles bloqueada por la política de seguridad
 security-osc8-confirm = ¿Abrir enlace externo { $url }?
+action-find-blocks = Buscar en bloques
+action-history-search = Buscar historial
+action-command-palette = Paleta de comandos
+action-previous-block = Bloque anterior
+action-next-block = Bloque siguiente
+action-clear-blocks = Limpiar bloques
+action-rerun-last-block = Reejecutar último bloque
+action-toggle-theme = Cambiar tema
 action-restart-shell = Reiniciar shell
 action-dismiss = Cerrar
 action-confirm = Confirmar

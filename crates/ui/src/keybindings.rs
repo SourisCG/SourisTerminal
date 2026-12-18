@@ -20,6 +20,12 @@ pub enum AppAction {
     TriggerCompletion,
     OpenSettings,
     CycleLocale,
+    FindBlocks,
+    HistorySearch,
+    CommandPalette,
+    PreviousBlock,
+    NextBlock,
+    ClearBlocks,
 }
 
 /// Normalized shortcut representation.
@@ -194,6 +200,46 @@ impl Default for Keymap {
                     action: AppAction::CycleLocale,
                     stroke: KeyStrokeSpec::ctrl_shift("l"),
                     active_in_raw_mode: true,
+                },
+                Keybinding {
+                    action: AppAction::FindBlocks,
+                    stroke: KeyStrokeSpec::ctrl("f"),
+                    active_in_raw_mode: false,
+                },
+                Keybinding {
+                    action: AppAction::HistorySearch,
+                    stroke: KeyStrokeSpec::ctrl("r"),
+                    active_in_raw_mode: false,
+                },
+                Keybinding {
+                    action: AppAction::CommandPalette,
+                    stroke: KeyStrokeSpec::ctrl_shift("p"),
+                    active_in_raw_mode: false,
+                },
+                Keybinding {
+                    action: AppAction::PreviousBlock,
+                    stroke: KeyStrokeSpec {
+                        ctrl: false,
+                        shift: false,
+                        alt: true,
+                        key: "up".to_owned(),
+                    },
+                    active_in_raw_mode: false,
+                },
+                Keybinding {
+                    action: AppAction::NextBlock,
+                    stroke: KeyStrokeSpec {
+                        ctrl: false,
+                        shift: false,
+                        alt: true,
+                        key: "down".to_owned(),
+                    },
+                    active_in_raw_mode: false,
+                },
+                Keybinding {
+                    action: AppAction::ClearBlocks,
+                    stroke: KeyStrokeSpec::ctrl_shift("k"),
+                    active_in_raw_mode: false,
                 },
             ],
         }

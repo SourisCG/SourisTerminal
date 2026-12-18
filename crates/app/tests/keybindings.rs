@@ -31,3 +31,40 @@ fn trigger_completion_does_not_intercept_ctrl_space_in_raw_tui_mode() {
         Some(AppAction::Copy)
     );
 }
+
+#[test]
+fn warp_style_search_and_palette_shortcuts_stay_out_of_raw_tui_mode() {
+    let keymap = Keymap::default();
+    for stroke in [
+        KeyStrokeSpec::ctrl("f"),
+        KeyStrokeSpec::ctrl("r"),
+        KeyStrokeSpec::ctrl_shift("p"),
+        KeyStrokeSpec::ctrl_shift("k"),
+    ] {
+        assert!(
+            keymap.resolve(&stroke, false).is_some(),
+            "missing {stroke:?}"
+        );
+        assert_eq!(
+            keymap.resolve(&stroke, true),
+            None,
+            "raw mode leaked {stroke:?}"
+        );
+    }
+    assert_eq!(
+        keymap.resolve(&KeyStrokeSpec::ctrl("f"), false),
+        Some(AppAction::FindBlocks)
+    );
+    assert_eq!(
+        keymap.resolve(&KeyStrokeSpec::ctrl("r"), false),
+        Some(AppAction::HistorySearch)
+    );
+    assert_eq!(
+        keymap.resolve(&KeyStrokeSpec::ctrl_shift("p"), false),
+        Some(AppAction::CommandPalette)
+    );
+    assert_eq!(
+        keymap.resolve(&KeyStrokeSpec::ctrl_shift("k"), false),
+        Some(AppAction::ClearBlocks)
+    );
+}

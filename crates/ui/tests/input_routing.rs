@@ -37,7 +37,7 @@ fn default_keymap_keeps_raw_tui_keys_and_editor_actions_separate() {
 #[test]
 fn custom_keymap_override_is_respected() {
     let mut keymap = Keymap::default();
-    let custom = KeyStrokeSpec::ctrl_shift("k");
+    let custom = KeyStrokeSpec::ctrl_shift("j");
     keymap.bindings.push(souris_ui::keybindings::Keybinding {
         action: AppAction::TriggerCompletion,
         stroke: custom.clone(),

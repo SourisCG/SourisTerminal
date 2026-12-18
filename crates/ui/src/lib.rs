@@ -5,7 +5,9 @@
 
 #![forbid(unsafe_code)]
 
+pub mod block_search;
 pub mod blocks;
+pub mod command_palette;
 pub mod completion;
 pub mod components;
 pub mod context_menu;
@@ -45,6 +47,9 @@ use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
 
+use crate::command_palette::{
+    CommandPaletteState, PaletteAction, PaletteEntry, render_command_palette,
+};
 use crate::history_config::{HistorySettings, HistorySettingsPersister};
 use crate::prompt::{PromptConfig, SettingsPersister, normalize_hex_color};
 use crate::window_config::{
@@ -360,6 +365,7 @@ pub struct SourisRootView {
     settings_history_max_draft: String,
     settings_history_max_error: bool,
     history_cleared_notice: bool,
+    palette: CommandPaletteState,
     new_tab_menu: Option<gpui::Point<Pixels>>,
     tab_overflow_open: bool,
     tab_overflow_position: Option<gpui::Point<Pixels>>,
@@ -468,6 +474,7 @@ impl SourisRootView {
             settings_history_max_draft,
             settings_history_max_error: false,
             history_cleared_notice: false,
+            palette: CommandPaletteState::default(),
             new_tab_menu: None,
             tab_overflow_open: false,
             tab_overflow_position: None,
@@ -926,6 +933,10 @@ impl SourisRootView {
     /// Switches the active UI locale in place without recreating the window or PTYs.
     pub fn set_locale(&mut self, locale: Locale, cx: &mut Context<Self>) {
         self.i18n.set_locale(locale);
+        if self.palette.open {
+            let entries = self.palette_entries();
+            self.palette.set_entries(entries);
+        }
         for pane in self.panes.values() {
             pane.update(cx, |_term, cx| cx.notify());
         }
@@ -1456,6 +1467,207 @@ impl SourisRootView {
         &self.theme
     }
 
+    fn palette_entries(&self) -> Vec<PaletteEntry> {
+        let definitions: &[(PaletteAction, Option<AppAction>, MessageId)] = &[
+            (
+                PaletteAction::NewTab,
+                Some(AppAction::NewTab),
+                MessageId::TabNew,
+            ),
+            (
+                PaletteAction::NewTabHome,
+                None,
+                MessageId::TabNewHomeDirectory,
+            ),
+            (
+                PaletteAction::SplitRight,
+                Some(AppAction::SplitRight),
+                MessageId::PaneSplitRight,
+            ),
+            (
+                PaletteAction::SplitDown,
+                Some(AppAction::SplitDown),
+                MessageId::PaneSplitDown,
+            ),
+            (
+                PaletteAction::ClosePane,
+                Some(AppAction::ClosePane),
+                MessageId::PaneClose,
+            ),
+            (
+                PaletteAction::OpenSettings,
+                Some(AppAction::OpenSettings),
+                MessageId::MenuSettings,
+            ),
+            (
+                PaletteAction::ToggleTheme,
+                None,
+                MessageId::ActionToggleTheme,
+            ),
+            (
+                PaletteAction::CycleLocale,
+                Some(AppAction::CycleLocale),
+                MessageId::SettingsActionCycleLocale,
+            ),
+            (
+                PaletteAction::ZoomIn,
+                Some(AppAction::ZoomIn),
+                MessageId::MenuZoomIn,
+            ),
+            (
+                PaletteAction::ZoomOut,
+                Some(AppAction::ZoomOut),
+                MessageId::MenuZoomOut,
+            ),
+            (
+                PaletteAction::ZoomReset,
+                Some(AppAction::ZoomReset),
+                MessageId::MenuZoomReset,
+            ),
+            (
+                PaletteAction::FindBlocks,
+                Some(AppAction::FindBlocks),
+                MessageId::ActionFindBlocks,
+            ),
+            (
+                PaletteAction::HistorySearch,
+                Some(AppAction::HistorySearch),
+                MessageId::ActionHistorySearch,
+            ),
+            (
+                PaletteAction::RerunLastBlock,
+                None,
+                MessageId::ActionRerunLastBlock,
+            ),
+            (
+                PaletteAction::ClearBlocks,
+                Some(AppAction::ClearBlocks),
+                MessageId::ActionClearBlocks,
+            ),
+            (
+                PaletteAction::ToggleHistoryAutosuggest,
+                None,
+                MessageId::SettingsHistoryAutosuggest,
+            ),
+        ];
+        definitions
+            .iter()
+            .map(|&(action, app_action, label_id)| {
+                let shortcut = app_action.and_then(|wanted| {
+                    self.keymap
+                        .bindings
+                        .iter()
+                        .find(|binding| binding.action == wanted)
+                        .map(|binding| format_key_stroke(&binding.stroke))
+                });
+                PaletteEntry {
+                    action,
+                    label: self.i18n.t(label_id),
+                    shortcut,
+                }
+            })
+            .collect()
+    }
+
+    fn open_command_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let entries = self.palette_entries();
+        self.palette.open(entries);
+        self.close_tab_popups();
+        self.settings_active = false;
+        self.focus_active_pane(window, cx);
+        cx.notify();
+    }
+
+    fn close_command_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.palette.close();
+        self.focus_active_pane(window, cx);
+        cx.notify();
+    }
+
+    fn apply_palette_action(
+        &mut self,
+        action: PaletteAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match action {
+            PaletteAction::NewTab => self.new_tab(window, cx),
+            PaletteAction::NewTabHome => {
+                self.new_tab_in(StartDirectory::Home, window, cx);
+            }
+            PaletteAction::SplitRight => {
+                self.split_active_pane(SplitAxis::Horizontal, window, cx);
+            }
+            PaletteAction::SplitDown => {
+                self.split_active_pane(SplitAxis::Vertical, window, cx);
+            }
+            PaletteAction::ClosePane => self.close_active_pane(window, cx),
+            PaletteAction::OpenSettings => self.open_settings(window, cx),
+            PaletteAction::ToggleTheme => {
+                self.toggle_theme(cx);
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::CycleLocale => {
+                self.set_locale(self.i18n.locale().next(), cx);
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::ZoomIn => {
+                self.set_zoom(self.zoom + ZOOM_STEP, cx);
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::ZoomOut => {
+                self.set_zoom(self.zoom - ZOOM_STEP, cx);
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::ZoomReset => {
+                self.set_zoom(1.0, cx);
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::FindBlocks => {
+                self.active_pane_update(cx, |term, cx| term.open_find(cx));
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::HistorySearch => {
+                self.active_pane_update(cx, |term, cx| term.open_history_search(cx));
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::RerunLastBlock => {
+                self.active_pane_update(cx, |term, cx| term.rerun_last_block(cx));
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::ClearBlocks => {
+                self.active_pane_update(cx, |term, cx| term.clear_blocks(cx));
+                self.focus_active_pane(window, cx);
+            }
+            PaletteAction::ToggleHistoryAutosuggest => {
+                self.toggle_history_autosuggest(cx);
+                self.focus_active_pane(window, cx);
+            }
+        }
+    }
+
+    fn active_pane_update(
+        &mut self,
+        cx: &mut Context<Self>,
+        update: impl FnOnce(&mut TerminalView, &mut Context<TerminalView>),
+    ) {
+        let active = self.tabs.active_pane();
+        if let Some(pane) = self.panes.get(&active) {
+            pane.update(cx, update);
+        }
+    }
+
+    fn accept_palette_at(&mut self, idx: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let action = self.palette.action_at(idx);
+        self.palette.close();
+        if let Some(action) = action {
+            self.apply_palette_action(action, window, cx);
+        } else {
+            self.focus_active_pane(window, cx);
+        }
+        cx.notify();
+    }
+
     fn handle_window_shortcuts(
         &mut self,
         event: &KeyDownEvent,
@@ -1464,6 +1676,74 @@ impl SourisRootView {
     ) {
         if self.renaming_tab.is_some() {
             self.handle_tab_rename_key(event, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if self.palette.open {
+            let key = KeyStrokeSpec::normalize_key(&event.keystroke.key);
+            let mods = event.keystroke.modifiers;
+            if key == "escape" || (mods.control && mods.shift && key == "p") {
+                self.close_command_palette(window, cx);
+                cx.stop_propagation();
+                return;
+            }
+            if key == "enter" || key == "return" {
+                let idx = self.palette.selected;
+                self.accept_palette_at(idx, window, cx);
+                cx.stop_propagation();
+                return;
+            }
+            if key == "up" {
+                self.palette.select_prev();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "down" {
+                self.palette.select_next();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "backspace" {
+                let mut query = self.palette.query.clone();
+                query.pop();
+                let entries = self.palette_entries();
+                self.palette.update_query(query, &entries);
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "space" && !mods.control && !mods.alt {
+                let query = format!("{} ", self.palette.query);
+                let entries = self.palette_entries();
+                self.palette.update_query(query, &entries);
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if !mods.control && !mods.alt {
+                let text = event
+                    .keystroke
+                    .key_char
+                    .clone()
+                    .or_else(|| {
+                        let mut chars = event.keystroke.key.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(ch), None) if !ch.is_control() && ch != ' ' => {
+                                Some(ch.to_string())
+                            }
+                            _ => None,
+                        }
+                    })
+                    .filter(|text| !text.chars().any(char::is_control));
+                if let Some(text) = text {
+                    let query = format!("{}{}", self.palette.query, text);
+                    let entries = self.palette_entries();
+                    self.palette.update_query(query, &entries);
+                    cx.notify();
+                }
+            }
             cx.stop_propagation();
             return;
         }
@@ -1509,6 +1789,10 @@ impl SourisRootView {
             }
             AppAction::OpenSettings => {
                 self.open_settings(window, cx);
+                cx.stop_propagation();
+            }
+            AppAction::CommandPalette => {
+                self.open_command_palette(window, cx);
                 cx.stop_propagation();
             }
             _ => {}
@@ -3443,6 +3727,12 @@ fn action_message_id(action: AppAction) -> MessageId {
         AppAction::TriggerCompletion => MessageId::SettingsActionCompletion,
         AppAction::OpenSettings => MessageId::MenuSettings,
         AppAction::CycleLocale => MessageId::SettingsActionCycleLocale,
+        AppAction::FindBlocks => MessageId::ActionFindBlocks,
+        AppAction::HistorySearch => MessageId::ActionHistorySearch,
+        AppAction::CommandPalette => MessageId::ActionCommandPalette,
+        AppAction::PreviousBlock => MessageId::ActionPreviousBlock,
+        AppAction::NextBlock => MessageId::ActionNextBlock,
+        AppAction::ClearBlocks => MessageId::ActionClearBlocks,
     }
 }
 
@@ -3839,6 +4129,22 @@ impl Render for SourisRootView {
                 viewport_w,
                 viewport_h,
                 cx,
+            );
+            root = root.child(popup);
+        }
+
+        if self.palette.open {
+            let width = (viewport_w - 32.0).clamp(260.0, 560.0);
+            let x = (viewport_w - width) * 0.5;
+            let popup = render_command_palette(
+                &self.palette,
+                x.max(8.0),
+                62.0,
+                width,
+                &self.theme,
+                &self.i18n,
+                cx,
+                Self::accept_palette_at,
             );
             root = root.child(popup);
         }

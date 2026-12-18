@@ -44,6 +44,7 @@ use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
 use souris_terminal_core::wsl::host_path_for_cwd;
 
+use crate::block_search::{BlockSearchState, SearchLineKind, render_block_search_bar};
 use crate::blocks::header::{render_block_header, render_command_block_card, truncate_header_text};
 use crate::blocks::selection::{
     StreamLineKey, StreamLineKind, StreamPoint, StreamSelection, command_display_text,
@@ -147,6 +148,7 @@ pub struct TerminalView {
     history: Arc<HistoryStore>,
     history_settings: HistorySettings,
     history_search: HistorySearchState,
+    block_search: BlockSearchState,
     completion: Arc<CompletionEngine>,
     completion_popup: CompletionPopupState,
     keymap: Keymap,
@@ -293,6 +295,7 @@ impl TerminalView {
             history,
             history_settings: history_settings.sanitized(),
             history_search: HistorySearchState::default(),
+            block_search: BlockSearchState::default(),
             completion,
             completion_popup: CompletionPopupState::default(),
             keymap,
@@ -848,7 +851,8 @@ impl TerminalView {
         autosuggest_suffix(&self.history_search_commands(), prefix)
     }
 
-    fn open_history_search(&mut self, cx: &mut Context<Self>) {
+    /// Opens the `Ctrl+R` history search overlay.
+    pub fn open_history_search(&mut self, cx: &mut Context<Self>) {
         let commands = self.history_search_commands();
         self.history_search.open(&commands);
         self.completion_popup.dismiss();
@@ -877,6 +881,91 @@ impl TerminalView {
 
     fn scroll_history_search(&mut self, delta_rows: i32, cx: &mut Context<Self>) {
         self.history_search.scroll_by(delta_rows);
+        cx.notify();
+    }
+
+    fn block_search_scroll_to_selected(&self) {
+        let Some(matched) = self.block_search.selected_match() else {
+            return;
+        };
+        let Some(index) = self.session.as_ref().and_then(|session| {
+            session
+                .blocks()
+                .iter()
+                .position(|block| block.id == matched.block_id)
+        }) else {
+            return;
+        };
+        self.block_scroll_handle.scroll_to_top_of_item(index);
+    }
+
+    /// Opens the in-stream block search bar (`Ctrl+F`).
+    pub fn open_find(&mut self, cx: &mut Context<Self>) {
+        if !self.is_block_stream_active() {
+            return;
+        }
+        self.block_search.open();
+        self.completion_popup.dismiss();
+        self.history_search.close();
+        self.context_menu = None;
+        cx.notify();
+    }
+
+    fn update_block_search_query(&mut self, query: String, cx: &mut Context<Self>) {
+        let blocks = self
+            .session
+            .as_ref()
+            .map(PtySession::blocks)
+            .unwrap_or_default();
+        let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+        self.block_search
+            .update_query(query, &blocks, max_cmd_chars);
+        self.block_search_scroll_to_selected();
+        cx.notify();
+    }
+
+    /// Clears all recorded command blocks in this pane.
+    pub fn clear_blocks(&mut self, cx: &mut Context<Self>) {
+        if let Some(session) = &self.session {
+            session.clear_blocks();
+        }
+        self.stream_selection = None;
+        self.stream_dragging = false;
+        self.stream_drag_anchor = None;
+        self.block_search.close();
+        self.block_row_cache.clear();
+        self.last_blocks_signature = None;
+        self.last_stream_signature = (0, 0);
+        cx.notify();
+    }
+
+    /// Reruns the most recent command block in this pane when at the prompt.
+    pub fn rerun_last_block(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self
+            .session
+            .as_ref()
+            .and_then(|session| session.blocks().last().map(|block| block.id))
+        else {
+            return;
+        };
+        self.rerun_block(id, cx);
+    }
+
+    fn step_block(&mut self, delta: i32, cx: &mut Context<Self>) {
+        let Some(session) = &self.session else {
+            return;
+        };
+        let len = session.blocks().len();
+        if len == 0 {
+            return;
+        }
+        let current = self.block_scroll_handle.top_item().min(len - 1);
+        let next = if delta >= 0 {
+            (current + 1).min(len - 1)
+        } else {
+            current.saturating_sub(1)
+        };
+        self.block_scroll_handle.scroll_to_top_of_item(next);
         cx.notify();
     }
 
@@ -1240,6 +1329,78 @@ impl TerminalView {
                 return;
             }
         }
+        if self.block_search.open && !self.is_block_stream_active() {
+            self.block_search.close();
+        }
+        if self.block_search.open && !self.is_password_mode() {
+            let key = normalized_context_key.as_str();
+            if key == "escape" || (mods.control && !mods.alt && key == "f") {
+                self.block_search.close();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "enter" || key == "return" {
+                if mods.shift {
+                    self.block_search.select_prev();
+                } else {
+                    self.block_search.select_next();
+                }
+                self.block_search_scroll_to_selected();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "up" {
+                self.block_search.select_prev();
+                self.block_search_scroll_to_selected();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "down" {
+                self.block_search.select_next();
+                self.block_search_scroll_to_selected();
+                cx.notify();
+                cx.stop_propagation();
+                return;
+            }
+            if key == "backspace" {
+                let mut query = self.block_search.query.clone();
+                query.pop();
+                self.update_block_search_query(query, cx);
+                cx.stop_propagation();
+                return;
+            }
+            if key == "space" && !mods.control && !mods.alt {
+                let query = format!("{} ", self.block_search.query);
+                self.update_block_search_query(query, cx);
+                cx.stop_propagation();
+                return;
+            }
+            if !mods.control && !mods.alt {
+                let text = event
+                    .keystroke
+                    .key_char
+                    .clone()
+                    .or_else(|| {
+                        let mut chars = event.keystroke.key.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(ch), None) if !ch.is_control() && ch != ' ' => {
+                                Some(ch.to_string())
+                            }
+                            _ => None,
+                        }
+                    })
+                    .filter(|text| !text.chars().any(char::is_control));
+                if let Some(text) = text {
+                    let query = format!("{}{}", self.block_search.query, text);
+                    self.update_block_search_query(query, cx);
+                }
+            }
+            cx.stop_propagation();
+            return;
+        }
         if self.git_branch_popup.open && self.is_editor_active() {
             let key = normalized_context_key.as_str();
             if key == "escape" {
@@ -1341,6 +1502,31 @@ impl TerminalView {
                 AppAction::TriggerCompletion if editor_active => {
                     self.refresh_completions(true, cx);
                     cx.notify();
+                    cx.stop_propagation();
+                    return;
+                }
+                AppAction::FindBlocks if self.is_block_stream_active() => {
+                    self.open_find(cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                AppAction::HistorySearch if editor_active => {
+                    self.open_history_search(cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                AppAction::NextBlock if self.is_block_stream_active() => {
+                    self.step_block(1, cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                AppAction::PreviousBlock if self.is_block_stream_active() => {
+                    self.step_block(-1, cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                AppAction::ClearBlocks if self.is_block_stream_active() => {
+                    self.clear_blocks(cx);
                     cx.stop_propagation();
                     return;
                 }
@@ -3298,6 +3484,11 @@ impl Render for TerminalView {
                 );
             } else {
                 let max_cmd_chars = self.grid_dims.cols.saturating_sub(8).max(20);
+                let selected_search_match = self
+                    .block_search
+                    .open
+                    .then(|| self.block_search.selected_match())
+                    .flatten();
                 for (block, output_rows, output_metrics) in &output_blocks {
                     let output_bounds_slot = Rc::clone(&self.block_output_bounds);
                     let block_id = block.id;
@@ -3308,7 +3499,9 @@ impl Render for TerminalView {
                     let on_command_bounds: BoundsObserver = Rc::new(move |bounds, _scale| {
                         command_bounds_slot.borrow_mut().insert(block_id, bounds);
                     });
-                    let command_selection = stream_selection.and_then(|selection| {
+                    let search_match =
+                        selected_search_match.filter(|matched| matched.block_id == block.id);
+                    let stream_command_selection = stream_selection.and_then(|selection| {
                         selected_cols_for_key(
                             selection,
                             &selectable_keys,
@@ -3318,20 +3511,39 @@ impl Render for TerminalView {
                             },
                         )
                     });
-                    let output_selection_rows = stream_selection.map(|selection| {
-                        (0..block.output_rows.len())
-                            .map(|row| {
-                                selected_cols_for_key(
-                                    selection,
-                                    &selectable_keys,
-                                    StreamLineKey {
-                                        block_id: block.id,
-                                        kind: StreamLineKind::OutputRow(row),
-                                    },
-                                )
-                            })
-                            .collect()
-                    });
+                    let search_command_selection = search_match
+                        .filter(|matched| matches!(matched.kind, SearchLineKind::Command))
+                        .map(|matched| (matched.start_col, matched.end_col));
+                    let command_selection = if self.block_search.open {
+                        search_command_selection
+                    } else {
+                        stream_command_selection
+                    };
+                    let output_selection_rows = if self.block_search.open {
+                        search_match.and_then(|matched| match matched.kind {
+                            SearchLineKind::OutputRow(row) if row < block.output_rows.len() => {
+                                let mut rows = vec![None; block.output_rows.len()];
+                                rows[row] = Some((matched.start_col, matched.end_col));
+                                Some(rows)
+                            }
+                            _ => None,
+                        })
+                    } else {
+                        stream_selection.map(|selection| {
+                            (0..block.output_rows.len())
+                                .map(|row| {
+                                    selected_cols_for_key(
+                                        selection,
+                                        &selectable_keys,
+                                        StreamLineKey {
+                                            block_id: block.id,
+                                            kind: StreamLineKind::OutputRow(row),
+                                        },
+                                    )
+                                })
+                                .collect()
+                        })
+                    };
                     stream = stream.child(render_command_block_card(
                         block,
                         &self.prompt_config,
@@ -3695,6 +3907,14 @@ impl Render for TerminalView {
                 );
                 root = root.child(dock);
             }
+        }
+
+        if self.block_search.open && self.is_block_stream_active() {
+            root = root.child(render_block_search_bar(
+                &self.block_search,
+                &self.theme,
+                &self.i18n,
+            ));
         }
 
         if self.git_branch_popup.open && self.is_editor_active() {

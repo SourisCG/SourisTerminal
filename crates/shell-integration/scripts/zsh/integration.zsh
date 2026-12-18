@@ -27,6 +27,18 @@ __souris_osc_cwd() {
     builtin print -rn -- $'\e]7;file://'"${host}${encoded}"$'\a'
 }
 
+__souris_emit_wsl_metadata() {
+    if [[ -n "${SOURIS_WSL_DISTRO:-}" ]]; then
+        builtin print -rn -- $'\e]7337;wsl_distro='"${SOURIS_WSL_DISTRO}"$'\a'
+        if [[ -n "${HOME:-}" ]]; then
+            builtin print -rn -- $'\e]7337;wsl_home='"${HOME}"$'\a'
+        fi
+        if [[ -n "${PATH:-}" ]]; then
+            builtin print -rn -- $'\e]7337;wsl_path='"${PATH}"$'\a'
+        fi
+    fi
+}
+
 __souris_precmd_record() {
     local exit_code=$?
     __souris_last_status=$exit_code
@@ -45,6 +57,7 @@ __souris_precmd() {
     fi
     builtin print -rn -- $'\e]7337;shell=zsh\a'
     builtin print -rn -- $'\e]7337;ps2=0\a'
+    __souris_emit_wsl_metadata
     __souris_osc_cwd
     return $__souris_last_status
 }

@@ -79,3 +79,31 @@ fn feed_stream_strips_markers_split_across_chunks_and_preserves_other_osc() {
     let markers: Vec<OscMarker> = all_markers.into_iter().map(|(_, m)| m).collect();
     assert_eq!(markers, vec![OscMarker::PromptStart, OscMarker::PromptEnd]);
 }
+
+#[test]
+fn parses_wsl_private_metadata_markers_and_sanitizes() {
+    let mut tap = OscTap::new();
+    let stream = concat!(
+        "\x1b]7337;wsl_distro=Ubuntu-22.04\x07",
+        "\x1b]7337;wsl_home=/home/ana\x07",
+        "\x1b]7337;wsl_path=/usr/bin:/home/ana/.local/bin\x07",
+        "\x1b]7337;wsl_distro=../bad\x07",
+        "\x1b]7337;wsl_home=relative\x07",
+    );
+    let markers: Vec<OscMarker> = tap
+        .feed(stream.as_bytes())
+        .into_iter()
+        .map(|(_, m)| m)
+        .collect();
+    assert_eq!(
+        markers,
+        vec![
+            OscMarker::Private(PrivateOscEvent::WslDistro("Ubuntu-22.04".to_owned())),
+            OscMarker::Private(PrivateOscEvent::WslHome("/home/ana".to_owned())),
+            OscMarker::Private(PrivateOscEvent::WslPath(vec![
+                "/usr/bin".to_owned(),
+                "/home/ana/.local/bin".to_owned(),
+            ])),
+        ]
+    );
+}

@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use directories::ProjectDirs;
 use souris_terminal_core::pty::command::PtyCommandSpec;
+use souris_terminal_core::wsl::{sanitize_wsl_distro, sanitize_wsl_linux_path};
 
 use crate::scripts;
 use crate::shell::ShellKind;
@@ -43,6 +44,8 @@ pub struct LaunchOptions {
     pub skip_user_rc: bool,
     /// Optional WSL distribution name when launching `wsl.exe`.
     pub wsl_distro: Option<String>,
+    /// Optional Linux working directory (`~` or absolute path) for WSL shells.
+    pub wsl_cwd: Option<String>,
     /// Initial terminal grid dimensions.
     pub cols: u16,
     pub rows: u16,
@@ -143,13 +146,21 @@ impl IntegrationInstall {
                 // the distro with restrictive permissions, then execs the user's shell.
                 let wsl_installer = root.join("install.sh");
                 write_private_file(&wsl_installer, scripts::WSL_INSTALL_SCRIPT)?;
-                if let Some(distro) = &options.wsl_distro
-                    && !distro.trim().is_empty()
-                {
+                let distro = options.wsl_distro.as_deref().and_then(sanitize_wsl_distro);
+                if let Some(distro) = &distro {
                     spec.args.push("-d".to_owned());
                     spec.args.push(distro.clone());
+                    spec = spec.with_env("SOURIS_WSL_DISTRO", distro.clone());
                 }
-                let bootstrap = build_wsl_bootstrap();
+                let wsl_cwd = options.wsl_cwd.as_deref().and_then(|raw| {
+                    let trimmed = raw.trim();
+                    if trimmed == "~" {
+                        Some("~".to_owned())
+                    } else {
+                        sanitize_wsl_linux_path(trimmed)
+                    }
+                });
+                let bootstrap = build_wsl_bootstrap(distro.as_deref(), wsl_cwd.as_deref());
                 spec.args.push("--".to_owned());
                 spec.args.push("sh".to_owned());
                 spec.args.push("-c".to_owned());
@@ -187,14 +198,29 @@ impl Drop for IntegrationInstall {
 
 /// Builds a POSIX sh one-liner that writes the integration scripts inside the
 /// WSL distro and launches bash/zsh with the appropriate non-invasive wrapper.
-fn build_wsl_bootstrap() -> String {
+fn build_wsl_bootstrap(distro: Option<&str>, wsl_cwd: Option<&str>) -> String {
     let bash_b64 = base64_encode(scripts::BASH_INTEGRATION.as_bytes());
     let zsh_int_b64 = base64_encode(scripts::ZSH_INTEGRATION.as_bytes());
     let zsh_rc_b64 = base64_encode(scripts::ZSH_WRAPPER_ZSHRC.as_bytes());
     let zsh_env_b64 = base64_encode(scripts::ZSH_WRAPPER_ZSHENV.as_bytes());
+    let distro_fallback = distro
+        .map(|value| format!("'{}'", sh_single_quote_body(value)))
+        .unwrap_or_else(|| "''".to_owned());
+    let cwd_setup = match wsl_cwd {
+        Some("~") => "cd -- \"$HOME\" 2>/dev/null || true;".to_owned(),
+        Some(path) => format!(
+            "cd -- '{}' 2>/dev/null || true;",
+            sh_single_quote_body(path)
+        ),
+        None => String::new(),
+    };
     format!(
-        "set -eu; umask 077;          d=\"${{XDG_DATA_HOME:-$HOME/.local/share}}/souris-terminal/shell-integration\";          mkdir -p \"$d/bash\" \"$d/zsh\"; chmod 700 \"$d\" \"$d/bash\" \"$d/zsh\";          printf '%s' '{bash_b64}' | base64 -d > \"$d/bash/integration.sh\";          printf '%s' '{zsh_int_b64}' | base64 -d > \"$d/zsh/integration.zsh\";          printf '%s' '{zsh_rc_b64}' | base64 -d > \"$d/zsh/.zshrc\";          printf '%s' '{zsh_env_b64}' | base64 -d > \"$d/zsh/.zshenv\";          chmod 600 \"$d/bash/integration.sh\" \"$d/zsh/integration.zsh\" \"$d/zsh/.zshrc\" \"$d/zsh/.zshenv\";          case \"${{SHELL##*/}}\" in            zsh) export ZDOTDIR=\"$d/zsh\"; exec zsh -i ;;            *) exec bash --rcfile \"$d/bash/integration.sh\" -i ;;          esac"
+        "set -eu; umask 077; if [ -n \"${{WSL_DISTRO_NAME:-}}\" ]; then export SOURIS_WSL_DISTRO=\"$WSL_DISTRO_NAME\"; else export SOURIS_WSL_DISTRO={distro_fallback}; fi; {cwd_setup}          d=\"${{XDG_DATA_HOME:-$HOME/.local/share}}/souris-terminal/shell-integration\";          mkdir -p \"$d/bash\" \"$d/zsh\"; chmod 700 \"$d\" \"$d/bash\" \"$d/zsh\";          printf '%s' '{bash_b64}' | base64 -d > \"$d/bash/integration.sh\";          printf '%s' '{zsh_int_b64}' | base64 -d > \"$d/zsh/integration.zsh\";          printf '%s' '{zsh_rc_b64}' | base64 -d > \"$d/zsh/.zshrc\";          printf '%s' '{zsh_env_b64}' | base64 -d > \"$d/zsh/.zshenv\";          chmod 600 \"$d/bash/integration.sh\" \"$d/zsh/integration.zsh\" \"$d/zsh/.zshrc\" \"$d/zsh/.zshenv\";          case \"${{SHELL##*/}}\" in            zsh) export ZDOTDIR=\"$d/zsh\"; exec zsh -i ;;            *) exec bash --rcfile \"$d/bash/integration.sh\" -i ;;          esac"
     )
+}
+
+fn sh_single_quote_body(value: &str) -> String {
+    value.replace('\'', "'\\''")
 }
 
 fn base64_encode(input: &[u8]) -> String {

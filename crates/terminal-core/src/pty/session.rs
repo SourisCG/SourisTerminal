@@ -29,6 +29,7 @@ use crate::prompt::{
 };
 use crate::protocol::OscTap;
 use crate::pty::command::PtyCommandSpec;
+use crate::wsl::host_git_cwd;
 
 /// High-level lifecycle state of a PTY session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -179,7 +180,10 @@ impl PtySession {
         if let Some(cwd) = initial_cwd.as_deref() {
             engine.set_cwd(cwd);
         }
-        let initial_branch = initial_cwd.as_deref().and_then(git_branch_for_cwd);
+        let initial_wsl_distro = spec.env.get("SOURIS_WSL_DISTRO").cloned();
+        let initial_branch = initial_cwd
+            .as_deref()
+            .and_then(|cwd| git_branch_for_cwd(&host_git_cwd(cwd, initial_wsl_distro.as_deref())));
 
         let shared = Arc::new(Mutex::new(SharedTerminalState {
             engine,
@@ -456,6 +460,36 @@ impl PtySession {
             .map(ToOwned::to_owned)
     }
 
+    /// Returns the WSL distribution reported by private `OSC 7337`, if any.
+    pub fn wsl_distro(&self) -> Option<String> {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .prompt_sm
+            .wsl_distro()
+            .map(ToOwned::to_owned)
+    }
+
+    /// Returns the Linux `$HOME` reported by WSL integration metadata, if any.
+    pub fn wsl_home(&self) -> Option<String> {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .prompt_sm
+            .wsl_home()
+            .map(ToOwned::to_owned)
+    }
+
+    /// Returns the Linux `$PATH` entries reported by WSL integration metadata.
+    pub fn wsl_paths(&self) -> Vec<String> {
+        self.shared
+            .lock()
+            .expect("pty shared state lock poisoned")
+            .prompt_sm
+            .wsl_paths()
+            .to_vec()
+    }
+
     /// Returns the captured prompt rows for the current `PromptReady` prompt.
     pub fn captured_prompt_rows(&self) -> Vec<Vec<crate::engine::CellSnapshot>> {
         self.shared
@@ -659,8 +693,10 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     }
                     state_ref.active_block_abs_start = Some(state_ref.engine.absolute_cursor_row());
                     state_ref.active_block_last_capture = None;
+                    let wsl_distro = state_ref.prompt_sm.wsl_distro().map(ToOwned::to_owned);
                     if let Some(cwd_path) = cwd.as_deref() {
-                        state_ref.git_branch = git_branch_for_cwd(cwd_path);
+                        state_ref.git_branch =
+                            git_branch_for_cwd(&host_git_cwd(cwd_path, wsl_distro.as_deref()));
                     }
                     state_ref
                         .blocks
@@ -678,8 +714,10 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                         .cwd()
                         .map(ToOwned::to_owned)
                         .or_else(|| state_ref.engine.current_cwd());
+                    let wsl_distro = state_ref.prompt_sm.wsl_distro().map(ToOwned::to_owned);
                     if let Some(cwd) = cwd.as_deref() {
-                        state_ref.git_branch = git_branch_for_cwd(cwd);
+                        state_ref.git_branch =
+                            git_branch_for_cwd(&host_git_cwd(cwd, wsl_distro.as_deref()));
                     }
                     let (output_rows, truncated) =
                         if let Some(start_abs) = state_ref.active_block_abs_start.take() {
@@ -716,7 +754,9 @@ fn process_pty_chunk(shared: &Arc<Mutex<SharedTerminalState>>, chunk: &[u8]) -> 
                     }
                 }
                 PromptTransition::CwdChanged(cwd) => {
-                    state_ref.git_branch = git_branch_for_cwd(&cwd);
+                    let wsl_distro = state_ref.prompt_sm.wsl_distro().map(ToOwned::to_owned);
+                    state_ref.git_branch =
+                        git_branch_for_cwd(&host_git_cwd(&cwd, wsl_distro.as_deref()));
                     state_ref.engine.set_cwd(&cwd);
                 }
                 PromptTransition::EnteredPromptReady { .. } | PromptTransition::EnteredRawMode => {}

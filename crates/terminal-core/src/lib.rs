@@ -14,3 +14,4 @@ pub mod policy;
 pub mod prompt;
 pub mod protocol;
 pub mod pty;
+pub mod wsl;

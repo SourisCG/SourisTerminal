@@ -58,6 +58,18 @@ __souris_osc_cwd() {
     printf '\033]7;file://%s%s\007' "$host" "$encoded"
 }
 
+__souris_emit_wsl_metadata() {
+    if [ -n "${SOURIS_WSL_DISTRO:-}" ]; then
+        printf '\033]7337;wsl_distro=%s\007' "$SOURIS_WSL_DISTRO"
+        if [ -n "${HOME:-}" ]; then
+            printf '\033]7337;wsl_home=%s\007' "$HOME"
+        fi
+        if [ -n "${PATH:-}" ]; then
+            printf '\033]7337;wsl_path=%s\007' "$PATH"
+        fi
+    fi
+}
+
 __souris_precmd_emit() {
     local exit_code="$1"
     if [ "$__souris_first_prompt" -eq 0 ]; then
@@ -66,6 +78,7 @@ __souris_precmd_emit() {
     __souris_first_prompt=0
     printf '\033]7337;shell=bash\007'
     printf '\033]7337;ps2=0\007'
+    __souris_emit_wsl_metadata
     __souris_osc_cwd
 }
 

@@ -10,6 +10,12 @@ pub enum PrivateOscEvent {
     Continuation(bool),
     /// Shell identified its flavor (e.g. `bash`, `zsh`, `pwsh`, `powershell`, `cmd`).
     ShellFlavor(String),
+    /// WSL distribution name reported by a WSL shell wrapper.
+    WslDistro(String),
+    /// Linux `$HOME` inside a WSL distribution.
+    WslHome(String),
+    /// Linux `$PATH` entries inside a WSL distribution.
+    WslPath(Vec<String>),
     /// Additional key/value metadata.
     Custom { key: String, value: String },
 }

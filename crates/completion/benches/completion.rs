@@ -23,6 +23,7 @@ fn bench_completion_query(c: &mut Criterion) {
         cwd: PathBuf::from(dir.path()),
         limit: DEFAULT_COMPLETION_LIMIT,
         shell: ShellContext::any(),
+        wsl: None,
     };
     c.bench_function("completion_full_sync_query", |b| {
         b.iter(|| {

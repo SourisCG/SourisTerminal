@@ -16,6 +16,7 @@ fn ranks_specs_before_executables_and_supports_async_cancellation() {
         cwd: dir.path().to_path_buf(),
         limit: DEFAULT_COMPLETION_LIMIT,
         shell: ShellContext::any(),
+        wsl: None,
     });
     assert!(!resp.candidates.is_empty());
     assert_eq!(resp.candidates[0].source, CandidateSource::Spec);

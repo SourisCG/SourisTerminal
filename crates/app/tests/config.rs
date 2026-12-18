@@ -222,3 +222,24 @@ history_max_entries = 1
     .unwrap();
     assert_eq!(clamped.history_max_entries, 100);
 }
+
+#[test]
+fn wsl_distro_is_optional_and_sanitized() {
+    assert_eq!(AppConfig::default().wsl_distro, None);
+    let parsed = AppConfig::from_toml_str(
+        r#"
+wsl_distro = "Ubuntu-22.04"
+"#,
+    )
+    .unwrap();
+    assert_eq!(parsed.wsl_distro.as_deref(), Some("Ubuntu-22.04"));
+    for invalid in [
+        "wsl_distro = \"..\"",
+        "wsl_distro = \"bad/distro\"",
+        "wsl_distro = \"bad:name\"",
+        "wsl_distro = \"   \"",
+    ] {
+        let cfg = AppConfig::from_toml_str(invalid).unwrap();
+        assert_eq!(cfg.wsl_distro, None, "invalid distro: {invalid}");
+    }
+}

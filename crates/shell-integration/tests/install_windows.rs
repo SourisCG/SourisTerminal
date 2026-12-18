@@ -45,5 +45,42 @@ fn prepares_powershell_cmd_and_wsl_launch_specs() {
     assert!(wsl_spec.args.contains(&"Ubuntu".to_owned()));
     assert!(wsl_spec.args.contains(&"sh".to_owned()));
     assert!(wsl_spec.args.contains(&"-c".to_owned()));
+    assert_eq!(
+        wsl_spec.env.get("SOURIS_WSL_DISTRO").map(String::as_str),
+        Some("Ubuntu")
+    );
+    let bootstrap = wsl_spec.args.last().expect("WSL bootstrap command");
+    assert!(bootstrap.contains("SOURIS_WSL_DISTRO"));
     assert!(wsl_install.root().join("install.sh").is_file());
+}
+
+#[test]
+fn wsl_bootstrap_cds_to_requested_linux_or_home_directory() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo_opts = LaunchOptions {
+        base_dir: Some(tmp.path().to_path_buf()),
+        skip_user_rc: true,
+        wsl_distro: Some("Ubuntu".to_owned()),
+        wsl_cwd: Some("/home/ana/My Repo".to_owned()),
+        cols: 100,
+        rows: 30,
+        ..LaunchOptions::default()
+    };
+    let (spec, _guard) = IntegrationInstall::prepare_command("wsl.exe", &repo_opts).unwrap();
+    let bootstrap = spec.args.last().expect("bootstrap");
+    assert!(
+        bootstrap.contains("cd -- '/home/ana/My Repo' 2>/dev/null || true;"),
+        "got {bootstrap}"
+    );
+
+    let home_opts = LaunchOptions {
+        wsl_cwd: Some("~".to_owned()),
+        ..repo_opts
+    };
+    let (spec, _guard) = IntegrationInstall::prepare_command("wsl.exe", &home_opts).unwrap();
+    let bootstrap = spec.args.last().expect("bootstrap");
+    assert!(
+        bootstrap.contains("cd -- \"$HOME\" 2>/dev/null || true;"),
+        "got {bootstrap}"
+    );
 }

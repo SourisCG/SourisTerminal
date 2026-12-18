@@ -55,6 +55,17 @@ impl ShellPlatform {
             Self::Wsl => Some("wsl"),
         }
     }
+
+    /// Canonical platform tags accepted by specs for this platform.
+    /// WSL is Linux-compatible and also accepts explicit `wsl` specs.
+    pub const fn spec_names(self) -> &'static [&'static str] {
+        match self {
+            Self::Any => &[],
+            Self::Linux => &["linux"],
+            Self::Windows => &["windows"],
+            Self::Wsl => &["wsl", "linux"],
+        }
+    }
 }
 
 /// Per-pane detection result passed into completion queries so PowerShell-only
@@ -121,11 +132,14 @@ impl ShellContext {
                 return false;
             }
         }
-        if let Some(platform) = self.platform.spec_name()
-            && !platforms.is_empty()
-            && !platforms.iter().any(|p| p.eq_ignore_ascii_case(platform))
-        {
-            return false;
+        if self.platform != ShellPlatform::Any && !platforms.is_empty() {
+            let names = self.platform.spec_names();
+            if !platforms
+                .iter()
+                .any(|p| names.iter().any(|n| p.eq_ignore_ascii_case(n)))
+            {
+                return false;
+            }
         }
         true
     }

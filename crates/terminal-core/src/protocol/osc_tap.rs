@@ -4,6 +4,7 @@
 use crate::policy::limits::MAX_OSC_PAYLOAD_BYTES;
 use crate::policy::sanitize::{sanitize_cmdline, sanitize_cwd, sanitize_ui_text};
 use crate::protocol::markers::{OscMarker, PrivateOscEvent, SOURIS_PRIVATE_OSC};
+use crate::wsl::{sanitize_wsl_distro, sanitize_wsl_linux_path, sanitize_wsl_path_list};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TapState {
@@ -341,6 +342,18 @@ fn parse_private_osc(rest: &str) -> Option<OscMarker> {
             Some(OscMarker::Private(PrivateOscEvent::Continuation(active)))
         }
         "shell" => Some(OscMarker::Private(PrivateOscEvent::ShellFlavor(clean_val))),
+        "wsl_distro" => sanitize_wsl_distro(&clean_val)
+            .map(|distro| OscMarker::Private(PrivateOscEvent::WslDistro(distro))),
+        "wsl_home" => sanitize_wsl_linux_path(val)
+            .map(|home| OscMarker::Private(PrivateOscEvent::WslHome(home))),
+        "wsl_path" => {
+            let dirs = sanitize_wsl_path_list(val);
+            if dirs.is_empty() {
+                None
+            } else {
+                Some(OscMarker::Private(PrivateOscEvent::WslPath(dirs)))
+            }
+        }
         _ if !clean_key.is_empty() => Some(OscMarker::Private(PrivateOscEvent::Custom {
             key: clean_key,
             value: clean_val,

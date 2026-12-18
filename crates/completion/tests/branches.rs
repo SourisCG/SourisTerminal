@@ -33,6 +33,7 @@ fn query(
         cwd: cwd.to_path_buf(),
         limit: DEFAULT_COMPLETION_LIMIT,
         shell: ShellContext::any(),
+        wsl: None,
     })
 }
 

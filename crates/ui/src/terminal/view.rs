@@ -21,6 +21,7 @@ use gpui::{
 use souris_command_history::HistoryStore;
 use souris_completion::{
     CompletionEngine, DEFAULT_COMPLETION_LIMIT, ShellContext, ShellFlavor, ShellPlatform,
+    WslHostContext,
 };
 use souris_i18n::{I18n, MessageId};
 use souris_line_editor::session_history::RecencyHistorySource;
@@ -41,6 +42,7 @@ use souris_terminal_core::input::paste::{
 use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySession, PtySessionConfig, PtySessionState};
+use souris_terminal_core::wsl::host_path_for_cwd;
 
 use crate::blocks::header::{render_block_header, render_command_block_card, truncate_header_text};
 use crate::blocks::selection::{
@@ -127,6 +129,7 @@ pub struct TerminalView {
     session: Option<PtySession>,
     _integration_guard: Option<IntegrationInstall>,
     shell_program: String,
+    wsl_distro_config: Option<String>,
     session_config: PtySessionConfig,
     shell_kind: ShellKind,
     spawn_error: Option<String>,
@@ -215,6 +218,7 @@ impl TerminalView {
         i18n: I18n,
         font_family: String,
         base_font_size: f32,
+        wsl_distro: Option<String>,
         cx: &mut Context<Self>,
     ) -> Self {
         let shell_program = spec.program.clone();
@@ -267,6 +271,7 @@ impl TerminalView {
             session,
             _integration_guard: integration_guard,
             shell_program,
+            wsl_distro_config: wsl_distro,
             session_config,
             shell_kind,
             spawn_error,
@@ -494,6 +499,28 @@ impl TerminalView {
             .map(std::path::PathBuf::from)
     }
 
+    /// Returns a host-accessible cwd for validation and Git reads (UNC for WSL).
+    pub fn host_cwd_path(&self) -> Option<std::path::PathBuf> {
+        let session = self.session.as_ref()?;
+        let cwd = session.cwd()?;
+        let distro = session.wsl_distro();
+        Some(host_path_for_cwd(&cwd, distro.as_deref()))
+    }
+
+    /// Returns the Linux cwd for WSL panes, or `None` for non-WSL shells.
+    pub fn wsl_cwd(&self) -> Option<String> {
+        if matches!(self.shell_kind, ShellKind::Wsl) {
+            self.session.as_ref().and_then(PtySession::cwd)
+        } else {
+            None
+        }
+    }
+
+    /// Returns the WSL distribution reported by integration metadata, if any.
+    pub fn wsl_distro(&self) -> Option<String> {
+        self.session.as_ref().and_then(PtySession::wsl_distro)
+    }
+
     /// Returns the detected shell flavor reported by shell integration (`bash`, `zsh`, etc.).
     pub fn shell_flavor(&self) -> Option<String> {
         self.session.as_ref().and_then(PtySession::shell_flavor)
@@ -564,12 +591,23 @@ impl TerminalView {
 
     /// Restarts the shell session inside this pane after exit or spawn failure.
     pub fn restart_shell(&mut self, cx: &mut Context<Self>) {
-        let restart_cwd = self
-            .session
-            .as_ref()
-            .and_then(PtySession::cwd)
-            .map(PathBuf::from)
-            .filter(|path| path.is_dir());
+        let restart_wsl_cwd = if matches!(self.shell_kind, ShellKind::Wsl) {
+            self.session
+                .as_ref()
+                .and_then(PtySession::cwd)
+                .or_else(|| Some("~".to_owned()))
+        } else {
+            None
+        };
+        let restart_cwd = if matches!(self.shell_kind, ShellKind::Wsl) {
+            None
+        } else {
+            self.session
+                .as_ref()
+                .and_then(PtySession::cwd)
+                .map(PathBuf::from)
+                .filter(|path| path.is_dir())
+        };
         if let Some(mut old) = self.session.take() {
             old.shutdown();
         }
@@ -592,6 +630,8 @@ impl TerminalView {
 
         let launch_opts = souris_shell_integration::LaunchOptions {
             cwd: restart_cwd.clone(),
+            wsl_distro: self.wsl_distro_config.clone(),
+            wsl_cwd: restart_wsl_cwd.clone(),
             cols: self.grid_dims.cols.max(2) as u16,
             rows: self.grid_dims.rows.max(1) as u16,
             ..Default::default()
@@ -760,12 +800,23 @@ impl TerminalView {
             .and_then(PtySession::cwd)
             .map(PathBuf::from)
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
-        let (generation, rx) = self.completion.query_async_for(
+        let wsl = if matches!(self.shell_kind, ShellKind::Wsl) {
+            self.session.as_ref().and_then(|session| {
+                let distro = session.wsl_distro()?;
+                let home = session.wsl_home();
+                let path_dirs = session.wsl_paths();
+                WslHostContext::new(&distro, home.as_deref(), path_dirs)
+            })
+        } else {
+            None
+        };
+        let (generation, rx) = self.completion.query_async_for_wsl(
             text.clone(),
             cursor,
             cwd,
             DEFAULT_COMPLETION_LIMIT,
             shell,
+            wsl,
         );
         self.completion_popup.generation = generation;
 
@@ -1394,10 +1445,7 @@ impl TerminalView {
         self.context_menu = None;
         let generation = self.git_branch_popup.open();
         let cwd = self
-            .session
-            .as_ref()
-            .and_then(PtySession::cwd)
-            .map(PathBuf::from)
+            .host_cwd_path()
             .or_else(|| std::env::current_dir().ok());
         cx.notify();
         let task = cx.background_executor().spawn(async move {

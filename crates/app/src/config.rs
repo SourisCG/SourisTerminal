@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use souris_terminal_core::policy::clipboard::ClipboardPolicy;
+use souris_terminal_core::wsl::sanitize_wsl_distro;
 use souris_ui::history_config::{
     DEFAULT_HISTORY_MAX_ENTRIES, HistorySettings, MAX_HISTORY_MAX_ENTRIES, MIN_HISTORY_MAX_ENTRIES,
 };
@@ -43,6 +44,8 @@ pub struct AppConfig {
     pub osc8_confirm_file_links: bool,
     /// Optional explicit shell executable override.
     pub shell: Option<String>,
+    /// Optional WSL distribution name used when `shell` launches `wsl.exe`.
+    pub wsl_distro: Option<String>,
     /// SourisTerminal-owned prompt identity (ignores shell prompt visuals).
     pub prompt: PromptConfig,
     /// Initial terminal grid size (Konsole-compatible 80x24 default).
@@ -67,6 +70,7 @@ impl Default for AppConfig {
             osc52_allow_read: false,
             osc8_confirm_file_links: true,
             shell: None,
+            wsl_distro: None,
             prompt: PromptConfig::default(),
             window: WindowConfig::default(),
             terminal: TerminalConfig::default(),
@@ -201,6 +205,7 @@ impl AppConfig {
         self.prompt = self.prompt.clone().sanitized();
         self.window = self.window.sanitized();
         self.terminal = self.terminal.sanitized();
+        self.wsl_distro = self.wsl_distro.as_deref().and_then(sanitize_wsl_distro);
     }
 }
 

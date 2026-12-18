@@ -19,6 +19,7 @@ use crate::sources::paths::PathCompleter;
 use crate::sources::specs::query_specs_for;
 use crate::spec::loader::SpecLoadError;
 use crate::spec::registry::SpecRegistry;
+use crate::wsl::WslHostContext;
 
 /// Default maximum completion candidates returned per query.
 pub const DEFAULT_COMPLETION_LIMIT: usize = 32;
@@ -34,6 +35,8 @@ pub struct CompletionRequest {
     pub cwd: PathBuf,
     pub limit: usize,
     pub shell: ShellContext,
+    /// WSL host metadata when completing inside a WSL distro on Windows.
+    pub wsl: Option<WslHostContext>,
 }
 
 /// Completed suggestion batch tagged with its request generation.
@@ -180,6 +183,19 @@ impl CompletionEngine {
         limit: usize,
         shell: ShellContext,
     ) -> (u64, Receiver<CompletionResponse>) {
+        self.query_async_for_wsl(line, cursor_byte, cwd, limit, shell, None)
+    }
+
+    /// Shell- and WSL-aware cancellable background query.
+    pub fn query_async_for_wsl(
+        &self,
+        line: String,
+        cursor_byte: usize,
+        cwd: PathBuf,
+        limit: usize,
+        shell: ShellContext,
+        wsl: Option<WslHostContext>,
+    ) -> (u64, Receiver<CompletionResponse>) {
         let generation = self.next_generation();
         let (reply_tx, reply_rx) = flume::bounded(1);
         if let Some(tx) = &self.worker_tx {
@@ -191,6 +207,7 @@ impl CompletionEngine {
                     cwd,
                     limit: limit.max(1),
                     shell,
+                    wsl,
                 },
                 reply: reply_tx,
             });
@@ -272,7 +289,17 @@ fn evaluate_full(
 ) -> CompletionResponse {
     let ctx = CompletionContext::parse_for_shell(&req.line, req.cursor_byte, req.shell);
     let (spec_items, hint) = query_specs_for(registry, &ctx, req.shell);
-    let branch_result = branch_completer.query_for_shell(&req.cwd, &ctx, req.limit, req.shell);
+    let branch_cwd = if let Some(wsl) = &req.wsl {
+        let raw = req.cwd.to_string_lossy();
+        if raw.starts_with('/') {
+            wsl.host_path(&raw)
+        } else {
+            req.cwd.clone()
+        }
+    } else {
+        req.cwd.clone()
+    };
+    let branch_result = branch_completer.query_for_shell(&branch_cwd, &ctx, req.limit, req.shell);
 
     let looks_like_url = ctx.current_word.contains("://");
     let word_bytes = ctx.current_word.as_bytes();
@@ -288,14 +315,24 @@ fn evaluate_full(
         && (hint.files || hint.directories_only || explicit_path);
 
     let path_items = if wants_paths {
-        path_completer.query_for_shell(&req.cwd, &ctx, hint.directories_only, req.shell)
+        match &req.wsl {
+            Some(wsl) => {
+                path_completer.query_for_wsl(&req.cwd, wsl, &ctx, hint.directories_only, req.shell)
+            }
+            None => {
+                path_completer.query_for_shell(&req.cwd, &ctx, hint.directories_only, req.shell)
+            }
+        }
     } else {
         Vec::new()
     };
 
     let exec_items =
         if (ctx.is_command_position || hint.executables) && !ctx.current_word.is_empty() {
-            exec_index.query_for_shell(&ctx, req.limit, req.shell)
+            match &req.wsl {
+                Some(wsl) => exec_index.query_for_wsl(&ctx, req.limit, req.shell, wsl),
+                None => exec_index.query_for_shell(&ctx, req.limit, req.shell),
+            }
         } else {
             Vec::new()
         };

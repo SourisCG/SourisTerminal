@@ -39,7 +39,7 @@ use gpui::{
 use souris_command_history::HistoryStore;
 use souris_completion::CompletionEngine;
 use souris_i18n::{I18n, Locale, MessageId};
-use souris_shell_integration::{IntegrationInstall, LaunchOptions};
+use souris_shell_integration::{IntegrationInstall, LaunchOptions, ShellKind};
 use souris_terminal_core::prompt::PromptState;
 use souris_terminal_core::pty::command::PtyCommandSpec;
 use souris_terminal_core::pty::session::{PtySessionConfig, PtySessionState};
@@ -112,6 +112,7 @@ pub struct RootViewOptions {
     pub font_family: String,
     pub font_size: f32,
     pub shell_program: String,
+    pub wsl_distro: Option<String>,
     pub session_config: PtySessionConfig,
     pub history: Arc<HistoryStore>,
     pub history_settings: HistorySettings,
@@ -125,6 +126,16 @@ pub struct RootViewOptions {
     pub terminal: TerminalConfig,
     pub terminal_settings_persister: Option<TerminalSettingsPersister>,
     pub home_directory: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Default)]
+struct PaneStartLocation {
+    cwd: Option<PathBuf>,
+    wsl_cwd: Option<String>,
+}
+
+fn shell_is_wsl(options: &RootViewOptions) -> bool {
+    ShellKind::from_executable(&options.shell_program) == ShellKind::Wsl
 }
 
 #[derive(Debug, Clone)]
@@ -381,7 +392,11 @@ impl SourisRootView {
         let theme =
             Theme::load_preset(options.theme_preset).expect("bundled theme JSON must be valid");
         let (tabs, _tab_id, initial_pane) = TabManager::new();
-        let pane_entity = Self::spawn_pane(&options, &theme, &i18n, None, cx);
+        let initial_start = PaneStartLocation {
+            cwd: None,
+            wsl_cwd: shell_is_wsl(&options).then(|| "~".to_owned()),
+        };
+        let pane_entity = Self::spawn_pane(&options, &theme, &i18n, initial_start, cx);
         let initial_focus = pane_entity.read(cx).focus_handle(cx);
         let initial_subscription = cx.subscribe(
             &pane_entity,
@@ -490,13 +505,15 @@ impl SourisRootView {
         options: &RootViewOptions,
         theme: &Theme,
         i18n: &I18n,
-        cwd: Option<PathBuf>,
+        start: PaneStartLocation,
         cx: &mut Context<Self>,
     ) -> Entity<TerminalView> {
         let (command_spec, integration_guard) = match IntegrationInstall::prepare_command(
             &options.shell_program,
             &LaunchOptions {
-                cwd: cwd.clone(),
+                cwd: start.cwd.clone(),
+                wsl_distro: options.wsl_distro.clone(),
+                wsl_cwd: start.wsl_cwd.clone(),
                 ..Default::default()
             },
         ) {
@@ -504,7 +521,7 @@ impl SourisRootView {
             Err(err) => {
                 tracing::warn!(error = %err, "shell integration unavailable; falling back to raw shell");
                 let mut spec = PtyCommandSpec::new(&options.shell_program);
-                if let Some(path) = cwd {
+                if let Some(path) = start.cwd {
                     spec = spec.with_cwd(path);
                 }
                 (spec, None)
@@ -534,6 +551,7 @@ impl SourisRootView {
                 term_i18n,
                 font_family,
                 font_size,
+                options.wsl_distro.clone(),
                 cx,
             )
         })
@@ -1152,16 +1170,30 @@ impl SourisRootView {
         cx.stop_propagation();
     }
 
-    fn new_terminal_cwd(&self, mode: StartDirectory, cx: &mut Context<Self>) -> Option<PathBuf> {
+    fn new_pane_start(&self, mode: StartDirectory, cx: &mut Context<Self>) -> PaneStartLocation {
+        if shell_is_wsl(&self.options) {
+            let active_wsl_cwd = self.panes.get(&self.tabs.active_pane()).and_then(|pane| {
+                let term = pane.read(cx);
+                let linux_cwd = term.wsl_cwd()?;
+                let host_cwd = term.host_cwd_path()?;
+                host_cwd.is_dir().then_some(linux_cwd)
+            });
+            let wsl_cwd = match mode {
+                StartDirectory::Current => active_wsl_cwd.or_else(|| Some("~".to_owned())),
+                StartDirectory::Home => Some("~".to_owned()),
+            };
+            return PaneStartLocation { cwd: None, wsl_cwd };
+        }
         let active_cwd = self
             .panes
             .get(&self.tabs.active_pane())
-            .and_then(|pane| pane.read(cx).cwd_path());
-        resolve_start_directory(
+            .and_then(|pane| pane.read(cx).host_cwd_path());
+        let cwd = resolve_start_directory(
             mode,
             active_cwd.as_deref(),
             self.options.home_directory.as_deref(),
-        )
+        );
+        PaneStartLocation { cwd, wsl_cwd: None }
     }
 
     fn set_start_directory(&mut self, mode: StartDirectory, cx: &mut Context<Self>) {
@@ -1192,12 +1224,12 @@ impl SourisRootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let cwd = self.new_terminal_cwd(mode, cx);
+        let start = self.new_pane_start(mode, cx);
         let (tab_id, pane_id) = self.tabs.add_tab();
         if !self.settling_tabs.contains(&tab_id) {
             self.settling_tabs.push(tab_id);
         }
-        let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
+        let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, start, cx);
         entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
         self.subscribe_pane(pane_id, &entity, cx);
         self.panes.insert(pane_id, entity);
@@ -1241,9 +1273,9 @@ impl SourisRootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let cwd = self.new_terminal_cwd(self.terminal_config.start_directory, cx);
+        let start = self.new_pane_start(self.terminal_config.start_directory, cx);
         if let Some(new_pane) = self.tabs.split_active(axis) {
-            let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, cwd, cx);
+            let entity = Self::spawn_pane(&self.options, &self.theme, &self.i18n, start, cx);
             entity.update(cx, |term, cx| term.set_zoom(self.zoom, cx));
             self.subscribe_pane(new_pane, &entity, cx);
             self.panes.insert(new_pane, entity);

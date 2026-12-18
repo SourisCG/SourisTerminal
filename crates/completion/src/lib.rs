@@ -14,6 +14,7 @@ pub mod ranking;
 pub mod shell;
 pub mod sources;
 pub mod spec;
+pub mod wsl;
 
 pub use candidate::{CandidateKind, CandidateSource, CompletionCandidate};
 pub use context::CompletionContext;
@@ -30,3 +31,4 @@ pub use spec::registry::SpecRegistry;
 pub use spec::schema::{
     ArgSpec, ArgType, ChoiceSpec, CommandSpec, FlagSpec, SpecKind, SubcommandSpec,
 };
+pub use wsl::WslHostContext;

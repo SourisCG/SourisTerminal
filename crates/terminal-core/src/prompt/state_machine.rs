@@ -64,6 +64,9 @@ pub struct PromptStateMachine {
     alt_screen: bool,
     continuation: bool,
     shell_flavor: Option<String>,
+    wsl_distro: Option<String>,
+    wsl_home: Option<String>,
+    wsl_paths: Vec<String>,
     prompt_start_row: Option<usize>,
     prompt_end_row: Option<usize>,
     captured_prompt_rows: Vec<Vec<CellSnapshot>>,
@@ -124,6 +127,21 @@ impl PromptStateMachine {
     /// Returns the last reported working directory, if any.
     pub fn cwd(&self) -> Option<&str> {
         self.cwd.as_deref()
+    }
+
+    /// Returns the WSL distribution reported by integration metadata, if any.
+    pub fn wsl_distro(&self) -> Option<&str> {
+        self.wsl_distro.as_deref()
+    }
+
+    /// Returns the Linux `$HOME` reported by WSL integration metadata, if any.
+    pub fn wsl_home(&self) -> Option<&str> {
+        self.wsl_home.as_deref()
+    }
+
+    /// Returns the Linux `$PATH` entries reported by WSL integration metadata.
+    pub fn wsl_paths(&self) -> &[String] {
+        &self.wsl_paths
     }
 
     /// Updates the alternate-screen flag from the VT engine.
@@ -247,6 +265,18 @@ impl PromptStateMachine {
             }
             OscMarker::Private(PrivateOscEvent::ShellFlavor(flavor)) => {
                 self.shell_flavor = Some(flavor);
+                None
+            }
+            OscMarker::Private(PrivateOscEvent::WslDistro(distro)) => {
+                self.wsl_distro = Some(distro);
+                None
+            }
+            OscMarker::Private(PrivateOscEvent::WslHome(home)) => {
+                self.wsl_home = Some(home);
+                None
+            }
+            OscMarker::Private(PrivateOscEvent::WslPath(paths)) => {
+                self.wsl_paths = paths;
                 None
             }
             OscMarker::Private(PrivateOscEvent::Custom { .. }) => None,

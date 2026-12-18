@@ -135,6 +135,7 @@ fn engine_uses_shell_aware_path_insertion_for_powershell() {
         cwd: dir.path().to_path_buf(),
         limit: DEFAULT_COMPLETION_LIMIT,
         shell: pwsh_windows(),
+        wsl: None,
     });
     let path = resp
         .candidates

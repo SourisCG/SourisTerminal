@@ -129,6 +129,23 @@ fn wsl_bash_does_not_offer_windows_only_builtins_or_cmdlets() {
     let cmd_ctx = CompletionContext::parse("ipconfig", 3);
     let (items, _) = query_specs_for(&registry, &cmd_ctx, wsl);
     assert!(items.iter().all(|c| c.label != "ipconfig"));
+
+    // Linux-only specs remain available inside WSL (WSL is a Linux userspace).
+    let dnf_ctx = CompletionContext::parse("dnf ", 4);
+    let (items, _) = query_specs_for(&registry, &dnf_ctx, wsl);
+    assert!(
+        items.iter().any(|c| c.label == "install"),
+        "expected dnf subcommands in WSL, got {items:?}"
+    );
+    let systemctl_ctx = CompletionContext::parse("systemctl ", 10);
+    let (items, _) = query_specs_for(&registry, &systemctl_ctx, wsl);
+    assert!(
+        items.iter().any(|c| c.label == "status"),
+        "expected systemctl subcommands in WSL, got {items:?}"
+    );
+    let winget_ctx = CompletionContext::parse("winget ", 7);
+    let (items, _) = query_specs_for(&registry, &winget_ctx, wsl);
+    assert!(items.iter().all(|c| c.label != "install"));
 }
 
 #[test]

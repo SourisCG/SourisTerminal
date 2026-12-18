@@ -189,6 +189,7 @@ pub fn run_application(cfg: AppConfig) -> Result<(), Box<dyn std::error::Error>>
         font_family: cfg.font_family.clone(),
         font_size: cfg.font_size,
         shell_program,
+        wsl_distro: cfg.wsl_distro.clone(),
         session_config,
         history,
         history_settings,
